@@ -170,7 +170,7 @@ html[data-theme="dark"] {
   --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
   --font-display: "Space Grotesk", "Manrope", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-serif: "Fraunces", Georgia, serif;
+  --font-serif: "Newsreader", Georgia, serif;
 }
 
 /* ---------- Light / Day Paper Theme (4b claro) ---------- */

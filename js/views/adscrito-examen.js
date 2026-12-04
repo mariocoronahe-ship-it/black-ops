@@ -1,14 +1,14 @@
 /* ==========================================================================
    Anfiteatro · Módulo de examen en tres pasos (panel de la Dra.)
    1 · Preparar       subir el examen, elegir grado y lanzarlo
-   2 · Durante        cada residente con sus bloquecitos que se llenan al contestar
-                      (sin mostrar si van bien o mal)
-   3 · Resultados     generalidades de la evaluación, revisión de cada examen y
-                      corrección de respuestas (se recalifica sola)
+   2 · Durante        múltiples vistas en vivo + bloquecitos de avance
+   3 · Resultados     gráficos claros (Semáforo grupal, Comparativa por residente
+                      con línea de promedio, Radiografía de preguntas difíciles),
+                      tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261209a';
+import { esc } from '../ui.js?v=20261210c';
 
-const G_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
 const clip = (s, n = 140) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const sum = (a) => a.reduce((s, x) => s + (Number(x) || 0), 0);
@@ -25,8 +25,8 @@ const tone = (p) => (p == null ? '' : p >= 80 ? 'is-good' : p >= 60 ? 'is-mid' :
 /* ---------------- Pasos ---------------- */
 export const STEPS = [
   { id: 'preparar', n: 1, title: 'Preparar', hint: 'Suba el examen y láncelo' },
-  { id: 'durante', n: 2, title: 'Durante el examen', hint: 'Vea quién va contestando' },
-  { id: 'resultados', n: 3, title: 'Resultados', hint: 'Calificaciones y revisión' },
+  { id: 'durante', n: 2, title: 'Durante el examen', hint: 'Cambie entre vistas en vivo' },
+  { id: 'resultados', n: 3, title: 'Resultados', hint: 'Gráficas claras y revisión' },
 ];
 
 export function stepperHTML(step, { live = 0, done = 0 } = {}) {
@@ -38,7 +38,7 @@ export function stepperHTML(step, { live = 0, done = 0 } = {}) {
   </nav>`;
 }
 
-/* ---------------- 2 · Durante el examen ---------------- */
+/* ---------------- 2 · Durante el examen (Vista Bloques) ---------------- */
 const ST_TXT = {
   idle: 'Sin entrar', nav: 'En espera', exam: 'Contestando', out: 'Salió de la pantalla', locked: 'Bloqueado', done: 'Terminó',
 };
@@ -50,20 +50,12 @@ function blocksHTML(r, st) {
   return `<span class="ex-blocks" style="--n:${n}" aria-label="${filled} de ${n} contestadas">${Array.from({ length: n }, (_, i) => `<i class="${i < filled ? 'is-on' : ''}${i === here ? ' is-here' : ''}"></i>`).join('')}</span>`;
 }
 
-/**
- * @param rows   residentes (buildRows) de los grados con examen
- * @param ex     examen que se está viendo
- * @param o.stateOf  (r) => {st, exits}
- * @param o.lanes    [{g, topic, end, total, done, answering}]
- * @param o.msgOpen  mostrar el formulario de avisos
- * @param o.msgHTML  HTML del formulario de avisos
- */
 export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, msgHTML = '' } = {}) {
   if (!lanes.length) {
     return `<section class="ex-empty">
-      <h2>No hay ningún examen en curso</h2>
-      <p>Cuando lance un examen en el paso 1, aquí verá a cada residente y sus bloquecitos llenándose conforme contesta.</p>
-      <button type="button" class="nx-btn pri" data-ex-step="preparar">Ir a Preparar</button>
+      <h2>No hay ningún examen activo en este momento</h2>
+      <p>Puede explorar arriba las otras vistas en vivo (Panorámica, Red, Tarjetas o Vigilancia) para ver quién está en sala de espera, o ir al paso 1 para lanzar un examen.</p>
+      <button type="button" class="nx-btn pri" data-ex-step="preparar">Ir a 1 · Preparar examen</button>
     </section>`;
   }
   const list = rows.map((r) => ({ r, s: stateOf(r) }));
@@ -91,14 +83,15 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
       </div>
     </div>
     ${msgOpen ? `<div class="ex-msg">${msgHTML}</div>` : ''}
-    <p class="ex-legend"><span><i class="is-on"></i>Pregunta contestada</span><span><i></i>Falta</span><span><i class="is-here"></i>Pregunta en la que va</span><span class="ex-legend-note">No se muestra si va bien o mal: eso lo ve al final, en Resultados.</span></p>
+    <p class="ex-legend"><span><i class="is-on"></i>Pregunta contestada</span><span><i></i>Falta</span><span><i class="is-here"></i>Pregunta actual</span><span class="ex-legend-note">Toque las iniciales de un residente para espiar su pantalla en vivo.</span></p>
     <ul class="ex-roster">
-      ${sorted.map(({ r, s }, i) => `<li class="ex-row s-${s.st}" style="--g:${G_INK[r.grade]};--i:${i}">
-        <span class="ex-ini">${esc(r.ini)}</span>
+      ${sorted.map(({ r, s }, i) => `<li class="ex-row s-${s.st}" data-rid="${esc(r.id)}" style="--g:${G_INK[r.grade]};--i:${i}">
+        <button type="button" class="ex-ini is-btn" data-bo-mirror="${esc(r.id)}" title="Ver pantalla en vivo de ${esc(r.name)}">${esc(r.ini)}</button>
         <span class="ex-name"><b>${esc(r.name)}</b><small>${r.grade}${s.exits ? ` · ${s.exits} ${s.exits === 1 ? 'salida' : 'salidas'} de pantalla` : ''}</small></span>
         ${blocksHTML(r, s.st)}
         <span class="ex-state">${s.st === 'exam' || s.st === 'out' ? `${ST_TXT[s.st]} · ${Math.min(r.qTotal, (r.qIndex || 0) + 1)} de ${r.qTotal}` : s.st === 'done' ? `Terminó · ${r.answered || r.qTotal} de ${r.qTotal}` : ST_TXT[s.st]}</span>
         <span class="ex-acts">
+          ${s.st !== 'idle' ? `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Pantalla</button>` : ''}
           ${r.locked ? `<button type="button" class="nx-btn pri" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
           ${(s.st === 'exam' || s.st === 'out' || s.st === 'locked') ? `<button type="button" class="nx-btn" data-ex-finish="${esc(r.id)}">Entregar ya</button>` : ''}
         </span>
@@ -107,27 +100,167 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
   </section>`;
 }
 
-/* ---------------- 3 · Resultados ---------------- */
-function histSVG(scores) {
-  const bins = Array(10).fill(0);
-  scores.forEach((p) => { bins[Math.min(9, Math.floor((Number(p) || 0) / 10))]++; });
-  const max = Math.max(1, ...bins);
-  const W = 520; const H = 190; const P = 26; const bw = (W - P * 2) / 10;
-  return `<svg class="ex-hist" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cuántos residentes sacaron cada calificación">
-    <line x1="${P}" x2="${W - P}" y1="${H - P}" y2="${H - P}" class="ex-axis"/>
-    ${bins.map((n, i) => {
-      const h = (n / max) * (H - P * 2);
-      const x = P + i * bw + 4;
-      const c = i >= 8 ? '#3f7a5c' : i >= 6 ? '#a8741a' : '#8e2440';
-      return `<g style="--i:${i}"><rect class="ex-hbar" x="${x}" y="${H - P - h}" width="${bw - 8}" height="${h}" rx="3" fill="${c}"/>${n ? `<text x="${x + (bw - 8) / 2}" y="${H - P - h - 6}" text-anchor="middle">${n}</text>` : ''}<text class="is-x" x="${x + (bw - 8) / 2}" y="${H - 8}" text-anchor="middle">${i === 9 ? '9–10' : `${i}`}</text></g>`;
-    }).join('')}
-  </svg>`;
+/* ---------------- 3 · Resultados: Gráficos Claros y Autoexplicativos ---------------- */
+
+/** Gráfico 1: Dona con promedio central + semáforo explicativo por niveles */
+function donutSummaryHTML(doneList, pendingCount, avgPct) {
+  const total = doneList.length;
+  const high = doneList.filter((p) => p.pct >= 80).length;
+  const mid = doneList.filter((p) => p.pct >= 60 && p.pct < 80).length;
+  const low = doneList.filter((p) => p.pct < 60).length;
+  const pctOf = (n) => (total ? Math.round((n / total) * 100) : 0);
+
+  const pHigh = total ? (high / total) * 100 : 0;
+  const pMid = total ? (mid / total) * 100 : 0;
+  const pLow = total ? (low / total) * 100 : 0;
+
+  const avgGrade = avgPct == null ? '—' : (avgPct / 10).toFixed(1);
+
+  const bandRow = (cls, dotLabel, rangeTxt, count, pctVal) => `
+    <div class="ex-band-row ${cls}">
+      <div class="ex-band-top">
+        <span class="ex-band-name"><i></i><b>${dotLabel}</b> <small>(${rangeTxt})</small></span>
+        <span class="ex-band-val"><b>${count}</b> ${count === 1 ? 'residente' : 'residentes'} ${total ? `<em>· ${pctVal}%</em>` : ''}</span>
+      </div>
+      <div class="ex-band-track"><span style="width:${pctVal}%"></span></div>
+    </div>`;
+
+  return `
+    <div class="ex-donut-wrap">
+      <div class="ex-donut-fig">
+        <svg viewBox="0 0 120 120" class="ex-donut-svg" role="img" aria-label="Promedio general ${avgGrade} sobre 10">
+          <circle cx="60" cy="60" r="46" class="ex-donut-bg" pathLength="100"/>
+          ${pHigh > 0 ? `<circle cx="60" cy="60" r="46" class="ex-donut-seg is-good" pathLength="100" stroke-dasharray="${pHigh.toFixed(2)} 100" stroke-dashoffset="0"/>` : ''}
+          ${pMid > 0 ? `<circle cx="60" cy="60" r="46" class="ex-donut-seg is-mid" pathLength="100" stroke-dasharray="${pMid.toFixed(2)} 100" stroke-dashoffset="${(-pHigh).toFixed(2)}"/>` : ''}
+          ${pLow > 0 ? `<circle cx="60" cy="60" r="46" class="ex-donut-seg is-low" pathLength="100" stroke-dasharray="${pLow.toFixed(2)} 100" stroke-dashoffset="${(-(pHigh + pMid)).toFixed(2)}"/>` : ''}
+        </svg>
+        <div class="ex-donut-center">
+          <b>${avgGrade}</b>
+          <small>de 10 · promedio</small>
+        </div>
+      </div>
+
+      <div class="ex-bands">
+        ${bandRow('is-good', 'Sobresaliente', '8.0 a 10.0', high, pctOf(high))}
+        ${bandRow('is-mid', 'Aprobado / Regular', '6.0 a 7.9', mid, pctOf(mid))}
+        ${bandRow('is-low', 'Por reforzar', 'menor a 6.0', low, pctOf(low))}
+        ${pendingCount ? `<p class="ex-band-pending">Faltan <b>${pendingCount}</b> ${pendingCount === 1 ? 'residente' : 'residentes'} por entregar su examen.</p>` : ''}
+      </div>
+    </div>
+  `;
 }
 
-/**
- * Modelo de resultados de los residentes con examen (rows ya filtradas).
- * results: respuesta de la acción 'results' ({content, contents, picks, times, edits})
- */
+/** Gráfico 2: Barras horizontales comparativas por residente (escala clara 0 a 10 + línea de promedio) */
+function residentBarsHTML(doneList, avgPct) {
+  if (!doneList.length) {
+    return `<p class="ex-note">En cuanto entregue el primer residente aparecerá aquí su barra de calificación comparada con el promedio del grupo.</p>`;
+  }
+  const avgVal = avgPct != null ? Math.max(0, Math.min(100, avgPct)) : null;
+  return `
+    <div class="ex-rbars-wrap">
+      <div class="ex-rbars-scale" aria-hidden="true">
+        <span class="ex-rbars-lbl-pad">Residente</span>
+        <div class="ex-rbars-ticks">
+          <span style="left:0%">0</span>
+          <span style="left:60%" class="is-pass">6.0 mín.</span>
+          <span style="left:80%">8.0</span>
+          <span style="left:100%">10</span>
+        </div>
+        <span class="ex-rbars-val-pad">Calif.</span>
+      </div>
+      <ol class="ex-rbars">
+        ${doneList.map((p, idx) => {
+          const pct = Math.max(0, Math.min(100, Number(p.pct) || 0));
+          const grade10 = (pct / 10).toFixed(1);
+          const tCls = tone(pct);
+          return `<li class="ex-rbar-row ${tCls}" style="--i:${idx}">
+            <span class="ex-rbar-who">
+              <em>${idx + 1}.º</em>
+              <b>${esc(p.r.short || p.r.name)}</b>
+              <small>${esc(p.r.grade)}</small>
+            </span>
+            <div class="ex-rbar-track" title="${esc(p.r.name)}: ${grade10} (${p.correct}/${p.total} aciertos)">
+              <i class="ex-rbar-guide" style="left:60%" aria-hidden="true"></i>
+              ${avgVal != null ? `<i class="ex-rbar-avg" style="left:${avgVal}%" title="Promedio grupal: ${(avgVal / 10).toFixed(1)}"></i>` : ''}
+              <span class="ex-rbar-fill" style="width:${Math.max(2, pct)}%"></span>
+            </div>
+            <span class="ex-rbar-num ${tCls}">
+              <b>${grade10}</b>
+              <small>${p.correct}/${p.total}</small>
+            </span>
+          </li>`;
+        }).join('')}
+      </ol>
+      ${avgVal != null ? `<p class="ex-rbars-legend">
+        <span><i class="is-pass"></i>Mínimo aprobatorio (6.0)</span>
+        <span><i class="is-avg"></i>Promedio del grupo (${(avgVal / 10).toFixed(1)})</span>
+      </p>` : ''}
+    </div>
+  `;
+}
+
+/** Gráfico 3: Radiografía de reactivos (más difíciles primero) o temas con errores */
+function questionDifficultyHTML(perQ, rows) {
+  const validQ = perQ.filter((q) => q.pct != null && q.n > 0);
+  if (validQ.length) {
+    const sortedHard = validQ.slice().sort((a, b) => a.pct - b.pct).slice(0, 8);
+    return `
+      <p class="ex-card-lead">Ordenadas de mayor a menor porcentaje de error para identificar qué repasar en sesión:</p>
+      <ol class="ex-qbars">
+        ${sortedHard.map((q) => {
+          const okPct = q.pct;
+          const errPct = 100 - okPct;
+          // Buscar el distractor equivocado más votado
+          let topWrongIdx = -1;
+          let topWrongN = 0;
+          q.dist.forEach((cnt, k) => {
+            if (k !== q.q.answer && cnt > topWrongN) { topWrongN = cnt; topWrongIdx = k; }
+          });
+          return `<li class="ex-qbar-item ${tone(okPct)}">
+            <div class="ex-qbar-head">
+              <span class="ex-qbar-badge">Pregunta ${q.i + 1}</span>
+              <span class="ex-qbar-stem">${esc(clip(q.q.stem, 135))}</span>
+              <span class="ex-qbar-stat ${tone(okPct)}"><b>${okPct}%</b> acertó <small>(${q.ok}/${q.n})</small></span>
+            </div>
+            <div class="ex-qbar-dual" aria-label="${okPct}% aciertos, ${errPct}% errores">
+              <span class="is-ok" style="width:${okPct}%"></span>
+              <span class="is-err" style="width:${errPct}%"></span>
+            </div>
+            <div class="ex-qbar-meta">
+              <span class="is-ans">✓ Correcta: <b>${LETTERS[q.q.answer]})</b> ${esc(clip(q.q.options[q.q.answer], 65))}</span>
+              ${topWrongIdx >= 0 ? `<span class="is-trap">✗ Error más común (${topWrongN}): <b>${LETTERS[topWrongIdx]})</b> ${esc(clip(q.q.options[topWrongIdx], 55))}</span>` : ''}
+            </div>
+          </li>`;
+        }).join('')}
+      </ol>
+    `;
+  }
+
+  // Respaldo cuando se usó el banco aleatorio (preguntas distintas por residente): mostrar temas fallados
+  const topicCounts = new Map();
+  rows.forEach((r) => (r.missTopics || []).forEach((t) => topicCounts.set(t, (topicCounts.get(t) || 0) + 1)));
+  const topTopics = [...topicCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (topTopics.length) {
+    const maxC = Math.max(1, ...topTopics.map((x) => x[1]));
+    return `
+      <p class="ex-card-lead">Temas con más errores registrados en este examen:</p>
+      <ol class="ex-qbars">
+        ${topTopics.map(([tName, cnt]) => `
+          <li class="ex-qbar-item is-low">
+            <div class="ex-qbar-head">
+              <span class="ex-qbar-stem"><b>${esc(tName)}</b></span>
+              <span class="ex-qbar-stat is-low"><b>${cnt}</b> ${cnt === 1 ? 'residente falló' : 'residentes fallaron'}</span>
+            </div>
+            <div class="ex-qbar-dual"><span class="is-err" style="width:${Math.round((cnt / maxC) * 100)}%"></span></div>
+          </li>
+        `).join('')}
+      </ol>
+    `;
+  }
+
+  return `<p class="ex-note">El análisis detallado por reactivo se muestra automáticamente cuando los residentes entregan su evaluación.</p>`;
+}
+
 export function buildResults(rows, results, gradeOf) {
   const picks = results?.picks || {};
   const times = results?.times || {};
@@ -136,7 +269,6 @@ export function buildResults(rows, results, gradeOf) {
     return { r, done: r.state === 'entregado', pct: r.scorePct, correct: r.correct, total: r.total, secs: t ? sum(t) : null, times: t, picks: picks[r.id] || null };
   });
   const done = people.filter((p) => p.done && p.pct != null).sort((a, b) => b.pct - a.pct || (a.secs ?? 1e9) - (b.secs ?? 1e9));
-  // Detalle por pregunta: solo con examen cargado (todos con las mismas preguntas)
   const g0 = rows[0] ? gradeOf(rows[0].id) : null;
   const content = (g0 && results?.contents?.[g0]) || results?.content || null;
   let perQ = [];
@@ -162,44 +294,56 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
   const m = buildResults(rows, results, gradeOf);
   if (!m.people.length) {
     return `<section class="ex-empty">
-      <h2>Todavía no hay resultados</h2>
-      <p>Aparecen aquí en cuanto los residentes entregan su examen.</p>
+      <h2>Todavía no hay resultados entregados</h2>
+      <p>En cuanto los residentes terminen su examen, aquí verá el semáforo del grupo, la comparativa de calificaciones por residente y las preguntas con más errores.</p>
     </section>`;
   }
   const best = m.done[0];
-  const hard = m.perQ.filter((q) => q.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3);
+  const approvedCount = m.done.filter((p) => p.pct >= 60).length;
+  const approvalRate = m.done.length ? Math.round((approvedCount / m.done.length) * 100) : null;
   const kpi = (v, l, sub = '', cls = '') => `<div class="ex-kpi ${cls}"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+
   return `<section class="ex-res">
     <header class="ex-res-head">
-      <div><p class="ex-kick">Generalidades de la evaluación</p><h2>${esc(ex.topicLabel || 'Examen')}</h2>
-        <p class="ex-sub">${ex.active ? 'El examen sigue abierto: los números se actualizan solos.' : 'Examen terminado.'} ${saved ? 'Todo se guarda solo en el Expediente de cada residente.' : ''}</p></div>
+      <div>
+        <p class="ex-kick">Resultados y análisis visual</p>
+        <h2>${esc(ex.topicLabel || 'Evaluación')}</h2>
+        <p class="ex-sub">${ex.active ? 'Examen en curso: las gráficas se actualizan en tiempo real conforme entregan.' : 'Evaluación finalizada.'} ${saved ? 'Las calificaciones quedan registradas automáticamente en el Expediente de cada residente.' : ''}</p>
+      </div>
     </header>
+
     <div class="ex-kpis">
-      ${kpi(m.avg == null ? '—' : `${(m.avg / 10).toFixed(1)}`, 'Promedio del grupo', m.avg == null ? '' : `${Math.round(m.avg)}% de aciertos`, tone(m.avg))}
-      ${kpi(`${m.done.length}<small>/${rows.length}</small>`, 'Entregaron', m.pending ? `${m.pending} sin entregar` : 'todos entregaron')}
-      ${kpi(fmtDur(m.avgSecs), 'Tiempo promedio', 'en todo el examen')}
-      ${kpi(best ? `${(best.pct / 10).toFixed(1)}` : '—', 'Mejor calificación', best ? esc(best.r.short || best.r.name) : '')}
+      ${kpi(m.avg == null ? '—' : `${(m.avg / 10).toFixed(1)}`, 'Promedio grupal (0–10)', m.avg == null ? '' : `${Math.round(m.avg)}% de aciertos`, tone(m.avg))}
+      ${kpi(approvalRate == null ? '—' : `${approvalRate}%`, 'Índice de aprobación', m.done.length ? `${approvedCount} de ${m.done.length} aprobaron (≥ 6.0)` : '', approvalRate != null && approvalRate >= 80 ? 'is-good' : approvalRate != null && approvalRate >= 60 ? 'is-mid' : 'is-low')}
+      ${kpi(`${m.done.length}<small>/${rows.length}</small>`, 'Exámenes entregados', m.pending ? `${m.pending} aún contestando` : 'grupo completo')}
+      ${kpi(best ? `${(best.pct / 10).toFixed(1)}` : '—', 'Calificación más alta', best ? `${esc(best.r.short || best.r.name)} (${best.correct}/${best.total})` : '', 'is-good')}
     </div>
+
     <div class="ex-res-grid">
       <section class="ex-card">
-        <h3>¿Cómo les fue? <small>número de residentes por calificación</small></h3>
-        ${histSVG(m.done.map((p) => p.pct))}
+        <h3>1 · Panorama del grupo <small>promedio y distribución por nivel</small></h3>
+        ${donutSummaryHTML(m.done, m.pending, m.avg)}
       </section>
+
       <section class="ex-card">
-        <h3>Preguntas más difíciles</h3>
-        ${hard.length ? `<ol class="ex-hard">${hard.map((q) => `<li><b class="${tone(q.pct)}">${q.pct}%</b><span>P${q.i + 1}. ${esc(clip(q.q.stem, 120))}</span></li>`).join('')}</ol>`
-          : '<p class="ex-note">El detalle por pregunta existe cuando el examen se sube en Word (todos contestan las mismas preguntas).</p>'}
+        <h3>2 · Calificación por residente <small>escala 0 a 10 vs promedio grupal</small></h3>
+        ${residentBarsHTML(m.done, m.avg)}
       </section>
     </div>
 
     <section class="ex-card">
-      <h3>Calificaciones <small>toque «Revisar» para ver qué contestó y corregir</small></h3>
+      <h3>3 · Preguntas donde más se equivocaron <small>prioridad de retroalimentación</small></h3>
+      ${questionDifficultyHTML(m.perQ, rows)}
+    </section>
+
+    <section class="ex-card">
+      <h3>Listado completo y revisión individual <small>toque «Revisar» para ver respuestas o recalificar</small></h3>
       <ol class="ex-rank">
         ${m.people.slice().sort((a, b) => (b.done - a.done) || ((b.pct ?? -1) - (a.pct ?? -1))).map((p, i) => `<li class="${reviewId === p.r.id ? 'is-open' : ''}" style="--g:${G_INK[p.r.grade]}">
           <div class="ex-rank-row">
             <span class="ex-pos">${p.done ? i + 1 : '—'}</span>
             <span class="ex-ini">${esc(p.r.ini)}</span>
-            <span class="ex-name"><b>${esc(p.r.name)}</b><small>${p.r.grade}${p.done ? '' : ' · no ha entregado'}</small></span>
+            <span class="ex-name"><b>${esc(p.r.name)}</b><small>${p.r.grade}${p.done ? '' : ' · contestando aún'}</small></span>
             <span class="ex-score ${tone(p.pct)}">${p.pct == null ? '—' : (p.pct / 10).toFixed(1)}<small>${p.pct == null ? '' : `${p.correct}/${p.total} aciertos`}</small></span>
             <span class="ex-time">${fmtDur(p.secs)}</span>
             <span class="ex-acts">
@@ -213,7 +357,7 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
     </section>
 
     ${m.perQ.length ? `<section class="ex-card">
-      <h3>Pregunta por pregunta <small>% que acertó · tiempo promedio · qué inciso eligieron</small></h3>
+      <h3>Desglose de todas las preguntas <small>% de acierto · tiempo promedio · votos por inciso</small></h3>
       <ol class="ex-perq">${m.perQ.map((q) => `<li>
         <span class="ex-pq-n">P${q.i + 1}</span>
         <span class="ex-pq-stem">${esc(clip(q.q.stem, 150))}</span>
@@ -231,11 +375,11 @@ export function reviewHTML(p, results, gradeOf) {
   const edits = results?.edits?.[p.r.id] || {};
   const t = p.times || [];
   if (!content?.questions) {
-    return `<p class="ex-note">Con el banco CALOT cada residente tuvo preguntas distintas, así que no se puede revisar inciso por inciso. ${t.length ? 'Tiempo por pregunta:' : ''}</p>
+    return `<p class="ex-note">Con el banco aleatorio cada residente contestó preguntas distintas. ${t.length ? 'Tiempo empleado por pregunta:' : ''}</p>
       ${t.length ? `<ol class="ex-times">${t.map((s, i) => `<li><span>P${i + 1}</span><b>${fmtDur(s)}</b></li>`).join('')}</ol>` : ''}`;
   }
   const picks = p.picks || [];
-  return `<p class="ex-note">Si una respuesta debe contar distinto (por ejemplo, una pregunta mal redactada), cambie el inciso: la calificación se recalcula sola y queda marcada como «corregida por usted».</p>
+  return `<p class="ex-note">Si una pregunta debe calificarse distinto, cambie el inciso: la calificación se recalcula al instante y queda marcada como «corregida por usted».</p>
     <ol class="ex-rv">${content.questions.map((q, i) => {
       const v = picks[i];
       const ok = v != null && v === q.answer;

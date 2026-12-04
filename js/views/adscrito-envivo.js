@@ -9,10 +9,15 @@
    viven en un motor de módulo que sobrevive al redibujado (el canvas y el
    ECG se reinsertan en su hueco), así nada parpadea ni vuelve a empezar.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261209a';
-import { organ } from '../fx/atlas.js?v=20261209a';
+import { esc } from '../ui.js?v=20261210c';
+import { inkMark } from '../fx/atlas.js?v=20261210c';
 
-const GC = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const GC_LIGHT = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const GC_DARK = { R1: '#5ba4f5', R2: '#34d399', R3: '#fbbf24', R4: '#fb5678' };
+const isDark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('anf-dark');
+const GC = new Proxy(GC_LIGHT, {
+  get(_, k) { return (isDark() ? GC_DARK : GC_LIGHT)[k]; },
+});
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const CENTERS = { R1: [0.2, 0.3], R2: [0.47, 0.6], R3: [0.19, 0.78], R4: [0.76, 0.33] };
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -147,12 +152,13 @@ function drawNet(t) {
   const x = E.ctx, W = E.W, H = E.H;
   if (!x || !W) return;
   const calm = reduced();
+  const dark = isDark();
   x.clearRect(0, 0, W, H);
   // Halos de cada grupo
   for (const h of E.hubs) {
     const R = h.live ? Math.min(W, H) * 0.5 : Math.min(W, H) * 0.3;
     const rg = x.createRadialGradient(h.x, h.y, 0, h.x, h.y, R);
-    rg.addColorStop(0, h.live ? hexA(GC[h.g], 0.11) : 'rgba(90,60,40,.045)');
+    rg.addColorStop(0, h.live ? hexA(GC[h.g], dark ? 0.2 : 0.11) : (dark ? 'rgba(255,255,255,.04)' : 'rgba(90,60,40,.045)'));
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = rg; x.beginPath(); x.arc(h.x, h.y, R, 0, 6.29); x.fill();
   }
@@ -168,7 +174,7 @@ function drawNet(t) {
     const va = vis(a.r), vb = vis(b.r);
     const on = va !== 'sin' && vb !== 'sin';
     const br = va === 'fuera' || vb === 'fuera';
-    x.strokeStyle = br ? 'rgba(179,38,62,.4)' : on ? hexA(GC[a.r.grade] || '#8a7a6c', 0.45) : 'rgba(90,60,40,.13)';
+    x.strokeStyle = br ? 'rgba(244,63,94,.55)' : on ? hexA(GC[a.r.grade] || '#8a7a6c', dark ? 0.55 : 0.45) : (dark ? 'rgba(255,255,255,.1)' : 'rgba(90,60,40,.13)');
     x.lineWidth = on ? 1.2 : 0.8;
     x.setLineDash(br ? [3, 5] : []);
     x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
@@ -179,7 +185,7 @@ function drawNet(t) {
     const h = E.hubs.find((k) => k.g === n.r.grade);
     const v = vis(n.r);
     if (!h?.live || (v !== 'contestando' && v !== 'entregado')) continue;
-    x.strokeStyle = v === 'entregado' ? 'rgba(176,138,62,.5)' : hexA(GC[n.r.grade], 0.26);
+    x.strokeStyle = v === 'entregado' ? 'rgba(251,191,36,.55)' : hexA(GC[n.r.grade], dark ? 0.36 : 0.26);
     x.lineWidth = 1;
     x.beginPath(); x.moveTo(h.x, h.y); x.lineTo(n.x, n.y); x.stroke();
   }
@@ -189,14 +195,14 @@ function drawNet(t) {
     if (h.live) {
       const hr = 24 + (calm ? 0 : Math.sin(t / 500) * 2);
       const hg = x.createRadialGradient(h.x - 7, h.y - 7, 2, h.x, h.y, hr * 2.2);
-      hg.addColorStop(0, '#fff8ee'); hg.addColorStop(0.35, hexA(col, 0.85)); hg.addColorStop(1, hexA(col, 0));
+      hg.addColorStop(0, dark ? '#ffffff' : '#fff8ee'); hg.addColorStop(0.35, hexA(col, 0.85)); hg.addColorStop(1, hexA(col, 0));
       x.fillStyle = hg; x.beginPath(); x.arc(h.x, h.y, hr * 2.2, 0, 6.29); x.fill();
-      x.fillStyle = '#1f1a17'; x.font = '600 15px Newsreader, Georgia, serif'; x.textAlign = 'center';
+      x.fillStyle = dark ? '#ffffff' : '#1f1a17'; x.font = '600 15px Newsreader, Georgia, serif'; x.textAlign = 'center';
       x.fillText(h.g, h.x, h.y + 5);
     } else {
-      x.strokeStyle = hexA(col, 0.35); x.setLineDash([2, 4]); x.lineWidth = 1;
+      x.strokeStyle = hexA(col, dark ? 0.55 : 0.35); x.setLineDash([2, 4]); x.lineWidth = 1;
       x.beginPath(); x.arc(h.x, h.y, 13, 0, 6.29); x.stroke(); x.setLineDash([]);
-      x.fillStyle = 'rgba(90,60,40,.55)'; x.font = 'italic 13px Newsreader, Georgia, serif'; x.textAlign = 'center';
+      x.fillStyle = dark ? 'rgba(244,244,246,.75)' : 'rgba(90,60,40,.55)'; x.font = 'italic 13px Newsreader, Georgia, serif'; x.textAlign = 'center';
       x.fillText(h.g, h.x, h.y + 4);
     }
   }
@@ -331,22 +337,31 @@ function vesselsSVG(rows) {
 }
 
 function histSVG(scores) {
-  const W = 480, H = 180, n = 10, bw = 40, gapB = 6;
+  const W = 480, H = 176;
   const ghost = !scores.length;
-  const bins = ghost ? [0, 0, 0, 1, 2, 4, 6, 5, 3, 1] : Array.from({ length: n }, (_, i) => scores.filter((s) => Math.min(n - 1, Math.floor(s / 10)) === i).length);
-  const max = Math.max(1, ...bins);
-  const x0 = (W - (n * (bw + gapB) - gapB)) / 2;
-  const span = n * (bw + gapB) - gapB;
-  const toX = (s) => x0 + (s / 100) * span;
-  const bars = bins.map((b, i) => {
-    const h = (b / max) * 140; const x = x0 + i * (bw + gapB);
-    return `<rect class="hx-bar" style="--d:${i}" x="${x.toFixed(1)}" y="${H - h}" width="${bw}" height="${h}" fill="url(#hx-hatch)" stroke="#8e2440" stroke-width="1"/>${!ghost && b ? `<text class="hx-bar-n" x="${(x + bw / 2).toFixed(1)}" y="${H - h - 6}" text-anchor="middle">${b}</text>` : ''}<text x="${(x + bw / 2).toFixed(1)}" y="${H + 18}" text-anchor="middle">${i * 10}</text>`;
+  const ranges = [
+    { lbl: '< 6.0', sub: 'Reprobado', col: 'var(--nx-bad, #b3263e)', match: (s) => s < 60, demo: 1 },
+    { lbl: '6.0–6.9', sub: 'Suficiente', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 60 && s < 70, demo: 2 },
+    { lbl: '7.0–7.9', sub: 'Regular', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 70 && s < 80, demo: 4 },
+    { lbl: '8.0–8.9', sub: 'Bien', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 80 && s < 90, demo: 5 },
+    { lbl: '9.0–10', sub: 'Excelente', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 90, demo: 3 },
+  ];
+  const counts = ranges.map((r) => (ghost ? r.demo : scores.filter(r.match).length));
+  const max = Math.max(1, ...counts);
+  const bw = 64, gapB = 22;
+  const x0 = (W - (ranges.length * (bw + gapB) - gapB)) / 2;
+  const bars = ranges.map((r, i) => {
+    const b = counts[i];
+    const h = Math.max(b ? 8 : 2, (b / max) * 124);
+    const x = x0 + i * (bw + gapB);
+    return `<g>
+      <rect class="hx-bar" style="--d:${i}" x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="4" fill="${r.col}" fill-opacity="${b ? 0.85 : 0.16}"/>
+      ${!ghost ? `<text class="hx-bar-n" x="${(x + bw / 2).toFixed(1)}" y="${(H - h - 7).toFixed(1)}" text-anchor="middle" style="fill:${r.col}">${b}</text>` : ''}
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H + 16}" text-anchor="middle" style="font-weight:600">${r.lbl}</text>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H + 30}" text-anchor="middle" style="font-size:10.5px;font-style:italic">${r.sub}</text>
+    </g>`;
   }).join('');
-  // Campana con la media y desviación reales (o una figura de muestra si no hay datos)
-  const mean = ghost ? 64 : scores.reduce((a, b) => a + b, 0) / scores.length;
-  const sd = ghost ? 14 : Math.max(8, Math.sqrt(scores.reduce((a, b) => a + (b - mean) ** 2, 0) / scores.length));
-  const pts = Array.from({ length: 81 }, (_, i) => { const s = i * 1.25; const z = (s - mean) / sd; return `${toX(s).toFixed(1)},${(H - Math.exp(-z * z / 2) * 140).toFixed(1)}`; }).join(' L');
-  return `<svg class="hx-hist${ghost ? ' is-ghost' : ''}" viewBox="0 0 ${W} 206" aria-hidden="true"><defs><pattern id="hx-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="5" fill="rgb(142 36 64 / 8%)"/><line x1="0" y1="0" x2="0" y2="5" stroke="rgb(142 36 64 / 55%)" stroke-width="1"/></pattern></defs>${bars}<path class="hx-bell" pathLength="1" d="M${pts}"/><line x1="10" y1="${H}" x2="${W - 10}" y2="${H}" stroke="rgb(90 60 40 / 28%)"/></svg>`;
+  return `<svg class="hx-hist${ghost ? ' is-ghost' : ''}" viewBox="0 0 ${W} 214" aria-hidden="true">${bars}<line x1="20" y1="${H}" x2="${W - 20}" y2="${H}" stroke="var(--nx-line2, rgb(90 60 40 / 28%))"/></svg>`;
 }
 
 function podiumSVG(top3) {
@@ -459,7 +474,7 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
   <section class="hx-sec">${head('02', 'En vivo', 'Mientras contestan')}
     <div class="hx-row hx-live">
       ${plate('panorama', 3, leadInk, 'hx-pano', `
-        <div class="hx-art hx-pano-art">${organ('colon', { size: 170, cap: false, label: false, cls: 'hx-org' })}</div>
+        <div class="hx-art hx-pano-art">${inkMark('chart', { size: 150, cls: 'hx-org' })}</div>
         <p class="hx-kick">Lám. III · Vista panorámica</p>
         <h4>${rows.length} residentes · ${live ? `núcleo ${esc(laneLabel)}` : 'sala de espera'}</h4>
         <p class="hx-sub">Cada residente es un átomo: late si contesta, cada respuesta viaja al núcleo y una salida rompe el enlace en rojo. Toque un átomo para verlo en vivo.</p>

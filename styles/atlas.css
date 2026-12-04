@@ -56,7 +56,7 @@ html.nx-on .nx-room::after {
   inset: auto -4vw -8vh auto;
   width: min(58vw, 760px);
   aspect-ratio: 720 / 560;
-  background: url('../assets/atlas-higado.png') center / contain no-repeat;
+  display: none; /* el grabado del hígado de fondo pesaba 570 KB y se pintaba en todas las pantallas */
   mix-blend-mode: multiply;
   opacity: .1;
   filter: sepia(.4);

@@ -1,13 +1,13 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261209a';
-import { esc, toast } from '../ui.js?v=20261209a';
-import { organ, inkRing } from '../fx/atlas.js?v=20261209a';
-import { boSfx } from '../fx/bo-sfx.js?v=20261209a';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261209a';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261209a';
-import { topbarHTML } from './anf-topbar.js?v=20261209a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261210c';
+import { esc, toast } from '../ui.js?v=20261210c';
+import { inkRing } from '../fx/atlas.js?v=20261210c';
+import { boSfx } from '../fx/bo-sfx.js?v=20261210c';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261210c';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261210c';
+import { topbarHTML } from './anf-topbar.js?v=20261210c';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -95,6 +95,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catc
 let ui = { month: null, day: null, q: '', grade: 'ALL' };
 export function getTab() { try { const t = sessionStorage.getItem(TAB_KEY); return TABS.some((x) => x.id === t) ? t : 'directorio'; } catch { return 'directorio'; } }
 export function setTab(t) { try { sessionStorage.setItem(TAB_KEY, t); } catch {} }
+export function setBaseGrade(g) { ui.grade = g || 'ALL'; }
 
 /* ---------------- Guardias A–D (cada 4 días) ---------------- */
 export function groupOn(s) {
@@ -127,8 +128,8 @@ const avatar = (r) => `<span class="bx-ava" style="--g:${G_INK[r.grade]}">${esc(
 const chip = (t) => `<span class="bx-tipo" style="--c:${TIPOS[t]?.c || '#5a4c40'}">${esc(TIPOS[t]?.label || t)}</span>`;
 const gradeTag = (g) => (g && g !== 'ALL' ? `<span class="bx-grade" style="--g:${G_INK[g]}">${g}</span>` : '<span class="bx-grade">R1–R4</span>');
 
-function headHTML(tab) {
-  return `${topbarHTML({ where: 'Expediente' })}
+function headHTML(tab, nav = {}) {
+  return `${topbarHTML({ where: 'Expediente', nav: { mode: 'base', baseTab: tab, grade: nav.grade || ui.grade, ...nav } })}
   <nav class="bx-tabs anf-tabs" aria-label="Secciones del expediente">
     ${TABS.map((x) => `<button type="button" class="bx-tab${x.id === tab ? ' is-on' : ''}" data-bx-tab="${x.id}" aria-pressed="${x.id === tab}"><b>${esc(x.title)}</b><small>${esc(x.hint)}</small></button>`).join('')}
   </nav>`;
@@ -338,12 +339,12 @@ function directorioHTML() {
   </section>`;
 }
 
-export function baseHTML() {
+export function baseHTML(nav = {}) {
   load();
   const tab = getTab();
   const ficha = getFicha();
   const body = ficha ? fichaHTML() : { resumen: resumenHTML, calendario: calendarioHTML, programa: programaHTML, guardias: guardiasHTML, directorio: directorioHTML, registro: registroHTML }[tab]();
-  return `<div class="ads-view bo-panel bx-view is-tab-${tab}${ficha ? ' is-ficha' : ''}">${headHTML(tab)}${body}</div>`;
+  return `<div class="ads-view bo-panel bx-view is-tab-${tab}${ficha ? ' is-ficha' : ''}">${headHTML(tab, nav)}${body}</div>`;
 }
 
 /* Sesión agregada desde la ficha del residente (su próxima exposición) */

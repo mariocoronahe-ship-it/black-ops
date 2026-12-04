@@ -1,5 +1,5 @@
 // CALOT·IA — Cliente de conversación y contexto quirúrgico conectado a /api/ai
-import { esc } from './ui.js?v=20261209a';
+import { esc } from './ui.js?v=20261210c';
 
 const ENDPOINT = 'api/ai';
 const SESSION_KEY = 'calot:ai-chat-v1';

@@ -1,16 +1,18 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261209a';
-import { esc, toast } from '../ui.js?v=20261209a';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261209a';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261209a';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261209a';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261209a';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261209a';
-import { organ, liverPlate } from '../fx/atlas.js?v=20261209a';
-import { baseHTML, baseTeaser, bindBase, setTab } from './adscrito-base.js?v=20261209a';
-import { openFicha } from './adscrito-ficha.js?v=20261209a';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261209a';
-import { topbarHTML, toggleTheme, toggleSound } from './anf-topbar.js?v=20261209a';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261209a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210c';
+import { esc, toast } from '../ui.js?v=20261210c';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210c';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210c';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261210c';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210c';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261210c';
+import { inkMark } from '../fx/atlas.js?v=20261210c';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210c';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210c';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210c';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261210c';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261210c';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261210c';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210c';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -78,6 +80,16 @@ let stepManual = null;
 let stepKey = '';
 let reviewId = null;
 let msgOpen = false;
+const LIVE_VIEW_KEY = 'bo:live-view';
+const getLiveView = () => {
+  try {
+    const v = sessionStorage.getItem(LIVE_VIEW_KEY);
+    return LIVE_VIEWS.some((x) => x.id === v) ? v : 'bloques';
+  } catch { return 'bloques'; }
+};
+const setLiveView = (v) => {
+  try { sessionStorage.setItem(LIVE_VIEW_KEY, v); } catch {}
+};
 const gradeOf = (id) => ALL_RESIDENTS.find((x) => x.id === id)?.grade || 'R1';
 const examGrades = () => LANES.filter((g) => (gradeFilter === 'ALL' || g === gradeFilter) && board.exams?.[g]?.startedAt && board.exams[g].sessionId !== 'lobby-inicial');
 // Acciones docentes: siempre sobre el carril que se está viendo (o todos)
@@ -756,46 +768,7 @@ function fmtClockTime(ts) {
   try { return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
 
-const SEC_ORGAN = { panorama: 'colon', progreso: 'estomago', vigilancia: 'corazon', perfiles: 'pulmones', mensajes: 'pulmones', consola: 'pancreas', stats: 'rinon', ranking: 'corazon' };
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días,' : h < 19 ? 'Buenas tardes,' : 'Buenas noches,'; };
-
-function docHeadHTML(rows, ex, sec, gradeFilterBar) {
-  const compact = sec !== 'inicio';
-  const joined = rows.filter((r) => r.isOnline).length;
-  const locked = rows.filter((r) => r.state === 'bloqueado_trampa').length;
-  const status = ex.active ? 'Examen en curso' : ex.ended ? 'Sesión cerrada' : 'Sala de espera';
-  const kpi = (value, label, extra = '') => `<div class="nx-film nx-metric${label === 'Bloqueados' && locked ? ' needs-attention' : ''}">
-    <span class="nx-lbl">${label}</span><strong>${value}</strong>${extra}
-  </div>`;
-  return `<header class="nx-doc-head${compact ? ' is-compact' : ''}">
-    <div class="nx-doc-top">
-      <span class="nx-lbl">Anfiteatro · HGR 72</span>
-      <div class="nx-doc-actions">
-        ${isOwner() ? '<button type="button" class="nx-btn" data-bo-act="switch-card">Ver grupos R1–R4</button>' : ''}
-        ${getMode() === 'eval' ? '<button type="button" class="nx-btn" data-bo-mode="hub">Módulos</button>' : ''}
-        <button type="button" class="nx-btn" data-bo-act="logout">Cerrar sesión</button>
-      </div>
-    </div>
-    ${compact ? organ(SEC_ORGAN[sec] || 'corazon', { size: 132, cap: true, cls: 'ax-head' }) : `<div class="ax-hero-art">${liverPlate()}${organ('colon', { size: 150, cap: true, cls: 'ax-hero' })}</div>`}
-    <h1>${compact ? esc(secById(sec).title) : `<span class="ax-hello">${greeting()}</span>${isOwner() ? 'Dr. Mario' : 'Dra. Hernández'}`}</h1>
-    <div class="nx-doc-context nx-lbl">
-      <span>${isOwner() ? 'Dr. Mario' : 'Dra. Araceli Hernández'}</span>
-      <span class="nx-session-state${ex.active ? ' is-live' : ''}">${status}${ex.active && ex.topicLabel ? ` · ${esc(ex.topicLabel)}` : ''}</span>
-    </div>
-    ${compact ? `<nav class="nx-doc-nav" aria-label="Secciones del panel">
-      <button type="button" class="nx-btn" data-bo-sec="inicio">Menú principal</button>
-      <label class="nx-lbl">Ir a la sección <select class="nx-input" data-bo-section-picker>
-        ${SECTIONS.map((item) => `<option value="${item.id}" ${item.id === sec ? 'selected' : ''}>${item.title}</option>`).join('')}
-      </select></label>
-    </nav>` : `<div class="nx-doc-metrics" aria-label="Estado del grupo">
-      ${kpi(joined, 'Conectados', rows.length ? `<svg class="nx-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle class="is-fill" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${Math.round((joined / rows.length) * 100)} 100"/></svg>` : '')}
-      ${kpi(rows.length, 'Residentes en filtro')}
-      ${kpi(status, 'Estado de sesión')}
-      ${kpi(locked, 'Bloqueados', locked ? '<button type="button" class="nx-btn" data-bo-sec="vigilancia">Revisar bloqueos</button>' : '')}
-    </div>`}
-    ${gradeFilterBar}
-  </header>`;
-}
 
 function hubHTML(rows, ex) {
   const joined = rows.filter((r) => r.hasJoined).length;
@@ -806,7 +779,7 @@ function hubHTML(rows, ex) {
   const evalLine = anyLive ? `Examen en curso · ${esc(ex.topicLabel || '')}` : (ex.ended || done) ? `Examen terminado · toque para ver las generalidades` : 'Listo para preparar un examen';
   return `<section class="bx-hub" aria-label="Módulos del panel">
     <button type="button" class="bx-door is-eval${ex.active ? ' is-live' : ''}" data-bo-mode="eval" data-nx-stagger>
-      <span class="bx-door-art">${organ('corazon', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
+      <span class="bx-door-art">${inkMark('exam', { size: 150, cls: 'ink-door' })}</span>
       <span class="bx-door-num">I</span>
       <span class="bx-door-kick">Modo evaluación</span>
       <strong>Examen en vivo</strong>
@@ -816,7 +789,7 @@ function hubHTML(rows, ex) {
       <span class="bx-door-go">Entrar</span>
     </button>
     <button type="button" class="bx-door is-base" data-bo-mode="base" data-nx-stagger>
-      <span class="bx-door-art">${organ('pulmones', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
+      <span class="bx-door-art">${inkMark('folder', { size: 150, cls: 'ink-door' })}</span>
       <span class="bx-door-num">II</span>
       <span class="bx-door-kick">Residentes y estadísticas</span>
       <strong>Expediente del servicio</strong>
@@ -884,7 +857,22 @@ export function render() {
 
 function renderInner() {
   const mode = getMode();
-  if (mode === 'base') return baseHTML();
+  const allRows = buildRows(true);
+  const allLiveCount = allRows.filter((r) => r.state === 'en_examen').length;
+  const allDoneCount = allRows.filter((r) => r.state === 'entregado').length;
+  const allAlertCount = allRows.filter((r) => r.state === 'bloqueado_trampa' || r.strikes > 0).length;
+  const liveView = getLiveView();
+
+  if (mode === 'base') {
+    return baseHTML({
+      mode: 'base',
+      liveView,
+      grade: gradeFilter,
+      liveCount: allLiveCount,
+      doneCount: allDoneCount,
+      alertCount: allAlertCount,
+    });
+  }
   const rows = buildRows();
   const ex = viewEx();
   const conectados = rows.filter((r) => r.hasJoined).length;
@@ -1012,16 +1000,26 @@ function renderInner() {
   const msgHTMLNow = () => messagesHTML(ex);
   const greetName = isOwner() ? 'Dr. Mario' : 'Dra. Hernández';
 
+  const baseNav = {
+    mode,
+    liveView,
+    baseTab: getTab(),
+    grade: gradeFilter,
+    liveCount: allLiveCount,
+    doneCount: allDoneCount,
+    alertCount: allAlertCount,
+  };
+
   if (mode === 'hub') {
     return `
 <div class="ads-view bo-panel is-hub">
-  ${topbarHTML({ where: 'HGR 72', showHome: false })}
+  ${topbarHTML({ where: 'HGR 72', showHome: false, nav: { ...baseNav, mode: 'hub' } })}
   <header class="anf-hello"><p>${greeting()}</p><h1>${greetName}</h1><span>¿Qué quiere hacer hoy?</span></header>
   ${hubHTML(rows, ex)}
 </div>`;
   }
 
-  // ---------- Módulo de examen: 3 pasos ----------
+  // ---------- Módulo de examen: 3 pasos + cambio entre vistas en vivo ----------
   const grades = examGrades();
   const liveG = grades.filter((g) => board.exams[g].active);
   const sig = `${gradeFilter}|${grades.map((g) => `${g}:${board.exams[g].sessionId}:${board.exams[g].active ? 1 : 0}`).join(',')}`;
@@ -1031,19 +1029,56 @@ function renderInner() {
   const examRows = rows.filter((r) => grades.includes(r.grade) && (liveG.length ? liveG.includes(r.grade) || r.state === 'entregado' : true));
   const doneCount = examRows.filter((r) => r.state === 'entregado').length;
 
+  const liveViewBarHTML = () => `
+    <nav class="ex-views" aria-label="Cambiar vista durante el examen">
+      <span class="ex-views-lbl">Vista en vivo:</span>
+      <div class="ex-views-list">
+        ${LIVE_VIEWS.map((v) => `
+          <button type="button" class="ex-vbtn${liveView === v.id ? ' is-on' : ''}" data-live-view="${v.id}" aria-pressed="${liveView === v.id}" title="${esc(v.hint)}">
+            <b>${esc(v.label)}</b>
+            ${v.id === 'vigilancia' && conSalidas ? `<em class="is-alert">${conSalidas}</em>` : ''}
+          </button>
+        `).join('')}
+      </div>
+    </nav>
+  `;
+
   let body = '';
   if (step === 'preparar') {
     body = `${lanesConsoleHTML()}${customExamCardHTML(ex)}${consoleHTML()}`;
   } else if (step === 'durante') {
-    const liveRows = rows.filter((r) => liveG.includes(r.grade));
-    body = duranteHTML(liveRows, ex, {
-      stateOf: (r) => rosterState(r, ex),
-      lanes: liveG.map((g) => { const lx = board.exams[g]; return { g, topic: lx.topicLabel || 'Examen', end: lx.startedAt + (lx.durationMin || 20) * 60000 }; }),
-      msgOpen,
-      msgHTML: msgHTMLNow(),
+    const liveRows = liveG.length ? rows.filter((r) => liveG.includes(r.grade)) : rows;
+    const lanesMeta = liveG.map((g) => {
+      const lx = board.exams[g];
+      return { g, topic: lx.topicLabel || 'Examen', end: lx.startedAt + (lx.durationMin || 20) * 60000 };
     });
+    let liveInner = '';
+    if (liveView === 'panorama') {
+      liveInner = `${msgOpen ? `<div class="ex-msg">${msgHTMLNow()}</div>` : ''}${panoramaHTML(liveRows, ex)}`;
+    } else if (liveView === 'red') {
+      liveInner = envivoHTML(liveRows, ex, {
+        lanes: liveG,
+        residentName: (id) => ALL_RESIDENTS.find((x) => x.id === id)?.short || id,
+      });
+    } else if (liveView === 'matriz') {
+      liveInner = `${kpisHTML()}${dashboardSectionHTML('progreso', liveRows, ex, liveResults)}`;
+    } else if (liveView === 'tarjetas') {
+      liveInner = controlRoomHTML(liveRows, ex);
+    } else if (liveView === 'vigilancia') {
+      liveInner = `${vigilanceSummaryHTML(liveRows, ex)}${dashboardSectionHTML('vigilancia', liveRows, ex, liveResults)}`;
+    } else {
+      liveInner = duranteHTML(liveG.length ? liveRows : [], ex, {
+        stateOf: (r) => rosterState(r, ex),
+        lanes: lanesMeta,
+        msgOpen,
+        msgHTML: msgHTMLNow(),
+      });
+    }
+    body = `${liveViewBarHTML()}${liveInner}`;
+  } else if (step === 'mensajes') {
+    body = msgHTMLNow();
   } else {
-    const resRows = rows.filter((r) => grades.includes(r.grade));
+    const resRows = grades.length ? rows.filter((r) => grades.includes(r.grade)) : rows;
     body = resultadosHTML(resRows, ex, liveResults, {
       gradeOf,
       reviewId,
@@ -1056,7 +1091,7 @@ function renderInner() {
 
   return `
 <div class="ads-view bo-panel is-exam is-step-${step}">
-  ${topbarHTML({ where: 'Examen' })}
+  ${topbarHTML({ where: 'Examen', nav: { ...baseNav, mode: 'eval', step } })}
   <div class="ex-top">
     <div class="ex-grade"><span>Grado</span>${lanesBarHTML()}</div>
     ${stepperHTML(step, { live: examRows.filter((r) => r.state === 'en_examen').length, done: doneCount })}
@@ -1268,6 +1303,22 @@ export function mount(root, rerender) {
     if (key === 'source') rerenderNow();
   });
 
+  const mirrorDeps = { getBoard: () => board, adm };
+  envivoMount(root, buildRows());
+  mirrorFromHash(mirrorDeps);
+
+  if (!window.__anfEscDrawerWired) {
+    window.__anfEscDrawerWired = true;
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && document.documentElement.classList.contains('anf-drawer-open')) {
+        setDrawerOpen(false);
+        document.querySelector('.anf-drawer')?.classList.remove('is-open');
+        const bd = document.querySelector('.anf-drawer-backdrop');
+        if (bd) bd.hidden = true;
+      }
+    });
+  }
+
   // Expediente de residentes: pestañas, calendario, programa, guardias y directorio
   bindBase(root, (opts = {}) => {
     if (opts.transition) transitionPanel(() => {}, { keepScroll: false });
@@ -1276,6 +1327,43 @@ export function mount(root, rerender) {
 
   root.addEventListener('click', async (e) => {
     unlockBoSfx();
+    const navBtn = e.target.closest('[data-anf-nav]');
+    if (navBtn) {
+      const target = navBtn.dataset.anfNav || 'hub';
+      boSfx('tab');
+      if (window.innerWidth < 1180) setDrawerOpen(false);
+      transitionPanel(() => {
+        if (target === 'hub') {
+          setMode('hub');
+        } else if (target.startsWith('base:')) {
+          const tab = target.split(':')[1] || 'directorio';
+          closeFicha();
+          setMode('base');
+          setTab(tab);
+        } else if (target.startsWith('eval:')) {
+          const [, st, lv] = target.split(':');
+          setMode('eval');
+          stepManual = st || 'preparar';
+          if (lv) setLiveView(lv);
+          reviewId = null;
+        }
+      }, { keepScroll: false });
+      return;
+    }
+    const lvBtn = e.target.closest('[data-live-view]');
+    if (lvBtn) {
+      const lv = lvBtn.dataset.liveView || 'bloques';
+      boSfx('tab');
+      setLiveView(lv);
+      rerender({ keepScroll: true });
+      return;
+    }
+    const mirBtn = e.target.closest('[data-bo-mirror]');
+    if (mirBtn && mirBtn.dataset.boMirror) {
+      boSfx('pick');
+      openMirror(mirBtn.dataset.boMirror, mirrorDeps);
+      return;
+    }
     const stepBtn = e.target.closest('[data-ex-step]');
     if (stepBtn) {
       const st = stepBtn.dataset.exStep;
@@ -1321,10 +1409,29 @@ export function mount(root, rerender) {
     const gradeBtn = e.target.closest('[data-bo-grade]');
     if (gradeBtn) {
       const next = gradeBtn.dataset.boGrade || 'ALL';
+      if (window.innerWidth < 1180) setDrawerOpen(false);
       if (gradeFilter !== next) transitionPanel(() => {
         gradeFilter = next;
         formDraft.targetGrade = next;
+        setBaseGrade(next);
       });
+      return;
+    }
+    const secBtn = e.target.closest('[data-bo-sec]');
+    if (secBtn) {
+      const s = secBtn.dataset.boSec;
+      boSfx('tab');
+      transitionPanel(() => {
+        setMode('eval');
+        if (s === 'consola') stepManual = 'preparar';
+        else if (s === 'mensajes') stepManual = 'mensajes';
+        else if (s === 'stats' || s === 'ranking') stepManual = 'resultados';
+        else {
+          stepManual = 'durante';
+          const map = { panorama: 'panorama', progreso: 'matriz', perfiles: 'tarjetas', vigilancia: 'vigilancia' };
+          if (map[s]) setLiveView(map[s]);
+        }
+      }, { keepScroll: false });
       return;
     }
     const modeBtn = e.target.closest('[data-bo-mode]');
@@ -1333,8 +1440,6 @@ export function mount(root, rerender) {
       if (m !== getMode()) { boSfx(m === 'hub' ? 'back' : 'confirm'); transitionPanel(() => { setMode(m); if (m === 'eval') setSec('inicio'); }, { keepScroll: false }); }
       return;
     }
-    const secBtn = e.target.closest('[data-bo-sec]');
-    if (secBtn) { navigateSection(secBtn.dataset.boSec); return; }
     if (nxTransitioning(visual)) return;
 
     const kBtn = e.target.closest('[data-bo-msgkind]');
@@ -1346,7 +1451,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261209a');
+        const rv = await import('../fx/exam-review.js?v=20261210c');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1381,11 +1486,16 @@ export function mount(root, rerender) {
     }
     const panoBtn = e.target.closest('[data-bo-pano]');
     if (panoBtn) {
+      if (panoBtn.dataset.boLive === '1') {
+        boSfx('pick');
+        openMirror(panoBtn.dataset.boPano, mirrorDeps);
+        return;
+      }
       openCardId = panoBtn.dataset.boPano;
       resultsOpenFor = null;
-      navigateSection('perfiles', () => requestAnimationFrame(() => {
-        document.querySelector('.bo-rc.is-open')?.scrollIntoView({ block: 'center' });
-      }));
+      setLiveView('tarjetas');
+      rerenderNow();
+      requestAnimationFrame(() => document.querySelector('.bo-rc.is-open')?.scrollIntoView({ block: 'center' }));
       return;
     }
     if (e.target.closest('[data-bo-pano-filter]')) {
@@ -1440,6 +1550,21 @@ export function mount(root, rerender) {
     const act = actBtn.dataset.boAct;
     if (act !== 'launch') boSfx('pick');
 
+    if (act === 'drawer') {
+      toggleDrawer();
+      rerender({ keepScroll: true });
+      return;
+    }
+    if (act === 'drawer-close') {
+      setDrawerOpen(false);
+      rerender({ keepScroll: true });
+      return;
+    }
+    if (act === 'base-quick') {
+      boSfx('tab');
+      transitionPanel(() => { closeFicha(); setMode('base'); setTab('directorio'); }, { keepScroll: false });
+      return;
+    }
     if (act === 'sound') {
       const on = toggleSound();
       if (on) boSfx('confirm');

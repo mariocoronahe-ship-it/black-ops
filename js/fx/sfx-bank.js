@@ -1,4 +1,4 @@
-// Banco de efectos ElevenLabs (assets/sfx). Se descargan en segundo plano y se
+// Banco de efectos ElevenLabs (assets/sfx). Se descargan al primer uso y se
 // decodifican al primer uso; si un archivo aún no está listo, la escena usa su respaldo sintetizado.
 
 const BASE = new URL('../../assets/sfx/', import.meta.url);
@@ -68,7 +68,4 @@ export function getSfx(name) {
   return decoded.get(name) || null;
 }
 
-if (typeof window !== 'undefined') {
-  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-  idle(() => prefetchSfx());
-}
+// Ya no se descargan al abrir la app (eran ~3.5 MB): se piden al primer uso (warmSfx).

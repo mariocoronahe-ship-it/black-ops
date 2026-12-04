@@ -134,3 +134,27 @@ export function enableAtlasTilt() {
     });
   }, { passive: true });
 }
+
+/* ---------- Trazos de tinta (reemplazan a los órganos 3D) ----------
+   Íconos de línea que se dibujan solos al aparecer. Solo stroke-dasharray:
+   ligeros, sin filtros de luz. */
+const INK_PATHS = {
+  exam: '<rect x="14" y="8" width="36" height="48" rx="4"/><path d="M22 20h20M22 30h14M22 40h18"/><path d="m40 31 3 3 6-7" class="ink-hot"/><path d="m40 42 3 3 6-7" class="ink-hot"/>',
+  folder: '<path d="M8 18h18l5 6h25v28H8z"/><path d="M16 44l8-9 7 6 9-12 8 7" class="ink-hot"/>',
+  chart: '<path d="M10 52V12M10 52h46"/><path d="M16 42l10-12 9 7 12-18 7 6" class="ink-hot"/>',
+};
+export function inkMark(kind, { size = 120, cls = '' } = {}) {
+  const p = INK_PATHS[kind] || INK_PATHS.exam;
+  return `<svg class="ink-mark ${cls}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.replace(/<(path|rect|circle)/g, '<$1 pathLength="1"')}</svg>`;
+}
+/* Sello de tinta por grado: anillos que se dibujan y el grado (o iniciales) al centro */
+const SEAL_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+export function gradeSeal(grade, { size = 120, text = '', cls = '' } = {}) {
+  const c = SEAL_INK[grade] || '#8e2440';
+  return `<svg class="ink-seal ${cls}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="--seal:${c}">
+    <circle cx="50" cy="50" r="46" pathLength="1" class="ink-s1"/>
+    <circle cx="50" cy="50" r="39" pathLength="1" class="ink-s2"/>
+    <circle cx="50" cy="50" r="42.5" pathLength="1" class="ink-s3"/>
+    <text x="50" y="57" text-anchor="middle">${String(text || grade || '').slice(0, 3)}</text>
+  </svg>`;
+}

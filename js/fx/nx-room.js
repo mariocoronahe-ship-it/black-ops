@@ -6,8 +6,7 @@
    sala de espera, examen y panel de la Dra.
    Se activa sola según body[data-section].
    ========================================================================== */
-import { mountNeural } from './bo-neural.js?v=20261209a';
-import { enableAtlasTilt, organ } from './atlas.js?v=20261209a';
+import { mountNeural } from './bo-neural.js?v=20261210c';
 
 // Atlas anatómico: fondo de papel, sin la red neuronal de neón.
 const ATLAS = true;
@@ -26,6 +25,20 @@ function currentGrade() {
   return el?.dataset.g || '';
 }
 
+// Fondo ligero: líneas de grabado (curvas de nivel) que se desplazan muy despacio.
+// Solo trazos SVG animados con transform y stroke-dashoffset: nada de filtros.
+function inkContours() {
+  const lines = Array.from({ length: 9 }, (_, i) => {
+    const y = 80 + i * 92;
+    const a = 26 + (i % 3) * 12;
+    return `<path d="M-40 ${y} C 220 ${y - a}, 420 ${y + a}, 720 ${y} S 1220 ${y - a}, 1480 ${y + a / 2}" style="--k:${i}"/>`;
+  }).join('');
+  return `<svg class="anf-ink" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g class="anf-ink-a">${lines}</g>
+    <g class="anf-ink-b"><circle cx="1180" cy="210" r="120"/><circle cx="1180" cy="210" r="168"/><circle cx="1180" cy="210" r="222"/><circle cx="230" cy="760" r="90"/><circle cx="230" cy="760" r="140"/></g>
+  </svg>`;
+}
+
 export function mountNxRoom() {
   if (document.querySelector('.nx-room')) return;
   const room = document.createElement('div');
@@ -35,7 +48,7 @@ export function mountNxRoom() {
     <i class="nx-room-bg"></i>
     <div class="nx-boxes">${'<i></i>'.repeat(12)}</div>
     <canvas class="nx-neural"></canvas>
-    ${ATLAS ? `<div class="ax-floats">${[['corazon', 96], ['pulmones', 120], ['estomago', 84], ['colon', 110], ['rinon', 70], ['pancreas', 92]].map(([k, z], i) => `<span class="ax-float f${i}">${organ(k, { size: z, cap: false, label: false, cls: 'ax-floater' })}</span>`).join('')}</div>` : ''}
+    ${ATLAS ? inkContours() : ''}
     <i class="nx-room-floor"></i>
     <i class="nx-grain"></i>
     <i class="nx-vig"></i>`;
@@ -60,7 +73,7 @@ export function mountNxRoom() {
     document.documentElement.classList.toggle('nx-panel', /^#\/adscrito/.test(location.hash));
     document.documentElement.classList.toggle('nx-on', on);
     syncNeural(on && !ATLAS);
-    if (on && ATLAS) enableAtlasTilt();
+    // (Ya no se inclinan las piezas con el mouse: recalculaba estilos de toda la página en cada movimiento.)
   };
   sync();
   window.addEventListener('hashchange', sync);

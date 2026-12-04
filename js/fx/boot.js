@@ -1,13 +1,12 @@
-import { store } from '../store.js?v=20261209a';
-import { esc } from '../ui.js?v=20261209a';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261209a';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261209a';
-import { scrambleText } from './bo-scramble.js?v=20261209a';
-import { playDocenteEntry } from './docente-entry.js?v=20261209a';
-import { organ } from './atlas.js?v=20261209a';
-import { anfLogo } from '../views/anf-topbar.js?v=20261209a';
+import { store } from '../store.js?v=20261210c';
+import { esc } from '../ui.js?v=20261210c';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261210c';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261210c';
+import { scrambleText } from './bo-scramble.js?v=20261210c';
+import { playDocenteEntry } from './docente-entry.js?v=20261210c';
+import { gradeSeal } from './atlas.js?v=20261210c';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210c';
 
-const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
@@ -17,7 +16,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261209a';
+} from '../perfil.js?v=20261210c';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -100,8 +99,7 @@ function renderRevealCardHTML(prof) {
           <span class="nx-lbl" style="color:var(--g)">${esc(prof.grade)} · ${esc(g.label)}</span>
         </header>
         <div class="art">
-          <span class="nx-mono nx-halo">${esc(prof.ini || '')}</span>
-          ${organ(GRADE_ORGAN[prof.grade] || 'corazon', { size: 112, cap: false, label: false, cls: 'ax-id' })}
+          ${gradeSeal(prof.grade, { size: 104, text: prof.ini || prof.grade, cls: 'ax-id' })}
         </div>
         <h2 class="nx-card-name">${esc(prof.short || prof.name)}</h2>
         <p class="full">${esc(prof.name)}</p>
@@ -125,7 +123,6 @@ function renderOrbitHTML() {
     return `
     <span class="anf-sat" style="--a:${i * 90 + 45}deg" data-g="${g.key}">
       <button type="button" class="anf-sat-in" data-grade="${g.key}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
-        ${organ(GRADE_ORGAN[g.key], { size: 70, cap: false, label: false, cls: 'anf-sat-org' })}
         <b>${g.key}</b><small>${esc(g.label)}</small>
       </button>
     </span>`;
@@ -133,8 +130,12 @@ function renderOrbitHTML() {
 }
 
 export function renderBootPortadaHTML() {
+  const dark = getTheme() === 'dark';
   return `
     <section class="nx-portal anf-portal" aria-labelledby="bo-portal-title">
+      <button type="button" class="anf-tb" data-portada-theme style="position:fixed;top:14px;right:16px;z-index:25" aria-pressed="${dark}" title="Cambiar entre modo claro y Negro OLED">
+        <span data-portada-theme-lbl>${dark ? 'Modo claro' : 'Negro OLED'}</span>
+      </button>
       <div class="nx-pshell">
         <div class="anf-docente" data-docente-stage>
           <header class="anf-brand">${anfLogo(64, 'anf-logo-big')}<h1 id="bo-portal-title" class="nx-title"><em>Anfiteatro</em></h1>
@@ -405,6 +406,15 @@ export function wireBootPortada(container, onEnter) {
 
   const onClick = (e) => {
     unlockBoSfx();
+    const thBtn = e.target.closest('[data-portada-theme]');
+    if (thBtn) {
+      e.preventDefault();
+      const next = toggleTheme();
+      thBtn.setAttribute('aria-pressed', String(next === 'dark'));
+      const lbl = thBtn.querySelector('[data-portada-theme-lbl]');
+      if (lbl) lbl.textContent = next === 'dark' ? 'Modo claro' : 'Negro OLED';
+      return;
+    }
     const gradeBtn = e.target.closest('[data-grade]');
     if (gradeBtn) { e.preventDefault(); openGrade(gradeBtn.dataset.grade); return; }
     if (e.target.closest('[data-grade-back]')) { e.preventDefault(); backToGrades(); return; }

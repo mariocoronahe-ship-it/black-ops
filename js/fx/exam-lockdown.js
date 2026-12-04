@@ -5,15 +5,14 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261209a';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261209a';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261209a';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261209a';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261209a';
-import { esc, toast } from '../ui.js?v=20261209a';
-import { detectCurrentBrowser } from './browser-check.js?v=20261209a';
-import { organ } from './atlas.js?v=20261209a';
-const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
+import { store, questions, loadStoreData } from '../store.js?v=20261210c';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210c';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210c';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210c';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210c';
+import { esc, toast } from '../ui.js?v=20261210c';
+import { detectCurrentBrowser } from './browser-check.js?v=20261210c';
+import { gradeSeal } from './atlas.js?v=20261210c';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -117,9 +116,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261209a'),
-        import('../data/juegos_drive_v1.js?v=20261209a'),
-        import('../data/juegos_drive_v2.js?v=20261209a'),
+        import('../data/juegos_argos.js?v=20261210c'),
+        import('../data/juegos_drive_v1.js?v=20261210c'),
+        import('../data/juegos_drive_v2.js?v=20261210c'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -299,7 +298,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261209a');
+    const m = await import('./exam-review.js?v=20261210c');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -427,7 +426,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261209a').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261210c').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -824,7 +823,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
           <circle cx="60" cy="60" r="52" pathLength="100"/>
           <circle class="is-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${pct ?? 0} 100"/>
         </svg>
-        <span class="ax-score-org" aria-hidden="true">${organ(GRADE_ORGAN[g] || 'corazon', { size: 92, cap: false, label: false, cls: 'ax-score-plate' })}</span>
+        <span class="ax-score-org" aria-hidden="true">${gradeSeal(g, { size: 92, cls: 'ax-score-plate' })}</span>
         <p class="nx-score-value" data-bo-score>${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
       </div>
       <p class="ax-score-verdict">${verdict}</p>
@@ -904,7 +903,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     ${resuming ? '' : `<div class="nx-lock-intro" data-bo-intro>
       <section class="nx-film nx-lock-sheet" data-bo-seal>
         <p class="nx-lbl">Anfiteatro · ${esc(grade)}</p>
-        <span class="ax-seal-art" aria-hidden="true">${organ(GRADE_ORGAN[grade] || 'corazon', { size: 150, cap: false, label: false, cls: 'ax-seal' })}<span class="nx-mono nx-halo">${esc(p.ini || grade)}</span></span>
+        <span class="ax-seal-art" aria-hidden="true">${gradeSeal(grade, { size: 150, text: p.ini || grade, cls: 'ax-seal' })}</span>
         <h1>Evaluación en curso</h1>
         <p>La Dra. Araceli Hernández Vargas inició tu examen.</p>
       </section>
@@ -1441,7 +1440,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261209a').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261210c').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;
