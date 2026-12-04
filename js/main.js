@@ -1,8 +1,8 @@
-import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261205a';
+import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261207a';
 import { playIntro, prefetchIntro } from './fx/intro.js?v=20261122l';
 import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261203a';
 import { icon } from './icons.js?v=20261122l';
-import { INTRO_PENDING } from "./fx/boot.js?v=20261205a";
+import { INTRO_PENDING } from "./fx/boot.js?v=20261207a";
 import { markBody, isOwner, isAdscrito } from "./perfil.js?v=20261203c";
 import * as S from './scroll.js';
 import { esc, toast } from './ui.js';
@@ -15,10 +15,13 @@ let lastSubScene = null;
 import { AMBIENT_MODES, SFX_PACKS, getAudioState, setAmbient, setSfxPack, setMuted, setMusicVol, setFxVol, toggleMusic, isMusicPlaying, onAudioChange, playUiSfx } from './fx/audio.js?v=20261122l';
 import { store, loadStoreData } from './store.js?v=20261122l';
 import { initSync, onStatus, getCode, createCode, linkCode, unlink, syncNow } from './sync.js?v=20261122l';
-import * as portada from './views/portada.js?v=20261203b';
-import * as espera from './views/espera.js?v=20261204b';
+import * as portada from './views/portada.js?v=20261207a';
+import * as espera from './views/espera.js?v=20261207a';
+import { mountNxRoom } from './fx/nx-room.js?v=20261207a';
 import * as hgr72 from './views/hgr72.js?v=20261122l';
 import * as pendientes from './views/pendientes.js?v=20261122l';
+
+mountNxRoom();
 
 const VIEWS = {
   '': portada,
@@ -38,7 +41,7 @@ const LAZY_VIEWS = {
   recursos: () => import('./views/recursos.js?v=20261122l'),
   juegos: () => import('./views/juegos.js?v=20261122l'),
   stats: () => import('./views/stats.js?v=20261122l'),
-  adscrito: () => import('./views/adscrito.js?v=20261205a'),
+  adscrito: () => import('./views/adscrito.js?v=20261207a'),
   biblioteca: () => import("./views/biblioteca.js?v=20261122l"),
   ranking: () => import('./views/ranking.js?v=20261122l'),
 };
@@ -291,7 +294,7 @@ function shell() {
   window.addEventListener('resize', placeFlare);
   wireMagneticHud();
   // Monitor Black Ops de Examen (pulso en sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
-  import('./fx/exam-lockdown.js?v=20261203c').then((m) => m.initExamLockdownMonitor()).catch(() => {});
+  import('./fx/exam-lockdown.js?v=20261207a').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 
   const menu = document.getElementById('fab-menu');
   menu.innerHTML = `

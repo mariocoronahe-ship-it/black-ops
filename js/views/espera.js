@@ -6,8 +6,8 @@
 
 import * as S from '../scroll.js';
 import { esc } from '../ui.js';
-import { perfil, BOOT_KEY } from '../perfil.js?v=20261203a';
-import { mountNeural, GRADE_RGB } from '../fx/bo-neural.js?v=20261204b';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261203a';
+import { NX_XRAY } from '../fx/nx-room.js?v=20261207a';
 import { scrambleText } from '../fx/bo-scramble.js?v=20261204a';
 
 export const section = 'espera';
@@ -18,58 +18,39 @@ export function render() {
   const me = perfil();
   const grade = me.grade || me.ciclo || 'R2';
   const ini = me.ini || 'DR';
-  const parts = String(me.short || me.name || 'Residente').trim().split(/\s+/);
-  const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0];
-  const last = parts.length > 1 ? parts[parts.length - 1] : '';
-  const ticks = Array.from({ length: 60 }, (_, i) => {
-    const a = (i / 60) * Math.PI * 2;
-    const r1 = i % 5 === 0 ? 86 : 90;
-    return `<line x1="${(100 + Math.cos(a) * r1).toFixed(1)}" y1="${(100 + Math.sin(a) * r1).toFixed(1)}" x2="${(100 + Math.cos(a) * 95).toFixed(1)}" y2="${(100 + Math.sin(a) * 95).toFixed(1)}"/>`;
-  }).join('');
+  const name = String(me.short || me.name || 'Residente').trim();
   return `
-    <section class="bo-wait-screen bo-wait2" data-g="${esc(grade)}" aria-labelledby="bo-wait-title">
-      <canvas class="bo-neural-canvas" data-bo-neural aria-hidden="true"></canvas>
-      <div class="bo-wait2-vignette" aria-hidden="true"></div>
+    <section class="nx-wait" data-g="${esc(grade)}" aria-labelledby="bo-wait-title">
+      <div class="nx-wait-top">
+        <span class="nx-lbl nx-live"><i aria-hidden="true"></i>Sala de espera · ${esc(grade)}</span>
+        <span class="nx-lbl"><span data-wait-conn>—</span> conectados</span>
+      </div>
 
-      <div class="bo-wait2-stage">
-        <p class="bo-wait2-kicker"><i aria-hidden="true"></i>HGR 72 · CIRUGÍA GENERAL · ${esc(grade)}</p>
+      <div class="nx-wait-stage">
+        <div class="nx-core nx-rv" aria-hidden="true">
+          ${NX_XRAY}
+          <i class="ring"></i><i class="ring b"></i><i class="ring a"></i>
+          <span class="ini">${esc(ini)}</span>
+        </div>
+        <p class="nx-lbl" style="color:var(--g)">${esc(grade)} · #${esc(me.num || '')} · HGR 72 Cirugía General</p>
+        <h1 class="nx-wait-name nx-rvt" data-wait-scramble>${esc(name)}</h1>
+        <p id="bo-wait-title" class="nx-wait-state"><span data-wait-title>EN ESPERA DEL EXAMEN</span></p>
+        <p class="nx-wait-type" aria-live="polite"><span data-wait-type></span><i class="nx-caret" aria-hidden="true"></i></p>
 
-        <div class="bo-wait2-core" aria-hidden="true">
-          <span class="bo-wait2-sweep"></span>
-          <svg class="bo-wait2-ticks" viewBox="0 0 200 200">${ticks}</svg>
-          <svg class="bo-wait2-progress" viewBox="0 0 200 200"><circle cx="100" cy="100" r="78"/></svg>
-          <span class="bo-wait2-orbit"><i></i></span>
-          <span class="bo-wait2-orbit o2"><i></i></span>
-          <span class="bo-wait2-orbit o3"><i></i></span>
-          <span class="bo-wait2-ini">${esc(ini)}</span>
+        <svg class="nx-ekg" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
+          <path class="base" d="${EKG}"/>
+          <path class="beat" d="${EKG}"/>
+        </svg>
+
+        <div class="nx-film nx-wait-meta nx-lbl nx-rv" style="--i:3" data-mark="HGR72">
+          <span class="nx-live" data-wait-live><i aria-hidden="true"></i><span data-wait-live-txt>EN LÍNEA</span></span>
+          <span>Hora <b data-wait-clock>--:--:--</b></span>
+          <span>Esperando <b data-wait-elapsed>00:00</b></span>
         </div>
 
-        <div class="bo-wait2-name">
-          <span class="bo-wait2-first" data-wait-scramble>${esc(first)}</span>
-          ${last ? `<span class="bo-wait2-last" data-wait-scramble>${esc(last)}</span>` : ''}
-        </div>
+        <p class="nx-wait-copy" data-wait-copy>No cierres esta pantalla. El examen aparecerá aquí solo en cuanto la Dra. Hernández lo inicie.</p>
 
-        <h1 id="bo-wait-title" class="bo-wait2-title"><span data-wait-title>EN ESPERA DEL EXAMEN</span></h1>
-        <p class="bo-wait2-type" aria-live="polite"><span data-wait-type></span><i class="bo-wait2-caret" aria-hidden="true"></i></p>
-
-        <div class="bo-wait2-ekg" aria-hidden="true">
-          <svg viewBox="0 0 600 80" preserveAspectRatio="none">
-            <path class="bo-ekg-base" d="${EKG}"/>
-            <path class="bo-ekg-beat" d="${EKG}"/>
-          </svg>
-        </div>
-
-        <div class="bo-wait2-bar" aria-hidden="true"><i></i></div>
-
-        <div class="bo-wait2-meta">
-          <span class="bo-wait2-live" data-wait-live><i aria-hidden="true"></i><span data-wait-live-txt>EN LÍNEA</span></span>
-          <span>HORA <b data-wait-clock>--:--:--</b></span>
-          <span>ESPERANDO <b data-wait-elapsed>00:00</b></span>
-        </div>
-
-        <p class="bo-wait2-copy" data-wait-copy>No cierres esta pantalla. El examen aparecerá aquí solo en cuanto la Dra. Hernández lo inicie.</p>
-
-        <button type="button" class="bo-wait-switch bo-wait2-switch" data-wait-switch>← Cambiar de perfil</button>
+        <button type="button" class="nx-btn" data-wait-switch style="font-size:12.5px;padding:9px 16px">← Cambiar de perfil</button>
       </div>
     </section>
   `;
@@ -77,7 +58,7 @@ export function render() {
 
 export function mount(root) {
   const myGrade = perfil()?.grade || perfil()?.ciclo || 'R2';
-  const neural = mountNeural(root.querySelector('[data-bo-neural]'), { rgb: GRADE_RGB[myGrade] || GRADE_RGB.R4, focus: { x: 0.5, y: 0.36 } });
+  const connEl = root.querySelector('[data-wait-conn]');
   const clockEl = root.querySelector('[data-wait-clock]');
   const elapsedEl = root.querySelector('[data-wait-elapsed]');
   const liveEl = root.querySelector('[data-wait-live]');
@@ -85,7 +66,7 @@ export function mount(root) {
   const copyEl = root.querySelector('[data-wait-copy]');
   const titleEl = root.querySelector('[data-wait-title]');
   const typeEl = root.querySelector('[data-wait-type]');
-  const screen = root.querySelector('.bo-wait2');
+  const screen = root.querySelector('.nx-wait');
   const switchBtn = root.querySelector('[data-wait-switch]');
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const startedAt = Date.now();
@@ -149,7 +130,6 @@ export function mount(root) {
     screen?.classList.toggle('is-armed', on);
     window.clearTimeout(typeTimer);
     if (on) {
-      neural.burst(10);
       if (titleEl) scrambleText(titleEl, 'SEÑAL RECIBIDA', { duration: 600 });
       if (typeEl) typeEl.textContent = 'Preparando tu examen…';
       if (copyEl) copyEl.textContent = 'La evaluación está activa. Tu examen se abrirá en un momento.';
@@ -169,6 +149,12 @@ export function mount(root) {
       const target = data?.exam?.targetGrade || 'ALL';
       const forMe = Boolean(data?.exam?.active && !data?.exam?.ended) && (target === 'ALL' || target === myGrade);
       if (liveTxt) liveTxt.textContent = forMe ? `EXAMEN ${myGrade} ACTIVO` : 'EN LÍNEA';
+      if (connEl) {
+        const now = Number(data?.serverNow) || Date.now();
+        const res = data?.residents || {};
+        const on = ALL_RESIDENTS.filter((r) => { const seen = Number(res[r.id]?.lastSeen) || 0; return seen > 0 && now - seen < 25000; }).length;
+        connEl.textContent = `${on} de ${ALL_RESIDENTS.length}`;
+      }
       setArmed(forMe);
     } catch {
       if (liveEl) liveEl.classList.add('is-offline');
@@ -185,7 +171,6 @@ export function mount(root) {
   switchBtn?.addEventListener('click', onSwitch);
 
   S.onCleanup(() => {
-    neural.stop();
     stops.forEach((stop) => stop());
     window.clearInterval(clockTimer);
     window.clearInterval(netTimer);

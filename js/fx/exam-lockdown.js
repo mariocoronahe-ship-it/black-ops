@@ -8,6 +8,7 @@
 import { store, questions, loadStoreData } from '../store.js?v=20261122l';
 import { perfil, perfilId, isAdscrito, isDocenteSilentDevice, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261203c';
 import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261203a';
+import { NX_XRAY } from './nx-room.js?v=20261207a';
 import { esc, toast } from '../ui.js';
 import { playUiSfx } from './audio.js?v=20261122l';
 import { unlockPortalAudio, getEngine } from './portal-audio.js?v=20261122l';
@@ -647,7 +648,7 @@ function launchBlockedScreen(exam, p) {
   root.innerHTML = `
     <div class="bo-takeover-stage">
       <div class="bo-takeover-badge mono">⛔ PROTOCOLO BLACK OPS · NAVEGADOR NO PERMITIDO</div>
-      <div class="bo-takeover-eye"><img src="assets/calot-hero.png?v=20261122l" alt="" width="96" height="96" /></div>
+      <div class="bo-takeover-eye">${NX_XRAY}</div>
       <h1>CAMBIA DE <em>NAVEGADOR</em></h1>
       <p class="bo-takeover-lead">Este examen solo se puede presentar en <b>Safari (iPhone)</b> o <b>Chrome (Android)</b>. Copia el link y ábrelo ahí.</p>
       <div class="bo-takeover-rules mono">
@@ -1228,7 +1229,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         <span class="bo-ret-ring is-b"></span>
         <span class="bo-ret-ring is-c"></span>
         <div class="bo-takeover-eye">
-          <img src="assets/calot-hero.png?v=20261122l" alt="" width="112" height="112" />
+          ${NX_XRAY}
         </div>
       </div>
       <div class="bo-takeover-title-wrap">
