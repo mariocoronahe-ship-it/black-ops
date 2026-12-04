@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Expediente académico de residentes
+   Anfiteatro · Expediente académico de residentes
    Hojas de evaluación mensuales, exámenes, PUEM, promedio UNAM, tesis e
    historial de exámenes en vivo. Se guarda en este dispositivo y, cifrado,
    en el servidor (solo la docente lo puede leer) para verlo en cualquier equipo.

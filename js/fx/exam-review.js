@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CALOT-OS · Black Ops · Repaso personalizado tras el examen R2
+   CALOT-OS · Anfiteatro · Repaso personalizado tras el examen R2
    Por cada pregunta fallada busca en los resúmenes de la app el párrafo que mejor
    coincide con la pregunta y su respuesta correcta (términos clave ponderados por
    rareza). Si no hay coincidencia con suficiente confianza, solo da la liga al tema

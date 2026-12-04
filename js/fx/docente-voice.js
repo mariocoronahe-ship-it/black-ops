@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Voz guía del panel docente
+   Anfiteatro · Voz guía del panel docente
    · Suena SOLO en el panel de la Dra. Hernández (lo llama adscrito.js).
    · Contexto de audio propio: no pasa por portal-audio (que en el dispositivo
      docente está silenciado a propósito para el examen de los residentes).

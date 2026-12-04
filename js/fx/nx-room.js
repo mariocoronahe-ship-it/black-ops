@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Black Ops · Negatoscopio
+   Anfiteatro · Negatoscopio
    Sala de control: pared de monitores desenfocada al fondo, red neuronal
    viva (la de CALOT) que toma el color del grado, grano y viñeta.
-   Una sola capa fija para todas las pantallas de Black Ops: portada,
+   Una sola capa fija para todas las pantallas de Anfiteatro: portada,
    sala de espera, examen y panel de la Dra.
    Se activa sola según body[data-section].
    ========================================================================== */

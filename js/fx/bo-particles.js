@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Campo de Partículas OLED Rojo-Negro (60fps, ligero y vivo)
+   Anfiteatro · Campo de Partículas OLED Rojo-Negro (60fps, ligero y vivo)
    ========================================================================== */
 
 export function mountRedParticles(canvas) {

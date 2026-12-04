@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Atlas anatómico
+   Anfiteatro · Atlas anatómico
    Láminas de órganos en SVG (volumen, trama de grabado y rótulos a, b, c)
    que se trazan solas, giran en 3D y laten o respiran. El panel de la Dra.
    se redibuja cada pocos segundos: el giro conserva su fase con un retraso

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Vista en vivo del residente (pantalla dividida)
+   Anfiteatro · Vista en vivo del residente (pantalla dividida)
    La Dra. ve, sin tocar la pantalla del residente, la pregunta en la que va,
    los incisos en el mismo orden en que él los ve, lo que marcó, su mapa de
    avance, sus salidas de pantalla y el tiempo. Se actualiza cada ~2.5 s.

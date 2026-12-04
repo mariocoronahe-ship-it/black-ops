@@ -9,7 +9,7 @@ import { organ, liverPlate } from '../fx/atlas.js?v=20261209a';
 import { baseHTML, baseTeaser, bindBase } from './adscrito-base.js?v=20261209a';
 import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261209a';
 import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261209a';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261209a';
+import { envivoHTML, envivoMount, salaStripHTML, salaUrl } from './adscrito-envivo.js?v=20261209a';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -71,6 +71,11 @@ const LANES = ['R1', 'R2', 'R3', 'R4'];
 const laneEx = (g) => board.exams?.[g] || board.exam || {};
 const viewEx = () => (gradeFilter !== 'ALL' && board.exams?.[gradeFilter]) || board.exam || {};
 const liveLanes = () => LANES.filter((g) => board.exams?.[g]?.active);
+// Enlace temporal de la sala (lo genera el servidor al lanzar; aquí solo se consulta)
+let salaLink = null;
+let salaKey = '';
+let salaBusy = false;
+const salaKeyNow = () => LANES.map((g) => (board.exams?.[g]?.active ? board.exams[g].sessionId : '')).join(',');
 const hubLanes = () => { const l = liveLanes().filter((g) => gradeFilter === 'ALL' || g === gradeFilter); return l.length || !viewEx().active ? l : [gradeFilter !== 'ALL' ? gradeFilter : 'R2']; };
 // Acciones docentes: siempre sobre el carril que se está viendo (o todos)
 const adm = (action, extra = {}) => adminExamAction(action, { grade: gradeFilter, ...extra });
@@ -762,7 +767,7 @@ function docHeadHTML(rows, ex, sec, gradeFilterBar) {
   </div>`;
   return `<header class="nx-doc-head${compact ? ' is-compact' : ''}">
     <div class="nx-doc-top">
-      <span class="nx-lbl">Black Ops · HGR 72</span>
+      <span class="nx-lbl">Anfiteatro · HGR 72</span>
       <div class="nx-doc-actions">
         ${isOwner() ? '<button type="button" class="nx-btn" data-bo-act="switch-card">Ver grupos R1–R4</button>' : ''}
         ${getMode() === 'eval' ? '<button type="button" class="nx-btn" data-bo-mode="hub">Módulos</button>' : ''}
@@ -991,6 +996,7 @@ function renderInner() {
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
+        ${salaStripHTML(salaLink)}
         <button type="button" class="btn btn-glow lg bo-launch-btn is-running" data-bo-act="preview-lock">
           VER EXAMEN EN VIVO (${activeTargetLabel})
         </button>
@@ -1006,7 +1012,7 @@ function renderInner() {
 
   let body = '';
   if (sec === 'inicio') {
-    body = envivoHTML(rows, ex, { lanes: hubLanes(), residentName: (id) => ALL_RESIDENTS.find((r) => r.id === id)?.short || id });
+    body = envivoHTML(rows, ex, { lanes: hubLanes(), sala: salaLink, residentName: (id) => ALL_RESIDENTS.find((r) => r.id === id)?.short || id });
   } else if (sec === 'panorama') {
     body = panoramaHTML(rows, ex);
   } else if (sec === 'stats') {
@@ -1095,6 +1101,20 @@ export function mount(root, rerender) {
   };
 
   const mirrorDeps = { getBoard: () => board, adm };
+
+  // Pide el enlace de la sala cuando cambia el examen en curso
+  const syncSala = async (renew = false) => {
+    const key = salaKeyNow();
+    if (salaBusy || (!renew && key === salaKey)) return;
+    salaBusy = true;
+    try {
+      const r = await adminExamAction('sala_link', renew ? { renew: true } : {});
+      salaKey = key;
+      salaLink = r?.token ? { token: r.token, until: r.until, grades: r.grades || [] } : null;
+      if (root.isConnected) rerender({ keepScroll: true });
+    } catch {} finally { salaBusy = false; }
+  };
+  syncSala();
   mirrorFromHash(mirrorDeps);
 
   const pull = async (forceRender = false) => {
@@ -1233,6 +1253,21 @@ export function mount(root, rerender) {
 
   root.addEventListener('click', async (e) => {
     unlockBoSfx();
+    const salaBtn = e.target.closest('button[data-hx-sala]');
+    if (salaBtn && salaLink?.token) {
+      e.stopPropagation();
+      const url = salaUrl(salaLink.token);
+      const kind = salaBtn.dataset.hxSala;
+      if (kind === 'copy') {
+        try { await navigator.clipboard.writeText(url); toast('Enlace copiado · mándelo al grupo'); } catch { window.prompt('Copie el enlace:', url); }
+        boSfx('confirm');
+      } else if (kind === 'wa') {
+        window.open(`https://wa.me/?text=${encodeURIComponent(`Examen · Cirugía General HGR 72\nEntren desde aquí: ${url}`)}`, '_blank', 'noopener');
+      } else if (kind === 'renew' && window.confirm('¿Generar un enlace nuevo?\n\nEl enlace anterior dejará de funcionar para quien no haya entrado.')) {
+        syncSala(true);
+      }
+      return;
+    }
     const mirBtn = e.target.closest('[data-bo-mirror]') || e.target.closest('[data-bo-live]');
     if (mirBtn) {
       boSfx('reveal', ALL_RESIDENTS.find((x) => x.id === (mirBtn.dataset.boMirror || mirBtn.dataset.boPano))?.grade);

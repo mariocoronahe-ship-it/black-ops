@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Tablero gráfico del examen (panel de la Dra. Hernández)
+   Anfiteatro · Tablero gráfico del examen (panel de la Dra. Hernández)
    · Indicadores: promedio global, avance del grupo, entregados y reloj.
    · Pregunta en vivo: matriz residente × pregunta (/, dónde va cada uno, salidas).
    · Respuestas por pregunta: qué inciso eligió el grupo y % de aciertos.

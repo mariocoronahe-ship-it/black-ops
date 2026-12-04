@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Portada de «Examen en vivo» (láminas de atlas + red molecular)
+   Anfiteatro · Portada de «Examen en vivo» (láminas de atlas + red molecular)
    01 Preparar  → láminas: consola (grabado, sello, reloj, pasos) y mensajes.
    02 En vivo   → lámina grande con la red molecular de residentes (canvas),
                   vigilancia (electrocardiograma), progreso (vasos de tinta)
@@ -364,8 +364,26 @@ function podiumSVG(top3) {
   return `<svg class="hx-podium${a ? '' : ' is-empty'}" viewBox="0 0 420 250" aria-hidden="true">${slot(b, 20, 110, 2, '#8a8f96', 150)}${slot(a, 150, 150, 1, '#b08a3e', 0)}${slot(c, 280, 80, 3, '#a8643a', 300)}<line x1="0" y1="230" x2="420" y2="230" stroke="rgb(90 60 40 / 28%)"/></svg>`;
 }
 
+/* ======================= Enlace temporal de la sala de examen ======================= */
+export const salaUrl = (token) => `${location.origin}${location.pathname}?sala=${encodeURIComponent(token)}`;
+export function salaStripHTML(sala, { compact = false } = {}) {
+  if (!sala?.token) return '';
+  const url = salaUrl(sala.token);
+  const until = sala.until ? new Date(sala.until).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="hx-sala${compact ? ' is-compact' : ''}" data-hx-sala>
+    <span class="hx-sala-k">Enlace para los residentes${sala.grades?.length ? ` · ${esc(sala.grades.join(', '))}` : ''}</span>
+    <code class="hx-sala-url" title="${esc(url)}">${esc(url.replace(/^https?:\/\//, ''))}</code>
+    <span class="hx-sala-acts">
+      <button type="button" class="nx-btn pri" data-hx-sala="copy">Copiar enlace</button>
+      <button type="button" class="nx-btn" data-hx-sala="wa">WhatsApp</button>
+      <button type="button" class="nx-btn" data-hx-sala="renew" title="Invalida el enlace anterior">Nuevo enlace</button>
+    </span>
+    <small>Vigente hasta las ${esc(until)} · solo con este enlace aparecen los grados R1–R4.</small>
+  </div>`;
+}
+
 /* ======================= Marcado de la portada ======================= */
-export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id } = {}) {
+export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sala = null } = {}) {
   E.lanes = lanes.slice();
   const done = rows.filter((r) => r.state === 'entregado');
   const joined = rows.filter((r) => r.hasJoined).length;
@@ -426,7 +444,8 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id } =
             <p class="hx-sub">${live ? (freeGrades.length ? `${esc(freeGrades.join(', '))} libres para su propio examen.` : 'Los cuatro grados están en examen.') : 'Cada grado puede tener su propio examen al mismo tiempo.'}</p></div>
           <div class="hx-clock${end ? '' : ' is-idle'}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="rgb(90 60 40 / 12%)" stroke-width="2"/><circle data-hx-arc data-end="${end}" data-dur="${(ex.durationMin || 20) * 60000}" cx="22" cy="22" r="19" fill="none" stroke="#8e2440" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="${end ? ((leftS * 1000) / ((ex.durationMin || 20) * 60000) * 100).toFixed(1) : 0} 100"/></svg><b ${end ? `data-bo-clock="${end}"` : ''}>${clock}</b><small>restante</small></div>
         </div>
-        <ol class="hx-steps">${steps.map(([t, c]) => `<li class="${c}">${t}</li>`).join('')}</ol>`)}
+        <ol class="hx-steps">${steps.map(([t, c]) => `<li class="${c}">${t}</li>`).join('')}</ol>
+        ${salaStripHTML(sala)}`)}
       ${plate('mensajes', 2, '#8e2440', 'hx-msg', `
         ${envelopeSVG('AH')}
         <p class="hx-kick">Lám. II · Correspondencia</p>

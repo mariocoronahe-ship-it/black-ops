@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Frases de la voz guía del panel docente (Dra. Hernández)
+   Anfiteatro · Frases de la voz guía del panel docente (Dra. Hernández)
    Módulo puro (sin imports) para que lo usen tanto la app como
    scripts/voz-docente.mjs, que genera los mp3 con ElevenLabs en
    assets/voz/docente/<clave>.mp3. Si un mp3 no existe, la app usa la voz

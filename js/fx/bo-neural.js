@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Red neuronal viva (canvas 2D)
+   Anfiteatro · Red neuronal viva (canvas 2D)
    Neuronas que respiran, dendritas que las unen y pulsos de sinapsis que
    viajan por la red. Cada cierto tiempo una neurona "dispara" y la descarga
    se propaga a sus vecinas. Color configurable (color del grado).

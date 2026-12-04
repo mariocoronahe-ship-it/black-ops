@@ -570,7 +570,7 @@ body[data-rol="adscrito"] .is-residente-only { display: none !important; }
 }
 
 /* ==========================================================================
-   BLACK OPS · Selector de Tarjetas R2 + Bloqueo Simultáneo + Examen Anti-Trampa
+   ANFITEATRO · Selector de Tarjetas R2 + Bloqueo Simultáneo + Examen Anti-Trampa
    ========================================================================== */
 .boot-screen.is-r2-roster {
   overflow-y: auto;
@@ -916,7 +916,7 @@ body[data-rol="adscrito"] .is-residente-only { display: none !important; }
   }
 }
 
-/* Consola Docente Black Ops */
+/* Consola Docente Anfiteatro */
 .bo-control-card {
   padding: 20px 22px;
   display: grid;

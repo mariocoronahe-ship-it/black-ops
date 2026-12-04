@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Lector del examen de la Dra. Hernández (Word .docx o texto)
+   Anfiteatro · Lector del examen de la Dra. Hernández (Word .docx o texto)
    Convierte el documento en preguntas { stem, options[], answer } y detecta
    la respuesta correcta por:
      · inciso en negritas (o subrayado / resaltado)

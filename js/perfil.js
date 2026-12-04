@@ -1,4 +1,4 @@
-// Perfiles de Black Ops · Residentes Cirugía General HGR 72 (R1–R4, 2026-2027) + Coordinación (Dra. Hernández / Dr. Mario)
+// Perfiles de Anfiteatro · Residentes Cirugía General HGR 72 (R1–R4, 2026-2027) + Coordinación (Dra. Hernández / Dr. Mario)
 
 export const PERFIL_KEY = 'blackops:perfil';
 export const BOOT_KEY = 'blackops:booted:v4';

@@ -130,7 +130,7 @@ function headHTML(tab) {
   const t = TABS.find((x) => x.id === tab);
   return `<header class="nx-doc-head is-compact bx-head">
     <div class="nx-doc-top">
-      <span class="nx-lbl">Black Ops · HGR 72 · Expediente</span>
+      <span class="nx-lbl">Anfiteatro · HGR 72 · Expediente</span>
       <div class="nx-doc-actions">
         <button type="button" class="nx-btn" data-bo-mode="hub">Módulos</button>
         <button type="button" class="nx-btn" data-bo-act="logout">Cerrar sesión</button>

@@ -1,4 +1,4 @@
-/* Black Ops · Texto que se "descifra" letra por letra (efecto terminal de película). */
+/* Anfiteatro · Texto que se "descifra" letra por letra (efecto terminal de película). */
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@<>/\\|=+*';
 

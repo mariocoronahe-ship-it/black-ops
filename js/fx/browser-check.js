@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Detección de navegador para el examen R2
+   Anfiteatro · Detección de navegador para el examen R2
    Solo se permite Safari en iPhone y Chrome en Android. Todo lo demás
    (Edge con Copilot, Opera/Brave con IA, Chrome iOS con Gemini, Firefox,
    Samsung Internet, DuckDuckGo, navegadores dentro de apps, computadora)

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
+   Anfiteatro · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
    ========================================================================== */
 
 import * as S from '../scroll.js?v=20261209a';

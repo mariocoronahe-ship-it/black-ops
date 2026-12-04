@@ -1,4 +1,4 @@
-// API en vivo del Examen R2 Black Ops (Dra. Araceli Hernández Vargas · HGR 72)
+// API en vivo del Examen R2 Anfiteatro (Dra. Araceli Hernández Vargas · HGR 72)
 import crypto from 'node:crypto';
 
 // Separa la llave de configuración docente (EXAM_CFG) de la llave de residentes (EXAM_RES)
@@ -274,6 +274,18 @@ async function saveLane(cfg, g, ex) {
 const laneTargets = (grade) => (LANES.includes(grade) ? [grade] : LANES);
 
 // Examen «principal» para quien no pide un grado: el activo más reciente o el último usado
+// Enlace temporal de la sala de examen: nunca se publica en el tablero
+const SALA_HOURS = 8;
+const newSalaToken = () => crypto.randomBytes(9).toString('base64url');
+const pub = (ex) => { if (!ex || typeof ex !== 'object') return ex; const { salaToken, salaUntil, ...rest } = ex; return rest; };
+const pubLanes = (lanes) => Object.fromEntries(Object.entries(lanes).map(([g, ex]) => [g, pub(ex)]));
+function salaCheck(lanes, token, now = Date.now()) {
+  const t = String(token || '');
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(t)) return null;
+  const hit = LANES.filter((g) => lanes[g]?.salaToken === t && (lanes[g].salaUntil || 0) > now);
+  return hit.length ? { grades: hit, until: Math.max(...hit.map((g) => lanes[g].salaUntil)) } : null;
+}
+
 function primaryExam(lanes, grade) {
   if (LANES.includes(grade)) return lanes[grade];
   const list = LANES.map((g) => lanes[g]);
@@ -521,7 +533,7 @@ function sendImage(res, doc) {
   res.end(Buffer.from(m[2], 'base64'));
 }
 
-const ADMIN_ACTIONS = ['launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'];
+const ADMIN_ACTIONS = ['sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -537,11 +549,16 @@ export default async function handler(req, res) {
         return sendImage(res, doc);
       }
       const grade = String(q.grade || '').toUpperCase();
+      // ¿El enlace de examen que trae el residente sigue vigente?
+      if (q.sala != null) {
+        const ok = salaCheck(await loadLanes(cfg), q.sala);
+        return send(res, 200, ok ? { ok: true, ...ok } : { ok: false });
+      }
       const [lanes, residents, roster] = await Promise.all([loadLanes(cfg), loadResidents(cfg), loadRoster(cfg)]);
       return send(res, 200, {
         configured: true,
-        exam: primaryExam(lanes, grade),
-        exams: lanes,
+        exam: pub(primaryExam(lanes, grade)),
+        exams: pubLanes(lanes),
         residents: deriveAll(residents, lanes),
         roster,
         serverNow: Date.now(),
@@ -595,7 +612,7 @@ export default async function handler(req, res) {
         const [lanes, residents] = await Promise.all([loadLanes(cfg), loadResidents(cfg)]);
         const grade = String(body.grade || body.targetGrade || 'ALL').toUpperCase();
         const targets = laneTargets(grade);
-        const reply = () => send(res, 200, { ok: true, exam: primaryExam(lanes, grade), exams: lanes, residents: deriveAll(residents, lanes) });
+        const reply = () => send(res, 200, { ok: true, exam: pub(primaryExam(lanes, grade)), exams: pubLanes(lanes), residents: deriveAll(residents, lanes) });
         const saveTargets = (list = targets) => Promise.all(list.map((g) => saveLane(cfg, g, lanes[g])));
 
         // Mensajes y alertas → a todos (de los carriles elegidos) o a un residente (a su carril)
@@ -631,7 +648,7 @@ export default async function handler(req, res) {
         if (action === 'get_exam') {
           const g = targets.find((x) => lanes[x].custom) || targets[0];
           const content = await loadQuestions(cfg, lanes[g]);
-          return send(res, 200, { ok: true, exam: lanes[g], content });
+          return send(res, 200, { ok: true, exam: pub(lanes[g]), content });
         }
 
         if (action === 'clear_exam') {
@@ -657,7 +674,23 @@ export default async function handler(req, res) {
             if (r.sessionId === ex.sessionId && Array.isArray(r.picks)) picks[r.id] = r.picks;
           }
           const first = targets.find((g) => contents[g]);
-          return send(res, 200, { ok: true, exam: primaryExam(lanes, grade), exams: lanes, content: first ? contents[first] : null, contents, picks });
+          return send(res, 200, { ok: true, exam: pub(primaryExam(lanes, grade)), exams: pubLanes(lanes), content: first ? contents[first] : null, contents, picks });
+        }
+
+        // Enlace temporal para mandar a los residentes (o uno nuevo si se pide)
+        if (action === 'sala_link') {
+          const withLink = LANES.filter((g) => lanes[g]?.salaToken && (lanes[g].salaUntil || 0) > now);
+          if (body.renew || body.close) {
+            const token = body.close ? '' : newSalaToken();
+            const until = body.close ? 0 : now + SALA_HOURS * 3600000;
+            const list = body.close ? withLink : LANES.filter((g) => lanes[g]?.active || withLink.includes(g));
+            for (const g of list) { lanes[g].salaToken = token; lanes[g].salaUntil = until; }
+            await saveTargets(list);
+            return send(res, 200, body.close || !list.length ? { ok: true, token: null } : { ok: true, token, until, grades: list });
+          }
+          if (!withLink.length) return send(res, 200, { ok: true, token: null });
+          const g0 = withLink.sort((a, b) => (lanes[b].salaUntil || 0) - (lanes[a].salaUntil || 0))[0];
+          return send(res, 200, { ok: true, token: lanes[g0].salaToken, until: lanes[g0].salaUntil, grades: withLink.filter((g) => lanes[g].salaToken === lanes[g0].salaToken) });
         }
 
         if (action === 'launch') {
@@ -671,6 +704,10 @@ export default async function handler(req, res) {
             }
           }
           const durMin = Math.max(5, Math.min(90, Number(body.durationMin) || 20));
+          // Un enlace nuevo por lanzamiento; si otro grado ya tiene uno vigente, se reutiliza
+          const live = LANES.find((g) => !targets.includes(g) && lanes[g]?.active && (lanes[g].salaUntil || 0) > now);
+          const salaToken = live ? lanes[live].salaToken : newSalaToken();
+          const salaUntil = Math.max(live ? lanes[live].salaUntil : 0, now + SALA_HOURS * 3600000);
           for (const g of targets) {
             const cc = contents[g];
             const prev = lanes[g];
@@ -693,6 +730,8 @@ export default async function handler(req, res) {
               pardons: {},
               forced: {},
               msgs: Array.isArray(prev.msgs) ? prev.msgs.slice(-25) : [],
+              salaToken,
+              salaUntil,
             };
           }
           for (const r of Object.values(residents)) {
@@ -821,7 +860,7 @@ export default async function handler(req, res) {
         await saveResidents(cfg, residents);
         return send(res, 200, {
           ok: true,
-          exam,
+          exam: pub(exam),
           me: derive(r, exam),
           questions: publicQs(),
           // Modo de prueba: solo a estos residentes se les manda la clave para poner la correcta en A
@@ -868,7 +907,7 @@ export default async function handler(req, res) {
         : null;
       // Cada residente solo recibe los mensajes para todos o para él
       const myMsgs = (Array.isArray(exam.msgs) ? exam.msgs : []).filter((m) => m.to === 'all' || m.to === id);
-      return send(res, 200, { ok: true, exam: { ...exam, msgs: myMsgs }, me: derive(r, exam), serverNow: now, ...(review ? { review } : {}) });
+      return send(res, 200, { ok: true, exam: { ...pub(exam), msgs: myMsgs }, me: derive(r, exam), serverNow: now, ...(review ? { review } : {}) });
     }
 
     return send(res, 405, { error: 'method_not_allowed' });

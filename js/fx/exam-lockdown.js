@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CALOT-OS · Black Ops · Motor de Bloqueo Simultáneo y Examen Anti-Trampa R2
+   CALOT-OS · Anfiteatro · Motor de Bloqueo Simultáneo y Examen Anti-Trampa R2
    Mientras la Dra. Hernández prepara el examen, los R2 navegan libremente.
    En cuanto activa el examen, a todos se les bloquea la interfaz con una
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
@@ -253,7 +253,7 @@ function showClosedScreen(f, reviewItems = []) {
   root.setAttribute('aria-label', 'Examen entregado · Sesión cerrada');
   root.innerHTML = `
     <div class="bo-closed-card nx-film">
-      <p class="bo-closed-kicker mono">Black Ops · Coordinación docente</p>
+      <p class="bo-closed-kicker mono">Anfiteatro · Coordinación docente</p>
       <h1 class="bo-closed-title" data-bo-closed-title>${f.confirmed === false ? 'Respuestas guardadas' : 'Examen entregado'}<span>Sesión cerrada</span></h1>
       <div class="bo-closed-name">${esc(String(f.name || 'Residente').toUpperCase())}</div>
       <div class="bo-closed-meta mono">
@@ -674,7 +674,7 @@ function launchBlockedScreen(exam, p) {
   const link = `${location.origin}${location.pathname}`;
   root.innerHTML = `
     <div class="nx-film bo-takeover-stage">
-      <div class="bo-takeover-badge mono">PROTOCOLO BLACK OPS · NAVEGADOR NO PERMITIDO</div>
+      <div class="bo-takeover-badge mono">PROTOCOLO ANFITEATRO · NAVEGADOR NO PERMITIDO</div>
       <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || p.grade || '')}</span>
       <h1>CAMBIA DE <em>NAVEGADOR</em></h1>
       <p class="bo-takeover-lead">Este examen solo se puede presentar en <b>Safari (iPhone)</b> o <b>Chrome (Android)</b>. Copia el link y ábrelo ahí.</p>
@@ -815,7 +815,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
   }).join('');
   root.innerHTML = `
     <section class="nx-film nx-score ax-score ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
-      <p class="nx-lbl">Black Ops · Entrega · ${esc(g)}</p>
+      <p class="nx-lbl">Anfiteatro · Entrega · ${esc(g)}</p>
       <h2>${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}</h2>
       <p class="ax-score-name">${esc(name)}</p>
       <div class="ax-score-dial">
@@ -903,7 +903,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     ${canReturnToDocente ? '<button type="button" class="nx-btn bo-back-docente" data-bo-back-docente>Volver al panel docente</button>' : ''}
     ${resuming ? '' : `<div class="nx-lock-intro" data-bo-intro>
       <section class="nx-film nx-lock-sheet" data-bo-seal>
-        <p class="nx-lbl">Black Ops · ${esc(grade)}</p>
+        <p class="nx-lbl">Anfiteatro · ${esc(grade)}</p>
         <span class="ax-seal-art" aria-hidden="true">${organ(GRADE_ORGAN[grade] || 'corazon', { size: 150, cap: false, label: false, cls: 'ax-seal' })}<span class="nx-mono nx-halo">${esc(p.ini || grade)}</span></span>
         <h1>Evaluación en curso</h1>
         <p>La Dra. Araceli Hernández Vargas inició tu examen.</p>

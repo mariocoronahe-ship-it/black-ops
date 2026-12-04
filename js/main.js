@@ -303,7 +303,7 @@ function shell() {
   const orbInstances = [...document.querySelectorAll('canvas.orb')].map((c) => createOrb(c, { reduced: !S.enabled }));
   window.addEventListener('resize', placeFlare);
   wireMagneticHud();
-  // Monitor Black Ops de Examen (pulso en sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
+  // Monitor Anfiteatro de Examen (pulso en sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
   import('./fx/exam-lockdown.js?v=20261209a').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 
   const menu = document.getElementById('fab-menu');
@@ -691,7 +691,7 @@ function route(opts = {}) {
   placeFlare();
   const nav = NAV.find((n) => n.to === activeNavKey);
   document.title = view === portada
-    ? 'Evaluación de Residentes · Cirugía General HGR 72'
+    ? 'Anfiteatro · Cirugía General HGR 72'
     : view === espera
       ? 'En espera de examen · Cirugía General HGR 72'
       : `${nav ? nav.label : path} · HGR 72`;

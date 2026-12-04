@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Black Ops · Ficha del residente y Registro global (Expediente)
+   Anfiteatro · Ficha del residente y Registro global (Expediente)
    - Ficha: datos que la Dra. edita (nombre, guardia, tema, cuándo expone),
      hojas de evaluación mensuales (quién firmó, dominios cognitivo,
      psicomotor y afectivo), exámenes, PUEM, promedio UNAM y tesis.
@@ -438,7 +438,7 @@ function showReport(text, simulated) {
     <header><span class="fx-kick">${simulated ? 'Simulación · se conectará a OpenAI al cargar la clave' : 'Redactado por IA'}</span>
       <div><button type="button" class="nx-btn" data-fx-copy>Copiar</button><button type="button" class="nx-btn" data-fx-print>Imprimir / PDF</button><button type="button" class="nx-btn" data-fx-close>Cerrar</button></div></header>
     <article class="fx-report-body" data-fx-body></article>
-    <footer>Revise las cifras antes de compartir el reporte. Los datos salen del Expediente de Black Ops.</footer>
+    <footer>Revise las cifras antes de compartir el reporte. Los datos salen del Expediente de Anfiteatro.</footer>
   </div>`;
   document.body.appendChild(box);
   requestAnimationFrame(() => box.classList.add('is-in'));

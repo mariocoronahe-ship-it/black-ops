@@ -135,58 +135,97 @@ function renderRevealCardHTML(prof) {
   `;
 }
 
+// Enlace temporal de examen (?sala=TOKEN): solo con él aparecen los grados R1–R4
+const SALA_KEY = 'anf:sala';
+function readSalaToken() {
+  let t = '';
+  try {
+    const params = new URLSearchParams(location.search);
+    t = String(params.get('sala') || '').trim();
+    if (t) {
+      sessionStorage.setItem(SALA_KEY, t);
+      params.delete('sala');
+      const qs = params.toString();
+      history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+    } else {
+      t = sessionStorage.getItem(SALA_KEY) || '';
+    }
+  } catch {}
+  return /^[A-Za-z0-9_-]{8,40}$/.test(t) ? t : '';
+}
+const SALA_TOKEN = readSalaToken();
+export const salaTokenFromLink = () => SALA_TOKEN;
+
+function renderOrbitHTML() {
+  return GRADE_META.map((g, i) => `
+    <span class="anf-sat" style="--a:${i * 90 + 45}deg" data-g="${g.key}">
+      <span class="anf-sat-in">
+        ${organ(GRADE_ORGAN[g.key], { size: 70, cap: false, label: false, cls: 'anf-sat-org' })}
+        <b>${g.key}</b><small>${esc(g.label)}</small>
+      </span>
+    </span>`).join('');
+}
+
 export function renderBootPortadaHTML({ showDocente = false } = {}) {
+  const sala = Boolean(SALA_TOKEN) && !showDocente;
   return `
-    <section class="nx-portal" aria-labelledby="bo-portal-title">
+    <section class="nx-portal anf-portal${sala ? ' is-sala' : ''}" aria-labelledby="bo-portal-title">
       <div class="nx-pshell">
         <div class="nx-ptop">
           <span class="nx-lbl nx-live">HGR 72 · Cirugía General</span>
-          <span class="nx-lbl">Evaluación de residentes · R1–R4</span>
+          <span class="nx-lbl" data-portal-top>${sala ? 'Sala de examen · enlace temporal' : 'Coordinación de enseñanza'}</span>
         </div>
 
-        <header class="nx-phead" data-portal-head>
-          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black&nbsp;Ops</em></h1>
-          <p class="nx-lbl" data-portal-sub>Elige tu grado para entrar a tu módulo</p>
-        </header>
-
-        <div class="nx-stage" data-grades-stage>
-          <button type="button" class="nx-film nx-dcta nx-rv" style="--i:1" data-docente-toggle aria-expanded="${showDocente ? 'true' : 'false'}" aria-label="Panel de la Dra. Araceli Hernández Vargas · Acceso docente">
-            <span class="nx-dcta-l">
-              <span class="nx-mono nx-halo nx-seal" aria-hidden="true">AH</span>
-              <span>
-                <span class="nx-lbl" style="font-size:10px">Acceso restringido · Coordinación</span>
-                <strong>Dra. Araceli <em>Hernández</em></strong>
-                <small class="sub">Panel docente · control del examen</small>
-              </span>
-            </span>
-            <span class="nx-btn pri" aria-hidden="true">Acceder →</span>
-          </button>
-
-          <div class="nx-film nx-dpanel" data-docente-panel ${showDocente ? '' : 'hidden'}>
-            <span class="nx-lbl">Ingrese su clave de coordinación</span>
-            <form class="nx-dform" data-boot-login autocomplete="off" novalidate>
-              <input name="c" type="password" inputmode="numeric" class="nx-input" placeholder="Contraseña" aria-label="Contraseña del Panel Dra. Hernández" autocomplete="off" autocapitalize="off" />
-              <button type="submit" class="nx-btn red">Entrar →</button>
+        <div class="anf-docente" data-docente-stage ${sala ? 'hidden' : ''}>
+          <header class="anf-brand"><h1 id="bo-portal-title" class="nx-title"><em>Anfiteatro</em></h1>
+            <p>Evaluación de residentes · Cirugía General</p></header>
+          <div class="anf-orbit">
+            <div class="anf-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="anf-spin" aria-hidden="true">${renderOrbitHTML()}</div>
+            <div class="anf-center">
+              <span class="anf-seal" aria-hidden="true">AH</span>
+              <span class="anf-kick">Coordinación de enseñanza</span>
+              <h2 class="anf-name">Dra. Araceli<em>Hernández Vargas</em></h2>
+              <span class="anf-role">Profesora titular · HGR 72</span>
+            </div>
+          </div>
+          <div class="nx-film anf-login" data-docente-panel>
+            <form class="anf-form" data-boot-login novalidate>
+              <label class="anf-field"><span>Usuario</span>
+                <input name="u" class="nx-input" value="Dra. Araceli Hernández" readonly autocomplete="username" aria-label="Usuario" /></label>
+              <label class="anf-field"><span>Contraseña</span>
+                <input name="c" type="password" class="nx-input" placeholder="Contraseña" aria-label="Contraseña de la Dra. Hernández" autocomplete="current-password" autocapitalize="off" /></label>
+              <button type="submit" class="nx-btn pri anf-go">Entrar →</button>
             </form>
             <p class="nx-dmsg" data-boot-msg aria-live="polite"></p>
           </div>
-
-          <div class="nx-grades" role="list" aria-label="Grupos de residencia R1 a R4">
-            ${renderGradeCardsHTML()}
-          </div>
+          <p class="anf-note" data-sala-note hidden></p>
         </div>
 
-        <div class="nx-roster" data-roster-stage hidden>
-          <div class="nx-rbar">
-            <div>
-              <button type="button" class="nx-btn" data-grade-back style="font-size:12.5px;padding:8px 14px">← Cambiar grado</button>
-              <h2 class="nx-title">¿Quién <em>eres</em>?</h2>
-              <p class="nx-lbl"><span data-roster-grade-code>R1</span> · <span data-roster-grade-title>Primer Año</span> · <span data-roster-grade-meta>8 residentes</span></p>
+        <div class="anf-sala" data-sala-stage ${sala ? '' : 'hidden'}>
+          <header class="nx-phead" data-portal-head>
+            <h2 class="nx-title nx-rvt">Sala de <em>examen</em></h2>
+            <p class="nx-lbl" data-portal-sub>Verificando el enlace…</p>
+          </header>
+
+          <div class="nx-stage" data-grades-stage>
+            <div class="nx-grades" role="list" aria-label="Grupos de residencia R1 a R4">
+              ${renderGradeCardsHTML()}
             </div>
-            <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
           </div>
-          <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
-          <div class="nx-plist" data-roster-list role="list"></div>
+
+          <div class="nx-roster" data-roster-stage hidden>
+            <div class="nx-rbar">
+              <div>
+                <button type="button" class="nx-btn" data-grade-back style="font-size:12.5px;padding:8px 14px">← Cambiar grado</button>
+                <h2 class="nx-title">¿Quién <em>eres</em>?</h2>
+                <p class="nx-lbl"><span data-roster-grade-code>R1</span> · <span data-roster-grade-title>Primer Año</span> · <span data-roster-grade-meta>8 residentes</span></p>
+              </div>
+              <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
+            </div>
+            <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
+            <div class="nx-plist" data-roster-list role="list"></div>
+          </div>
         </div>
       </div>
 
@@ -215,8 +254,6 @@ export function wireBootPortada(container, onEnter) {
   const rosterMeta = container.querySelector('[data-roster-grade-meta]');
   const rosterSearch = container.querySelector('[data-roster-search]');
   const rosterStatus = container.querySelector('[data-roster-status]');
-  const docenteToggle = container.querySelector('[data-docente-toggle]');
-  const docentePanel = container.querySelector('[data-docente-panel]');
   const form = container.querySelector('[data-boot-login]');
   const msg = container.querySelector('[data-boot-msg]');
   const reveal = container.querySelector('[data-bo-reveal]');
@@ -225,6 +262,36 @@ export function wireBootPortada(container, onEnter) {
   let revealTimer = 0;
 
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const docenteStage = container.querySelector('[data-docente-stage]');
+  const salaStage = container.querySelector('[data-sala-stage]');
+  const portalSub = container.querySelector('[data-portal-sub]');
+  const salaNote = container.querySelector('[data-sala-note]');
+
+  // Con enlace de examen: se verifica; si ya no vale, se vuelve a la portada de la Dra.
+  const showDocenteStage = (note = '') => {
+    if (salaStage) salaStage.hidden = true;
+    if (docenteStage) docenteStage.hidden = false;
+    container.querySelector('.anf-portal')?.classList.remove('is-sala');
+    const top = container.querySelector('[data-portal-top]');
+    if (top) top.textContent = 'Coordinación de enseñanza';
+    if (salaNote) { salaNote.textContent = note; salaNote.hidden = !note; }
+  };
+  if (SALA_TOKEN && salaStage && !salaStage.hidden) {
+    fetch(`/api/examen?sala=${encodeURIComponent(SALA_TOKEN)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!container.isConnected) return;
+        if (!d?.ok) {
+          try { sessionStorage.removeItem(SALA_KEY); } catch {}
+          showDocenteStage('Este enlace de examen ya no está vigente. Pida uno nuevo a la coordinación.');
+          return;
+        }
+        const open = new Set(d.grades || []);
+        if (portalSub) portalSub.textContent = `Elige tu grado · examen abierto para ${[...open].join(', ')}`;
+        container.querySelectorAll('[data-grade]').forEach((b) => b.classList.toggle('is-open-exam', open.has(b.dataset.grade)));
+      })
+      .catch(() => { if (portalSub) portalSub.textContent = 'Elige tu grado para entrar a tu módulo'; });
+  }
 
   const go = () => {
     if (nextHash) {
@@ -301,7 +368,7 @@ export function wireBootPortada(container, onEnter) {
     } catch {}
     sealTimer = window.setTimeout(refreshSeals, 8000);
   };
-  refreshSeals();
+  if (SALA_TOKEN) refreshSeals();
 
   // Seleccionar el perfil abre la credencial para confirmar la identidad.
   const pickResident = (resId, nodeEl) => {
@@ -427,21 +494,12 @@ export function wireBootPortada(container, onEnter) {
     if (resBtn) { e.preventDefault(); pickResident(resBtn.dataset.resPick, resBtn); return; }
     if (e.target.closest('[data-reveal-ok]')) { e.preventDefault(); confirmResident(); return; }
     if (e.target.closest('[data-reveal-cancel]')) { e.preventDefault(); if (!entered) closeReveal(); return; }
-    if (e.target.closest('[data-docente-toggle]')) {
-      e.preventDefault();
-      if (!docentePanel) return;
-      const willOpen = docentePanel.hidden;
-      docentePanel.hidden = !willOpen;
-      docenteToggle?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      if (willOpen) setTimeout(() => form?.elements?.c?.focus(), 40);
-      boSfx(willOpen ? 'docenteOpen' : 'cancel');
-    }
   };
 
   const onSearch = () => paintRoster();
 
   const onHover = (e) => {
-    const hit = e.target.closest?.('.nx-gcard, .nx-pcard, .nx-dcta');
+    const hit = e.target.closest?.('.nx-gcard, .nx-pcard, .anf-go');
     if (!hit || hit.contains(e.relatedTarget)) return;
     if (rosterList?.classList.contains('has-pick')) return;
     boSfx('hover');
