@@ -1,11 +1,12 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208b';
-import { esc, toast } from '../ui.js?v=20261208b';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208b';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208b';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208b';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208b';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208b';
-import { organ, liverPlate } from '../fx/atlas.js?v=20261208b';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208c';
+import { esc, toast } from '../ui.js?v=20261208c';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208c';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208c';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208c';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208c';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208c';
+import { organ, liverPlate } from '../fx/atlas.js?v=20261208c';
+import { baseHTML, baseTeaser, bindBase } from './adscrito-base.js?v=20261208c';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -347,6 +348,60 @@ function resultsHTML(rowId) {
    Sala de control · monitoreo en vivo en placas compactas
    ------------------------------------------------------------------ */
 let openCardId = null;
+// Las animaciones de entrada solo corren justo después de cambiar de sección o módulo.
+let enterUntil = Date.now() + 1800;
+
+/* ---------- Alerta de salida de pantalla ----------
+   En cada consulta se comparan las salidas de cada residente con las anteriores.
+   Una salida nueva (o un bloqueo, o perder la señal en pleno examen) dispara un aviso
+   grande con sonido y resalta su tarjeta en la vista panorámica unos segundos. */
+const exitSeen = new Map();
+const freshExit = new Map();
+let exitPrimed = false;
+const FRESH_MS = 12000;
+function detectExits(rows, ex) {
+  const hits = [];
+  for (const r of rows) {
+    const { st, exits } = rosterState(r, ex);
+    const prev = exitSeen.get(r.id);
+    const cur = { exits, st };
+    exitSeen.set(r.id, cur);
+    if (!exitPrimed || !prev) continue;
+    if (exits > prev.exits) hits.push({ r, why: `${exits} ${exits === 1 ? 'salida' : 'salidas'} de pantalla`, kind: 'exit' });
+    else if (st === 'locked' && prev.st !== 'locked') hits.push({ r, why: 'Bloqueado por el candado anti-trampa', kind: 'lock' });
+    else if (st === 'out' && prev.st !== 'out') hits.push({ r, why: 'Perdió la señal durante el examen', kind: 'out' });
+  }
+  exitPrimed = true;
+  if (!hits.length) return;
+  const now = Date.now();
+  hits.forEach((h) => freshExit.set(h.r.id, now));
+  boSfx('exitAlert', hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit');
+  showExitAlert(hits);
+}
+function showExitAlert(hits) {
+  let stack = document.querySelector('.bo-exit-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'bo-exit-stack';
+    stack.setAttribute('role', 'alert');
+    stack.setAttribute('aria-live', 'assertive');
+    document.body.appendChild(stack);
+  }
+  const flash = document.createElement('div');
+  flash.className = 'bo-exit-flash';
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 1800);
+  for (const h of hits.slice(0, 4)) {
+    const el = document.createElement('div');
+    el.className = `bo-exit-card is-${h.kind}`;
+    el.innerHTML = `<span class="bo-exit-ini">${esc(h.r.ini)}</span>
+      <span class="bo-exit-txt"><small>${h.kind === 'lock' ? 'Bloqueo' : 'Salida de pantalla'} · ${esc(h.r.grade)}</small><b>${esc(h.r.name)}</b><em>${esc(h.why)}</em></span>
+      <button type="button" class="bo-exit-x" aria-label="Cerrar aviso">Cerrar</button>`;
+    el.querySelector('button').addEventListener('click', () => el.remove());
+    stack.prepend(el);
+    setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 600); }, 9000);
+  }
+}
 
 const ST_LABEL = {
   idle: 'SIN ENTRAR', nav: 'EN LÍNEA', exam: 'CONTESTANDO', done: 'TERMINÓ', out: 'FUERA DE PANTALLA', locked: 'BLOQUEADO',
@@ -376,7 +431,8 @@ function rosterCardHTML(r, ex, idx) {
   else if (st === 'nav') qTxt = esc(r.section || 'Explorando');
   else qTxt = '—';
   const open = openCardId === r.id;
-  const cls = [`s-${st}`, exits ? 'has-exits' : '', open ? 'is-open' : ''].join(' ');
+  const fresh = Date.now() - (freshExit.get(r.id) || 0) < FRESH_MS;
+  const cls = [`s-${st}`, exits ? 'has-exits' : '', open ? 'is-open' : '', fresh ? 'is-newexit' : ''].join(' ');
   return `
     <article class="bo-rc ${cls}" role="listitem" style="--i:${idx};--p:${pct}">
       <button type="button" class="bo-rc-main" data-bo-card="${esc(r.id)}" aria-expanded="${open}" aria-label="${esc(r.name)} · ${ST_LABEL[st]}">
@@ -454,7 +510,9 @@ function panoClockText(ex) {
 function panoTileHTML(r, ex) {
   const { st, exits, pct } = rosterState(r, ex);
   const alert = st === 'locked' ? 'red' : st === 'out' ? 'amber' : (st === 'exam' && exits) ? 'warn' : '';
-  return `<button type="button" class="nx-film bo-pano-tile s-${st} ${alert ? `is-${alert}` : ''}" data-bo-pano="${esc(r.id)}">
+  const fresh = Date.now() - (freshExit.get(r.id) || 0) < FRESH_MS;
+  return `<button type="button" class="nx-film bo-pano-tile s-${st} ${alert ? `is-${alert}` : ''}${fresh ? ' is-newexit' : ''}" data-bo-pano="${esc(r.id)}">
+    ${fresh ? '<span class="bo-pano-flag">Salió de la pantalla</span>' : ''}
     <span class="bo-pano-top"><b class="mono">${esc(r.grade)} · #${esc(r.num)}</b> <span>${esc(r.short || r.name)}</span></span>
     <span class="mono">${PANO_LABEL[st]}${exits ? ` · ${exits} ${exits === 1 ? 'salida' : 'salidas'}` : ''}</span>
     ${st === 'idle' ? '' : `<span class="mono">${r.answered}/${r.qTotal} contestadas</span>
@@ -497,6 +555,10 @@ function panoramaHTML(rows, ex) {
    Menú grande del panel docente · secciones
    ------------------------------------------------------------------ */
 const SEC_KEY = 'bo:panel-sec';
+// Módulo activo: selector (hub), evaluación/examen (eval) o expediente de residentes (base)
+const MODE_KEY = 'bo:panel-mode';
+function getMode() { try { const m = sessionStorage.getItem(MODE_KEY); return ['hub', 'eval', 'base'].includes(m) ? m : 'hub'; } catch { return 'hub'; } }
+function setMode(m) { try { sessionStorage.setItem(MODE_KEY, m); } catch {} }
 const SECTIONS = [
   { id: 'panorama', title: 'Vista panorámica', sub: 'Todos los residentes en una sola pantalla', c: '#6fe3e0' },
   { id: 'stats', title: 'Estadísticas', sub: 'Promedio del grupo y qué contestó cada pregunta', c: 'var(--cyan)' },
@@ -649,6 +711,7 @@ function docHeadHTML(rows, ex, sec, gradeFilterBar) {
       <span class="nx-lbl">Black Ops · HGR 72</span>
       <div class="nx-doc-actions">
         ${isOwner() ? '<button type="button" class="nx-btn" data-bo-act="switch-card">Ver grupos R1–R4</button>' : ''}
+        ${getMode() === 'eval' ? '<button type="button" class="nx-btn" data-bo-mode="hub">Módulos</button>' : ''}
         <button type="button" class="nx-btn" data-bo-act="logout">Cerrar sesión</button>
       </div>
     </div>
@@ -673,7 +736,44 @@ function docHeadHTML(rows, ex, sec, gradeFilterBar) {
   </header>`;
 }
 
+function hubHTML(rows, ex) {
+  const joined = rows.filter((r) => r.hasJoined).length;
+  const done = rows.filter((r) => r.state === 'entregado').length;
+  const alerts = rows.filter((r) => r.state === 'bloqueado_trampa').length + rows.filter((r) => r.strikes > 0).length;
+  const b = baseTeaser();
+  const evalLine = ex.active ? `Examen en curso · ${esc(ex.topicLabel || '')}` : ex.ended ? `Sesión cerrada · ${done} entregados` : 'Sala de espera lista';
+  return `<section class="bx-hub" aria-label="Módulos del panel">
+    <button type="button" class="bx-door is-eval${ex.active ? ' is-live' : ''}" data-bo-mode="eval" data-nx-stagger>
+      <span class="bx-door-art">${organ('corazon', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
+      <span class="bx-door-num">I</span>
+      <span class="bx-door-kick">Modo evaluación</span>
+      <strong>Examen en vivo</strong>
+      <span class="bx-door-line">${evalLine}</span>
+      <span class="bx-door-stats"><span><b>${joined}</b> conectados</span><span><b>${done}</b> entregados</span><span class="${alerts ? 'is-hot' : ''}"><b>${alerts}</b> alertas</span></span>
+      <span class="bx-door-copy">Consola, vista panorámica, vigilancia, estadísticas y ranking.</span>
+      <span class="bx-door-go">Entrar</span>
+    </button>
+    <button type="button" class="bx-door is-base" data-bo-mode="base" data-nx-stagger>
+      <span class="bx-door-art">${organ('pulmones', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
+      <span class="bx-door-num">II</span>
+      <span class="bx-door-kick">Base de residentes</span>
+      <strong>Expediente del servicio</strong>
+      <span class="bx-door-line">Hoy de guardia: grupo ${b.group} · ${b.count} residentes</span>
+      <span class="bx-door-stats"><span><b>41</b> residentes</span><span><b>4</b> grados</span><span><b>${b.group}</b> guardia</span></span>
+      <span class="bx-door-copy">Próxima exposición: ${esc(b.talk)}</span>
+      <span class="bx-door-go">Entrar</span>
+    </button>
+  </section>`;
+}
+
 export function render() {
+  const html = renderInner();
+  return Date.now() < enterUntil ? html.replace('class="ads-view bo-panel', 'class="ads-view bo-panel is-enter') : html;
+}
+
+function renderInner() {
+  const mode = getMode();
+  if (mode === 'base') return baseHTML();
   const rows = buildRows();
   const ex = board.exam || {};
   const conectados = rows.filter((r) => r.hasJoined).length;
@@ -827,6 +927,13 @@ export function render() {
       }).join('')}
     </div>`;
 
+  if (mode === 'hub') {
+    return `
+<div class="ads-view bo-panel is-hub">
+  ${docHeadHTML(rows, ex, 'inicio', '')}
+  ${hubHTML(rows, ex)}
+</div>`;
+  }
   return `
 <div class="ads-view bo-panel is-sec-${sec}">
   ${docHeadHTML(rows, ex, sec, gradeFilterBar)}
@@ -862,6 +969,7 @@ export function mount(root, rerender) {
   let nextRender;
   const transitionPanel = (update, options = {}) => {
     update();
+    enterUntil = Date.now() + 1800;
     // Conserva ambos cambios si se eligen el grado y la sección durante la misma transición.
     if (!nextRender || options.keepScroll === false) nextRender = options;
     if (nxTransitioning(visual)) return;
@@ -879,6 +987,7 @@ export function mount(root, rerender) {
 
   const keep = () => {
     if (!root.isConnected || nxTransitioning(visual)) return;
+    if (getMode() === 'base') return;
     if (document.activeElement?.closest?.('[data-bo-msgform]') && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     // No redibujar si la doctora tiene abierto un <select> o está editando el examen
     if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
@@ -895,6 +1004,7 @@ export function mount(root, rerender) {
         const changed = nextSig !== lastSig;
         board = data;
         lastSig = nextSig;
+        try { detectExits(buildRows(true), data.exam); } catch {}
         let resChanged = false;
         const ex = data.exam;
         // Tablero en vivo: con examen cargado se traen las respuestas de todos cada ~6 s
@@ -1001,6 +1111,12 @@ export function mount(root, rerender) {
     if (key === 'source') rerenderNow();
   });
 
+  // Expediente de residentes: pestañas, calendario, programa, guardias y directorio
+  bindBase(root, (opts = {}) => {
+    if (opts.transition) transitionPanel(() => {}, { keepScroll: false });
+    else rerender({ keepScroll: opts.keepScroll ?? true });
+  });
+
   root.addEventListener('click', async (e) => {
     unlockBoSfx();
     const gradeBtn = e.target.closest('[data-bo-grade]');
@@ -1010,6 +1126,12 @@ export function mount(root, rerender) {
         gradeFilter = next;
         formDraft.targetGrade = next;
       });
+      return;
+    }
+    const modeBtn = e.target.closest('[data-bo-mode]');
+    if (modeBtn) {
+      const m = modeBtn.dataset.boMode;
+      if (m !== getMode()) { boSfx(m === 'hub' ? 'back' : 'confirm'); transitionPanel(() => { setMode(m); if (m === 'eval') setSec('inicio'); }, { keepScroll: false }); }
       return;
     }
     const secBtn = e.target.closest('[data-bo-sec]');
@@ -1025,7 +1147,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261208b');
+        const rv = await import('../fx/exam-review.js?v=20261208c');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

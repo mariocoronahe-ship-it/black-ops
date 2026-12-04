@@ -6,8 +6,8 @@
    sala de espera, examen y panel de la Dra.
    Se activa sola según body[data-section].
    ========================================================================== */
-import { mountNeural } from './bo-neural.js?v=20261208b';
-import { enableAtlasTilt } from './atlas.js?v=20261208b';
+import { mountNeural } from './bo-neural.js?v=20261208c';
+import { enableAtlasTilt, organ } from './atlas.js?v=20261208c';
 
 // Atlas anatómico: fondo de papel, sin la red neuronal de neón.
 const ATLAS = true;
@@ -35,6 +35,7 @@ export function mountNxRoom() {
     <i class="nx-room-bg"></i>
     <div class="nx-boxes">${'<i></i>'.repeat(12)}</div>
     <canvas class="nx-neural"></canvas>
+    ${ATLAS ? `<div class="ax-floats">${[['corazon', 96], ['pulmones', 120], ['estomago', 84], ['colon', 110], ['rinon', 70], ['pancreas', 92]].map(([k, z], i) => `<span class="ax-float f${i}">${organ(k, { size: z, cap: false, label: false, cls: 'ax-floater' })}</span>`).join('')}</div>` : ''}
     <i class="nx-room-floor"></i>
     <i class="nx-grain"></i>
     <i class="nx-vig"></i>`;

@@ -1,5 +1,5 @@
-import { boSfx } from './bo-sfx.js?v=20261208b';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208b';
+import { boSfx } from './bo-sfx.js?v=20261208c';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208c';
 
 export function playDocenteEntry({ onReveal } = {}) {
   document.querySelector('.bo-dentry')?.remove();

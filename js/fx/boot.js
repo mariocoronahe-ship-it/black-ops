@@ -1,10 +1,10 @@
-import { store } from '../store.js?v=20261208b';
-import { esc } from '../ui.js?v=20261208b';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208b';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208b';
-import { scrambleText } from './bo-scramble.js?v=20261208b';
-import { playDocenteEntry } from './docente-entry.js?v=20261208b';
-import { organ } from './atlas.js?v=20261208b';
+import { store } from '../store.js?v=20261208c';
+import { esc } from '../ui.js?v=20261208c';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208c';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208c';
+import { scrambleText } from './bo-scramble.js?v=20261208c';
+import { playDocenteEntry } from './docente-entry.js?v=20261208c';
+import { organ } from './atlas.js?v=20261208c';
 
 const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
 import {
@@ -15,7 +15,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261208b';
+} from '../perfil.js?v=20261208c';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';

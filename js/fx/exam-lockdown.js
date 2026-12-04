@@ -5,13 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261208b';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208b';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208b';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208b';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208b';
-import { esc, toast } from '../ui.js?v=20261208b';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208b';
+import { store, questions, loadStoreData } from '../store.js?v=20261208c';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208c';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208c';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208c';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208c';
+import { esc, toast } from '../ui.js?v=20261208c';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208c';
+import { organ } from './atlas.js?v=20261208c';
+const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
+const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
 
@@ -108,9 +111,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261208b'),
-        import('../data/juegos_drive_v1.js?v=20261208b'),
-        import('../data/juegos_drive_v2.js?v=20261208b'),
+        import('../data/juegos_argos.js?v=20261208c'),
+        import('../data/juegos_drive_v1.js?v=20261208c'),
+        import('../data/juegos_drive_v2.js?v=20261208c'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -290,7 +293,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261208b');
+    const m = await import('./exam-review.js?v=20261208c');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -418,7 +421,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261208b').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261208c').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -795,13 +798,32 @@ function runLockIntro(root, timers, resuming) {
 
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const g = root.dataset?.g || perfil()?.grade || 'R2';
+  const ink = GRADE_INK[g] || '#8e2440';
+  const verdict = pct == null ? 'En revisión' : pct >= 90 ? 'Sobresaliente' : pct >= 80 ? 'Muy bien' : pct >= 60 ? 'Aprobado' : 'Por reforzar';
+  const tone = pct == null ? 'is-wait' : pct >= 80 ? 'is-high' : pct >= 60 ? 'is-mid' : 'is-low';
+  const drops = Array.from({ length: 22 }, (_, i) => {
+    const a = (i / 22) * Math.PI * 2 + (i % 3) * 0.2;
+    const d = 120 + (i * 37) % 90;
+    return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--s:${4 + (i * 7) % 9}px;--d:${(i % 6) * 40}ms"></i>`;
+  }).join('');
   root.innerHTML = `
-    <section class="nx-film nx-score" aria-label="Resultado del examen">
-      <p class="nx-lbl">Black Ops · Entrega</p>
+    <section class="nx-film nx-score ax-score ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
+      <p class="nx-lbl">Black Ops · Entrega · ${esc(g)}</p>
       <h2>${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}</h2>
-      <p>${esc(name)}</p>
-      <p class="nx-score-value" data-bo-score>${pct == null ? 'Por confirmar' : reduced ? `${pct}%` : '0%'}</p>
-      ${pct == null ? '<p>Esperando la confirmación de la calificación.</p>' : `<p>${correct} de ${total} aciertos</p>`}
+      <p class="ax-score-name">${esc(name)}</p>
+      <div class="ax-score-dial">
+        <span class="ax-score-burst" aria-hidden="true">${reduced ? '' : drops}</span>
+        <svg class="ax-score-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" pathLength="100"/>
+          <circle class="is-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${pct ?? 0} 100"/>
+        </svg>
+        <span class="ax-score-org" aria-hidden="true">${organ(GRADE_ORGAN[g] || 'corazon', { size: 92, cap: false, label: false, cls: 'ax-score-plate' })}</span>
+        <p class="nx-score-value" data-bo-score>${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
+      </div>
+      <p class="ax-score-verdict">${verdict}</p>
+      ${pct == null ? '<p>Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits">${correct} de ${total} aciertos</p>
+      <div class="ax-score-bar" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
       <button class="nx-btn" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
     </section>`;
   root.classList.add('is-score');
@@ -820,14 +842,14 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
   if (!reduced && pct != null) {
     const tick = (now) => {
       if (!root.isConnected) return;
-      const k = Math.min(1, (now - start) / 1800);
+      const k = Math.min(1, Math.max(0, (now - start - 350) / 1900));
       value.textContent = `${Math.round(pct * (1 - (1 - k) ** 3))}%`;
       if (k < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
   boSfx('scoreReveal', pct);
-  timer = setTimeout(finish, 3200);
+  timer = setTimeout(finish, 5200);
 }
 
 function strikeRuleText(exam) {
@@ -876,7 +898,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     ${resuming ? '' : `<div class="nx-lock-intro" data-bo-intro>
       <section class="nx-film nx-lock-sheet" data-bo-seal>
         <p class="nx-lbl">Black Ops · ${esc(grade)}</p>
-        <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || grade)}</span>
+        <span class="ax-seal-art" aria-hidden="true">${organ(GRADE_ORGAN[grade] || 'corazon', { size: 150, cap: false, label: false, cls: 'ax-seal' })}<span class="nx-mono nx-halo">${esc(p.ini || grade)}</span></span>
         <h1>Evaluación en curso</h1>
         <p>La Dra. Araceli Hernández Vargas inició tu examen.</p>
       </section>
@@ -1275,6 +1297,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       st.qIdx = next;
       persist();
       renderQuestion();
+      examStage.querySelector('.bo-question-card')?.classList.add('is-enter');
       examStage.scrollIntoView?.({ block: 'start' });
       syncNow();
     }, { sound: 'examStep' });
@@ -1306,13 +1329,19 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const nextUn = st.answers.findIndex((a, i) => !a && i > qi);
     const anyUn = st.answers.findIndex((a) => !a);
     const target = !prev ? (nextUn >= 0 ? nextUn : anyUn >= 0 ? anyUn : qi) : qi;
+    const markJust = () => {
+      examStage.querySelector(`[data-bo-opt="${chosenIdx}"]`)?.classList.add('is-just');
+      examStage.querySelector('.bo-map-btn.is-current')?.classList.add('is-just');
+    };
     if (target !== qi) {
       renderQuestion();
+      markJust();
       syncNow();
       clearTimeout(autoAdvance);
-      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, 260);
+      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, 520);
     } else {
       renderQuestion();
+      markJust();
       syncNow();
     }
   };
@@ -1395,7 +1424,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261208b').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261208c').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;
