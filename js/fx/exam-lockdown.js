@@ -5,15 +5,13 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261122l';
-import { perfil, perfilId, isAdscrito, isDocenteSilentDevice, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261203c';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261203a';
-import { NX_XRAY } from './nx-room.js?v=20261207a';
-import { esc, toast } from '../ui.js';
-import { playUiSfx } from './audio.js?v=20261122l';
-import { unlockPortalAudio, getEngine } from './portal-audio.js?v=20261122l';
-import { playCalotEvaluation } from './eval-cinematic.js?v=20261122l';
-import { detectCurrentBrowser } from './browser-check.js?v=20261122l';
+import { store, questions, loadStoreData } from '../store.js?v=20261208a';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208a';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208a';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208a';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208a';
+import { esc, toast } from '../ui.js?v=20261208a';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208a';
 
 const ENDPOINT = '/api/examen';
 
@@ -110,9 +108,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261122l'),
-        import('../data/juegos_drive_v1.js?v=20261122l'),
-        import('../data/juegos_drive_v2.js?v=20261122l'),
+        import('../data/juegos_argos.js?v=20261208a'),
+        import('../data/juegos_drive_v1.js?v=20261208a'),
+        import('../data/juegos_drive_v2.js?v=20261208a'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -230,13 +228,11 @@ const closedFor = (id) => {
   return f && f.id === id ? f : null;
 };
 
-function showClosedScreen(f) {
+function showClosedScreen(f, reviewItems = []) {
   if (!f) return;
   if (closedRoot) return;
-  try { document.querySelector('.eval-overlay')?.remove(); } catch {}
   closeLockdownOverlay();
   closeBlockedScreen();
-  if (soundChipEl) soundChipEl.hidden = true;
   if (pillEl) pillEl.hidden = true;
   const at = new Date(Number(f.at) || Date.now());
   const hora = at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -247,22 +243,18 @@ function showClosedScreen(f) {
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Examen entregado · Sesión cerrada');
   root.innerHTML = `
-    <div class="bo-closed-grid" aria-hidden="true"></div>
-    <div class="bo-closed-scan" aria-hidden="true"></div>
-    <div class="bo-closed-card">
-      <div class="bo-closed-seal" aria-hidden="true">
-        <svg viewBox="0 0 64 64"><rect x="14" y="28" width="36" height="26" rx="5" fill="rgba(255,45,70,.14)" stroke="#ff2d46" stroke-width="2.5"/><path d="M22 28v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#ffd2d9" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="40" r="3.4" fill="#ffd2d9"/><path d="M32 43v5" stroke="#ffd2d9" stroke-width="3" stroke-linecap="round"/></svg>
-      </div>
-      <p class="bo-closed-kicker mono">CALOT-OS · BLACK OPS · PROTOCOLO R2</p>
-      <h1 class="bo-closed-title">Examen entregado<span>Sesión cerrada</span></h1>
-      <div class="bo-closed-name">${esc(String(f.name || 'Residente R2').toUpperCase())}</div>
+    <div class="bo-closed-card nx-film">
+      <p class="bo-closed-kicker mono">Black Ops · Coordinación docente</p>
+      <h1 class="bo-closed-title" data-bo-closed-title>${f.confirmed === false ? 'Respuestas guardadas' : 'Examen entregado'}<span>Sesión cerrada</span></h1>
+      <div class="bo-closed-name">${esc(String(f.name || 'Residente').toUpperCase())}</div>
       <div class="bo-closed-meta mono">
         <div><span>ENTREGADO</span><b>${esc(hora)} h</b></div>
         <div><span>FECHA</span><b>${esc(fecha)}</b></div>
         ${f.topic ? `<div><span>EXAMEN</span><b>${esc(f.topic)}</b></div>` : ''}
       </div>
-      <p class="bo-closed-msg">Tus respuestas quedaron <b>selladas y enviadas</b> a la Dra. Hernández.<br />Este dispositivo permanece bloqueado: ya puedes dejar el celular.</p>
-      <p class="bo-closed-foot mono"><i></i>SESIÓN SELLADA · SOLO LA COORDINACIÓN DOCENTE PUEDE REABRIRLA</p>
+      <p class="bo-closed-msg" data-bo-closed-status>${f.confirmed === false ? 'Tus respuestas están guardadas en este dispositivo. Esperando confirmación del servidor.' : 'Tus respuestas quedaron selladas y enviadas a la Dra. Hernández.'}</p>
+      ${f.pct != null ? `<p class="bo-closed-grade mono">Calificación: ${esc(f.pct)}%</p>` : ''}
+      <p class="bo-closed-foot mono">Solo la coordinación docente puede reabrir la sesión.</p>
     </div>
   `;
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
@@ -271,6 +263,18 @@ function showClosedScreen(f) {
   slot.className = 'bo-closed-review';
   slot.innerHTML = '<p class="bo-review-loading mono">Preparando tu repaso personalizado…</p>';
   root.appendChild(slot);
+  if (reviewItems.length) {
+    const details = document.createElement('details');
+    details.className = 'nx-film bo-full-review';
+    details.innerHTML = `<summary>Revisar las ${reviewItems.length} respuestas</summary>${reviewItems.map((item) => `
+      <article>
+        <h3>${esc(item.q)}</h3>
+        <p>${item.ok ? 'Correcta' : 'Incorrecta'} · Tu respuesta: ${esc(item.chosen)}</p>
+        ${item.ok ? '' : `<p>Respuesta correcta: ${esc(item.correct)}</p>`}
+        ${item.exp ? `<p>${esc(item.exp)}</p>` : ''}
+      </article>`).join('')}`;
+    root.appendChild(details);
+  }
   renderClosedReview(slot, f);
   document.body.appendChild(root);
   document.body.classList.add('is-exam-locked', 'is-exam-closed');
@@ -281,7 +285,7 @@ function showClosedScreen(f) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261122l');
+    const m = await import('./exam-review.js?v=20261208a');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -326,6 +330,38 @@ function hideClosedScreen() {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
+async function confirmPendingDelivery(f) {
+  const local = loadLocal(f.sessionId, f.id);
+  if (!local?.submitted) return;
+  try {
+    const r = await apiPost({
+      action: 'submit', id: f.id, name: f.name, browser: BROWSER,
+      sessionId: f.sessionId, events: local.events || [], ...local.submitted,
+    });
+    if (r?.me?.state !== 'entregado') return;
+    f.confirmed = true;
+    f.pct = r.me.scorePct ?? f.pct;
+    writeClosed(f);
+    const title = closedRoot?.querySelector('[data-bo-closed-title]');
+    if (title?.firstChild) title.firstChild.textContent = 'Examen entregado';
+    const status = closedRoot?.querySelector('[data-bo-closed-status]');
+    if (status) {
+      status.textContent = 'Tus respuestas quedaron selladas y enviadas a la Dra. Hernández.';
+      if (f.pct != null && !closedRoot.querySelector('.bo-closed-grade')) {
+        const grade = document.createElement('p');
+        grade.className = 'bo-closed-grade mono';
+        grade.textContent = `Calificación: ${f.pct}%`;
+        status.after(grade);
+      }
+    }
+    const slot = closedRoot?.querySelector('.bo-closed-review');
+    if (slot && !slot.querySelector('[data-bo-review-open]')) {
+      pendingReview = null;
+      renderClosedReview(slot, f);
+    }
+  } catch {}
+}
+
 /** El servidor manda: si reinició, lanzó otro examen o liberó al residente, se quita el cierre. */
 function closedStillValid(f, exam) {
   if (!f || !exam) return Boolean(f);
@@ -338,7 +374,9 @@ function closedStillValid(f, exam) {
 export function initExamLockdownMonitor() {
   if (mounted) return;
   mounted = true;
-  armExamAudioUnlock();
+  const unlockResidentAudio = () => { if (boSfxAllowed('lockSeal')) unlockBoSfx(); };
+  document.addEventListener('pointerdown', unlockResidentAudio, { passive: true, capture: true });
+  document.addEventListener('keydown', unlockResidentAudio, true);
   if (!isAdscrito()) {
     const f0 = closedFor(perfilId());
     if (f0) showClosedScreen(f0);
@@ -375,7 +413,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261122l').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261208a').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -408,11 +446,10 @@ export function initExamLockdownMonitor() {
     const p = effectiveResident();
     pillEl.hidden = false;
     pillEl.innerHTML = `
-      <span class="bo-pill-dot"></span>
-      <span>R2 · <b>${esc(p.name)}</b> · Exploración activa</span>
-      ${BROWSER.allowed ? '' : `<span class="bo-pill-warn">⚠️ ${esc(BROWSER.name)}: para el examen usa Safari (iPhone) o Chrome (Android)</span>`}
-      ${hasReview(p.id) ? '<button type="button" class="bo-pill-btn mono" data-bo-myerrors style="border-color:rgba(255,196,92,.55);color:#ffd9a0">📕 Mis errores del examen</button>' : ''}
-      <button type="button" class="bo-pill-btn mono" data-bo-switch>Cambiar R2</button>
+      <span>${esc(p.grade || p.ciclo || '')} · <b>${esc(p.name)}</b> · Exploración activa</span>
+      ${BROWSER.allowed ? '' : `<span class="bo-pill-warn">${esc(BROWSER.name)}: para el examen usa Safari (iPhone) o Chrome (Android)</span>`}
+      ${hasReview(p.id) ? '<button type="button" class="bo-pill-btn mono" data-bo-myerrors style="border-color:rgba(255,196,92,.55);color:#ffd9a0">Mis errores del examen</button>' : ''}
+      <button type="button" class="bo-pill-btn mono" data-bo-switch>Cambiar de perfil</button>
       <button type="button" class="bo-pill-btn mono" data-bo-docente style="border-color:rgba(255,58,82,.55);color:#ff8096">Control Docente (HE)</button>
     `;
   };
@@ -438,7 +475,9 @@ export function initExamLockdownMonitor() {
           clearClosed();
           hideClosedScreen();
         } else {
-          if (!document.querySelector('.eval-overlay')) showClosedScreen(fc);
+          if (lockdownRoot?.dataset.submitting) return;
+          if (fc.confirmed === false && exam0?.active) await confirmPendingDelivery(fc);
+          showClosedScreen(fc);
           return;
         }
       } else if (closedRoot) {
@@ -447,7 +486,7 @@ export function initExamLockdownMonitor() {
       const inGate = Boolean(document.getElementById('boot-gate')) || document.body.classList.contains('is-landing');
       if (inGate) {
         if (pillEl) pillEl.hidden = true;
-        updateSoundChip();
+
         return;
       }
       // Si está dentro de la consola docente (#/adscrito), no se bloquea la consola en sí
@@ -481,14 +520,14 @@ export function initExamLockdownMonitor() {
       showDocenteMessages(exam?.msgs, p.id, Number(res?.serverNow) || Date.now());
       // Ya entregó en otro dispositivo (o en éste): el servidor lo sabe → sesión cerrada
       if (!isAdscrito() && examForMe && me?.state === 'entregado' && exam.sessionId && exam.sessionId !== 'lobby-inicial'
-        && !exam.released?.[p.id] && !lockdownRoot && !document.querySelector('.eval-overlay')) {
+        && !exam.released?.[p.id] && !lockdownRoot) {
         const f = { sessionId: exam.sessionId, id: p.id, name: p.name, at: Number(me.submittedAt) || Date.now(), topic: exam.topicLabel || '', released: null };
         writeClosed(f);
         showClosedScreen(f);
         return;
       }
       ensureExplorePill(examForMe);
-      updateSoundChip();
+
 
       const localDone = examForMe && loadLocal(exam.sessionId, p.id)?.submitted;
       if (examForMe && me?.state !== 'entregado' && !localDone) {
@@ -540,31 +579,6 @@ function markSeen(id, mid) {
 }
 const msgShownNow = new Set();
 
-/** Tono suave y grave (dos pulsos de seno filtrados), nunca en el dispositivo docente. */
-function playMsgTone(kind) {
-  if (isSilentDevice()) return;
-  const ctx = examCtx();
-  if (!ctx) return;
-  try {
-    if (ctx.state === 'suspended') ctx.resume?.();
-    const t0 = ctx.currentTime + 0.03;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
-    lp.connect(ctx.destination);
-    const notes = kind === 'alerta' ? [[330, 0], [262, 0.32], [330, 0.64]] : [[294, 0], [220, 0.3]];
-    for (const [f, dt] of notes) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + dt);
-      g.gain.exponentialRampToValueAtTime(kind === 'alerta' ? 0.22 : 0.16, t0 + dt + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.42);
-      o.connect(g); g.connect(lp);
-      o.start(t0 + dt); o.stop(t0 + dt + 0.46);
-    }
-  } catch {}
-}
-
 function msgTime(at) {
   try { return new Date(at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
@@ -577,7 +591,7 @@ function showDocenteMessages(msgs, id, serverNow) {
   for (const m of fresh) {
     msgShownNow.add(m.id);
     if (m.kind === 'alerta') showMsgModal(m, id); else showMsgBanner(m, id);
-    playMsgTone(m.kind);
+    boSfx('residentMessage', m.kind);
   }
 }
 
@@ -593,10 +607,9 @@ function showMsgBanner(m, id) {
   el.className = 'bo-msg-banner';
   el.setAttribute('role', 'status');
   el.dataset.boMsg = m.id;
-  el.innerHTML = `<div class="bo-msg-banner__ico" aria-hidden="true">✉</div>
-    <div class="bo-msg-banner__body"><div class="bo-msg-banner__from">Mensaje de la Dra. Hernández · ${esc(msgTime(m.at))}</div>
+  el.innerHTML = `<div class="bo-msg-banner__body"><div class="bo-msg-banner__from">Mensaje de la Dra. Hernández · ${esc(msgTime(m.at))}</div>
     <div class="bo-msg-banner__text">${esc(m.text)}</div></div>
-    <button type="button" class="bo-msg-banner__x" aria-label="Cerrar mensaje">✕</button>`;
+    <button type="button" class="bo-msg-banner__x" aria-label="Cerrar mensaje">Cerrar</button>`;
   const close = () => { markSeen(id, m.id); el.classList.add('is-out'); setTimeout(() => el.remove(), 260); };
   el.querySelector('.bo-msg-banner__x').addEventListener('click', close);
   stack.appendChild(el);
@@ -610,7 +623,7 @@ function showMsgModal(m, id) {
   el.setAttribute('aria-modal', 'true');
   el.dataset.boMsg = m.id;
   el.innerHTML = `<div class="bo-msg-modal__card">
-    <div class="bo-msg-modal__tag">⚠ Alerta de la Dra. Hernández · ${esc(msgTime(m.at))}</div>
+    <div class="bo-msg-modal__tag">Alerta de la Dra. Hernández · ${esc(msgTime(m.at))}</div>
     <p class="bo-msg-modal__text">${esc(m.text)}</p>
     <button type="button" class="bo-msg-modal__ok">Entendido</button></div>`;
   el.querySelector('.bo-msg-modal__ok').addEventListener('click', () => { markSeen(id, m.id); el.remove(); });
@@ -646,15 +659,15 @@ function launchBlockedScreen(exam, p) {
   root.setAttribute('aria-label', 'Navegador no permitido');
   const link = `${location.origin}${location.pathname}`;
   root.innerHTML = `
-    <div class="bo-takeover-stage">
-      <div class="bo-takeover-badge mono">⛔ PROTOCOLO BLACK OPS · NAVEGADOR NO PERMITIDO</div>
-      <div class="bo-takeover-eye">${NX_XRAY}</div>
+    <div class="nx-film bo-takeover-stage">
+      <div class="bo-takeover-badge mono">PROTOCOLO BLACK OPS · NAVEGADOR NO PERMITIDO</div>
+      <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || p.grade || '')}</span>
       <h1>CAMBIA DE <em>NAVEGADOR</em></h1>
       <p class="bo-takeover-lead">Este examen solo se puede presentar en <b>Safari (iPhone)</b> o <b>Chrome (Android)</b>. Copia el link y ábrelo ahí.</p>
       <div class="bo-takeover-rules mono">
-        <div><span>RESIDENTE</span><b>${esc(p.name)} (R2)</b></div>
+        <div><span>RESIDENTE</span><b>${esc(p.name)} (${esc(p.grade || p.ciclo || '')})</b></div>
         <div><span>DETECTADO</span><b class="bo-browser-bad">${esc(BROWSER.label)}</b></div>
-        <div><span>EXAMEN</span><b>${esc(exam.topicLabel || 'Cirugía General R2')}</b></div>
+        <div><span>EXAMEN</span><b>${esc(exam.topicLabel || 'Cirugía General')}</b></div>
       </div>
       ${BROWSER.reason ? `<p class="muted mono" style="margin:0;font-size:12px">${esc(BROWSER.reason)}</p>` : ''}
       <div class="bo-blocked-link mono">${esc(link)}</div>
@@ -736,393 +749,80 @@ function paintAllCanvases(scope) {
 /* ------------------------------------------------------------------
    Examen blindado
    ------------------------------------------------------------------ */
-const TAKEOVER_SEC = 8;
-// En el dispositivo de la docente (vista previa) el bloqueo no suena: el audio es solo para los celulares R2
-let silentLock = false;
 const PREVIEW_KEY = 'bo:docente-preview';
 
-function makeSfxAudio(file, vol = 0.85) {
-  if (silentLock) return null;
-  try {
-    const a = new Audio(`assets/sfx/${file}`);
-    a.preload = 'auto';
-    a.setAttribute('playsinline', '');
-    a.playsInline = true;
-    a.volume = Math.max(0, Math.min(1, vol));
-    return a;
-  } catch {
-    return null;
+function runLockIntro(root, timers, resuming) {
+  const seal = root.querySelector('[data-bo-seal]');
+  const rules = root.querySelector('[data-bo-rules]');
+  if (resuming) return Promise.resolve();
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    seal.hidden = true;
+    rules.hidden = false;
   }
-}
-
-function playSynthTakeoverAudio() {
-  if (silentLock) return;
-  try {
-    const eng = getEngine();
-    if (!eng || eng.ctx.state !== 'running') return;
-    const { ctx, dry } = eng;
-    const t0 = ctx.currentTime + 0.02;
-    const sub = ctx.createOscillator();
-    const sg = ctx.createGain();
-    sub.type = 'sawtooth';
-    sub.frequency.setValueAtTime(110, t0);
-    sub.frequency.exponentialRampToValueAtTime(34, t0 + 1.4);
-    sg.gain.setValueAtTime(0.001, t0);
-    sg.gain.exponentialRampToValueAtTime(0.32, t0 + 0.04);
-    sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.5);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 340;
-    sub.connect(lp); lp.connect(sg); sg.connect(dry || ctx.destination);
-    sub.start(t0); sub.stop(t0 + 1.6);
-    [1.6, 2.8, 3.9, 4.9, 5.7, 6.4, 7.0, 7.5].forEach((at, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = i >= 5 ? 'triangle' : 'sine';
-      o.frequency.setValueAtTime(i >= 5 ? 330 : 190 + i * 35, t0 + at);
-      o.frequency.exponentialRampToValueAtTime(i >= 5 ? 220 : 62, t0 + at + 0.16);
-      g.gain.setValueAtTime(0.0001, t0 + at);
-      g.gain.exponentialRampToValueAtTime(i >= 5 ? 0.18 : 0.24, t0 + at + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.22);
-      o.connect(g); g.connect(dry || ctx.destination);
-      o.start(t0 + at); o.stop(t0 + at + 0.24);
-    });
-  } catch {}
-}
-/* ------------------------------------------------------------------
-   Audio de arranque del examen
-   Aviso «aguas» suave → voz de CALOT → música de misterio baja (filtrada,
-   sin agudos) que se desvanece al abrir la primera pregunta.
-   ------------------------------------------------------------------ */
-const EXAM_VOICE_SRC = 'assets/voz/examen-inicio.mp3';
-const EXAM_VOICE_TEXT = 'Atención. El examen ha comenzado. Cuidado al hacer trampa: CALOT está vigilando.';
-const EXAM_BED_SRC = 'assets/sfx/sombra.mp3';
-const EXAM_BED_VOL = 0.24;
-// Voz y música viven como AudioBuffers decodificados en el AudioContext compartido:
-// así suenan en celular aunque el examen llegue por sondeo, sin gesto del usuario.
-const examBuf = { voice: null, bed: null, loading: null, voiceFailed: false, bedFailed: false };
-let examBed = null; // { src, gain, ctx }
-let examVoiceSrc = null;
-let examAudioGen = 0;
-let soundChipEl = null;
-
-/** El dispositivo/panel de la docente nunca reproduce nada. */
-const isSilentDevice = () => isAdscrito() || isDocenteSilentDevice();
-
-function examCtx() {
-  try { return getEngine()?.ctx || null; } catch { return null; }
-}
-
-function decodeBuf(ctx, src) {
-  return fetch(src)
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
-    .then((ab) => new Promise((res, rej) => {
-      const pr = ctx.decodeAudioData(ab, res, rej);
-      if (pr && typeof pr.then === 'function') pr.then(res, rej);
-    }));
-}
-
-function loadExamBuffers() {
-  if (examBuf.loading) return examBuf.loading;
-  const ctx = examCtx();
-  if (!ctx) {
-    examBuf.voiceFailed = true;
-    return Promise.resolve();
-  }
-  examBuf.loading = Promise.all([
-    examBuf.bed ? null : decodeBuf(ctx, EXAM_BED_SRC).then((b) => { examBuf.bed = b; }, () => { examBuf.bedFailed = true; }),
-  ]);
-  return examBuf.loading;
-}
-
-/** Chip discreto para que el residente toque y deje el audio listo antes del examen. */
-function updateSoundChip() {
-  const ctx = isSilentDevice() ? null : examCtx();
-  const show = Boolean(ctx) && ctx.state !== 'running' && !lockdownRoot;
-  if (!show) {
-    if (soundChipEl) soundChipEl.hidden = true;
-    return;
-  }
-  if (!soundChipEl) {
-    soundChipEl = document.createElement('button');
-    soundChipEl.type = 'button';
-    soundChipEl.className = 'bo-sound-chip mono';
-    soundChipEl.innerHTML = '<span class="bo-sound-chip-dot"></span>Toca para activar el sonido del sistema';
-    document.body.appendChild(soundChipEl);
-  }
-  soundChipEl.hidden = false;
-}
-
-/** Primer gesto del residente: reanuda el AudioContext, buffer vacío y decodifica voz + música.
-    Nunca reproduce elementos <audio>. En la docente no se arma nada. */
-function armExamAudioUnlock() {
-  const EVS = ['pointerdown', 'touchend', 'keydown'];
-  const off = () => EVS.forEach((ev) => window.removeEventListener(ev, onGesture, true));
-  function onGesture() {
-    if (isSilentDevice()) { updateSoundChip(); return; } // la docente nunca: se reevalúa en cada gesto
-    const ctx = examCtx();
-    if (!ctx) { off(); return; }
-    try {
-      const b = ctx.createBuffer(1, 1, 22050);
-      const s = ctx.createBufferSource();
-      s.buffer = b;
-      s.connect(ctx.destination);
-      s.start(0);
-    } catch {}
-    loadExamBuffers();
-    const after = () => {
-      if (ctx.state === 'running') off(); // en iOS a veces sólo cuenta el touchend: seguimos escuchando hasta lograrlo
-      updateSoundChip();
-    };
-    try {
-      const pr = ctx.resume();
-      if (pr && typeof pr.then === 'function') pr.then(after, after); else after();
-    } catch { after(); }
-  }
-  EVS.forEach((ev) => window.addEventListener(ev, onGesture, { capture: true, passive: true }));
-  if (isSilentDevice()) return;
-  // Decodificar no necesita gesto: se adelanta para tener todo listo
-  loadExamBuffers();
-  const ctx = examCtx();
-  if (ctx) {
-    try { ctx.addEventListener('statechange', updateSoundChip); } catch {}
-  }
-  setTimeout(updateSoundChip, 1200);
-}
-
-/** Dos pares de pulsos medios/graves con filtro: avisa sin espantar. */
-function playSoftExamAlarm() {
-  try {
-    const eng = getEngine();
-    if (!eng || eng.ctx.state === 'closed') return;
-    const { ctx, dry } = eng;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1400;
-    lp.connect(dry || ctx.destination);
-    const t0 = ctx.currentTime + 0.03;
-    [[0, 392], [0.34, 294], [1.05, 392], [1.39, 294]].forEach(([at, f]) => {
-      const o = ctx.createOscillator();
-      const o2 = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o2.type = 'triangle';
-      o.frequency.value = f;
-      o2.frequency.value = f / 2;
-      g.gain.setValueAtTime(0.0001, t0 + at);
-      g.gain.exponentialRampToValueAtTime(0.2, t0 + at + 0.03);
-      g.gain.setValueAtTime(0.2, t0 + at + 0.16);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.3);
-      o.connect(g); o2.connect(g); g.connect(lp);
-      o.start(t0 + at); o2.start(t0 + at);
-      o.stop(t0 + at + 0.32); o2.stop(t0 + at + 0.32);
-    });
-  } catch {}
-}
-
-function setBedLevel(v, sec = 0.6) {
-  if (!examBed) return;
-  try {
-    const g = examBed.gain.gain;
-    const t = examBed.ctx.currentTime;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(Math.max(0.0001, g.value), t);
-    g.linearRampToValueAtTime(Math.max(0.0001, v), t + sec);
-  } catch {}
-}
-
-/** Música de misterio: BufferSource → pasa-bajos suave → ganancia → salida. */
-function startExamBed() {
-  const gen = examAudioGen;
-  const go = () => {
-    if (gen !== examAudioGen || examBed || !examBuf.bed) return;
-    const ctx = examCtx();
-    if (!ctx) return;
-    try {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const src = ctx.createBufferSource();
-      src.buffer = examBuf.bed;
-      src.loop = true;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 2200;
-      lp.Q.value = 0.5;
-      const gain = ctx.createGain();
-      gain.gain.value = 0.0001;
-      src.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
-      src.start();
-      examBed = { src, gain, ctx };
-      setBedLevel(examVoiceSrc ? EXAM_BED_VOL * 0.4 : EXAM_BED_VOL, 2);
-    } catch {}
-  };
-  if (examBuf.bed) go(); else loadExamBuffers().then(go);
-}
-
-function stopExamBed(fadeMs = 1200) {
-  if (!examBed) return;
-  const bed = examBed;
-  setBedLevel(0.0001, fadeMs / 1000);
-  setTimeout(() => { try { bed.src.stop(); bed.src.disconnect(); } catch {} }, fadeMs + 80);
-  examBed = null;
-}
-
-function speakExamTts(restore) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    const u = new SpeechSynthesisUtterance(EXAM_VOICE_TEXT);
-    u.lang = 'es-MX';
-    const v = synth.getVoices().find((x) => /^es[-_]MX/i.test(x.lang)) || synth.getVoices().find((x) => /^es/i.test(x.lang));
-    if (v) u.voice = v;
-    u.rate = 0.95;
-    u.pitch = 0.85;
-    u.onend = restore;
-    synth.cancel();
-    synth.speak(u);
-  } catch {}
-}
-
-/** Voz de CALOT desactivada para residentes. */
-function speakExamWarning() {
-  return;
-}
-
-/** Fase 1 arranca con aviso suave y música de fondo (sin voz de CALOT para residentes). */
-function startExamAudioSequence(timers) {
-  if (silentLock || isAdscrito()) return; // nunca en el panel/dispositivo de la docente
-  const ctx = examCtx();
-  if (ctx && ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch {} }
-  loadExamBuffers();
-  if (soundChipEl) soundChipEl.hidden = true;
-  playSoftExamAlarm();
-  timers.push(setTimeout(startExamBed, 900));
-}
-
-function stopExamAudio() {
-  examAudioGen += 1;
-  stopExamBed(1200);
-  try { examVoiceSrc?.stop(); } catch {}
-  examVoiceSrc = null;
-  try { window.speechSynthesis?.cancel(); } catch {}
-}
-
-/* ------------------------------------------------------------------
-   Fase 1 · La app se va bloqueando pieza por pieza (≈10,5 s, cubre la voz de CALOT)
-   Fase 3 · «Evaluación en curso · no intentes hacer trampa» (≈6 s)
-   ------------------------------------------------------------------ */
-const PRELOCK_MS = 10500; // la voz de CALOT (~7,2 s desde 1,6 s) termina antes de que se cierren las persianas
-const EVALPHASE_MS = 6500;
-const PRELOCK_MSGS = [
-  'LA DRA. HERNÁNDEZ INICIÓ EL EXAMEN · TOMANDO EL CONTROL…',
-  'DESCONECTANDO RESÚMENES, PUEM Y BANCO DE PREGUNTAS…',
-  'BLOQUEANDO NAVEGACIÓN, ASISTENTE IA Y COPIADO…',
-  'SELLANDO PANTALLA · NO TOQUES NADA…',
-];
-
-function synthBlip(freq = 520, dur = 0.07, vol = 0.12, type = 'square') {
-  if (silentLock) return;
-  try {
-    const eng = getEngine();
-    if (!eng || eng.ctx.state !== 'running') return;
-    const { ctx, dry } = eng;
-    const t0 = ctx.currentTime + 0.005;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t0);
-    o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.55), t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(dry || ctx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
-  } catch {}
-}
-
-function collectLockPieces(max = 44) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const sel = '.hud a, .hud button, .tabbar a, .fab, #view .card, #view h1, #view h2, #view h3, #view .btn, #view a, #view img, #view canvas, #view li, #view input, #view select';
-  const seen = new Set();
-  const out = [];
-  document.querySelectorAll(sel).forEach((el) => {
-    if (el.closest('#bo-lockdown-root, #boot-gate')) return;
-    const r = el.getBoundingClientRect();
-    if (r.width < 26 || r.height < 14) return;
-    if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
-    if (r.width * r.height > vw * vh * 0.55) return;
-    const key = `${Math.round(r.left / 6)}:${Math.round(r.top / 6)}:${Math.round(r.width / 6)}:${Math.round(r.height / 6)}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ top: Math.max(0, r.top), left: Math.max(0, r.left), width: Math.min(vw, r.right) - Math.max(0, r.left), height: Math.min(vh, r.bottom) - Math.max(0, r.top) });
-  });
-  out.sort((a, b) => (a.top + a.left * 0.25) - (b.top + b.left * 0.25));
-  if (out.length <= max) return out;
-  const step = out.length / max;
-  return Array.from({ length: max }, (_, i) => out[Math.floor(i * step)]);
-}
-
-/** Recorre la pantalla del residente y sella cada pieza de la app con un candado rojo. */
-function runPrelock(root, timers) {
+  const bar = rules.querySelector('progress');
+  const count = rules.querySelector('[data-bo-count]');
+  boSfx('lockSeal');
   return new Promise((resolve) => {
-    const layer = root.querySelector('[data-bo-pieces]');
-    const msgEl = root.querySelector('[data-bo-prelock-msg]');
-    const pctEl = root.querySelector('[data-bo-prelock-count]');
-    const barEl = root.querySelector('[data-bo-prelock-bar]');
-    const pieces = collectLockPieces();
-    const tecleo = null; // sin tecleo: la voz de CALOT y la música de misterio llevan esta fase
-    startExamAudioSequence(timers);
-    root._prelockAudios = [];
-    try { navigator.vibrate?.([120, 60, 120]); } catch {}
-
-    const t0 = performance.now();
-    const lockEnd = PRELOCK_MS - 1500; // el último segundo y medio se cierran las persianas
-    const n = Math.max(1, pieces.length);
-    pieces.forEach((r, i) => {
-      // arranca lento y se acelera, como si el sistema fuera ganando terreno
-      const at = 450 + Math.pow(i / n, 0.72) * (lockEnd - 600);
-      timers.push(setTimeout(() => {
-        if (!root.isConnected || !layer) return;
-        const d = document.createElement('div');
-        d.className = `bo-lockpiece${r.width * r.height > 2600 ? ' has-lock' : ''}`;
-        d.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`;
-        d.innerHTML = '<i></i>';
-        layer.appendChild(d);
-        synthBlip(180 + (i / n) * 260, 0.07, 0.035 + (i / n) * 0.03, 'triangle');
-        if (i % 9 === 8) { try { navigator.vibrate?.(35); } catch {} }
-      }, at));
-    });
-    PRELOCK_MSGS.forEach((m, i) => {
-      timers.push(setTimeout(() => { if (msgEl) msgEl.textContent = m; }, (i * lockEnd) / PRELOCK_MSGS.length));
-    });
-
-    const tick = () => {
+    const showRules = async () => {
       if (!root.isConnected) return;
-      const k = Math.min(1, (performance.now() - t0) / lockEnd);
-      document.documentElement.style.setProperty('--bo-prelock-k', k.toFixed(3));
-      if (pctEl) pctEl.textContent = `${Math.round(k * 100)}%`;
-      if (barEl) barEl.style.width = `${k * 100}%`;
-      if (k < 1) requestAnimationFrame(tick);
+      if (!reduced) await nxSwap(seal, rules);
+      if (!root.isConnected) return;
+      const start = performance.now();
+      const duration = 4500;
+      const tick = () => {
+        const elapsed = Math.min(duration, performance.now() - start);
+        bar.value = elapsed;
+        const seconds = Math.ceil((duration - elapsed) / 1000);
+        count.textContent = seconds ? `Primera pregunta en ${seconds} s` : 'Abriendo la primera pregunta…';
+      };
+      tick();
+      timers.tick = setInterval(tick, 80);
+      timers.done = setTimeout(() => {
+        clearInterval(timers.tick);
+        tick();
+        resolve();
+      }, duration);
     };
-    requestAnimationFrame(tick);
-
-    timers.push(setTimeout(() => {
-      if (!root.isConnected) return;
-      if (msgEl) msgEl.textContent = 'APLICACIÓN BLOQUEADA';
-      root.classList.add('is-shutting');
-      const sw = makeSfxAudio('swoosh.mp3', 0.55);
-      sw?.play().catch(() => {});
-      try { tecleo?.pause(); } catch {}
-      try { navigator.vibrate?.(180); } catch {}
-    }, lockEnd));
-    timers.push(setTimeout(() => {
-      document.body.classList.remove('is-exam-prelock');
-      document.documentElement.style.removeProperty('--bo-prelock-k');
-      root.classList.remove('is-prelock', 'is-shutting');
-      root.querySelector('[data-bo-prelock]')?.remove();
-      resolve();
-    }, PRELOCK_MS));
+    timers.seal = setTimeout(showRules, reduced ? 0 : 2340);
   });
+}
+
+function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  root.innerHTML = `
+    <section class="nx-film nx-score" aria-label="Resultado del examen">
+      <p class="nx-lbl">Black Ops · Entrega</p>
+      <h2>${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}</h2>
+      <p>${esc(name)}</p>
+      <p class="nx-score-value" data-bo-score>${pct == null ? 'Por confirmar' : reduced ? `${pct}%` : '0%'}</p>
+      ${pct == null ? '<p>Esperando la confirmación de la calificación.</p>' : `<p>${correct} de ${total} aciertos</p>`}
+      <button class="nx-btn" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
+    </section>`;
+  root.classList.add('is-score');
+  const value = root.querySelector('[data-bo-score]');
+  const button = root.querySelector('[data-bo-view-review]');
+  const start = performance.now();
+  let frame = 0;
+  let timer;
+  const finish = () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    if (root.isConnected) onDone();
+  };
+  button.addEventListener('click', finish, { once: true });
+  button.focus({ preventScroll: true });
+  if (!reduced && pct != null) {
+    const tick = (now) => {
+      if (!root.isConnected) return;
+      const k = Math.min(1, (now - start) / 1800);
+      value.textContent = `${Math.round(pct * (1 - (1 - k) ** 3))}%`;
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  boSfx('scoreReveal', pct);
+  timer = setTimeout(finish, 3200);
 }
 
 function strikeRuleText(exam) {
@@ -1131,46 +831,9 @@ function strikeRuleText(exam) {
   return 'A la 2.ª salida de pantalla tu examen se bloquea';
 }
 
-/** Pantalla intermedia: evaluación en curso y advertencia anti-trampa. */
-function runEvalPhase(root, exam, timers) {
-  return new Promise((resolve) => {
-    const el = root.querySelector('[data-bo-evalphase]');
-    if (!el) { resolve(); return; }
-    el.hidden = false;
-    root.classList.add('is-evalphase');
-    const latido = makeSfxAudio('latido.mp3', 0.45);
-    latido?.play().catch(() => {});
-    root._evalAudios = [latido];
-    const rules = [...el.querySelectorAll('[data-bo-rule]')];
-    rules.forEach((li, i) => timers.push(setTimeout(() => {
-      li.classList.add('is-on');
-      synthBlip(180 + i * 60, 0.12, 0.14, 'triangle');
-    }, 700 + i * 650)));
-    const cnt = el.querySelector('[data-bo-eval-count]');
-    const bar = el.querySelector('[data-bo-eval-bar]');
-    const t0 = performance.now();
-    const tick = () => {
-      if (!root.isConnected) return;
-      const k = Math.min(1, (performance.now() - t0) / EVALPHASE_MS);
-      if (bar) bar.style.width = `${k * 100}%`;
-      const left = Math.ceil((EVALPHASE_MS - (performance.now() - t0)) / 1000);
-      if (cnt) cnt.textContent = left > 0 ? `PRIMERA PREGUNTA EN ${left}…` : 'ADELANTE';
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    timers.push(setTimeout(() => {
-      try { latido?.pause(); } catch {}
-      el.hidden = true;
-      root.classList.remove('is-evalphase');
-      resolve();
-    }, EVALPHASE_MS));
-  });
-}
-
 async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   closeLockdownOverlay();
   closeBlockedScreen();
-  if (!isSilentDevice()) unlockPortalAudio();
   document.body.classList.add('is-exam-locked');
   lockedHash = location.hash;
   try {
@@ -1182,160 +845,63 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   const p = residentProfile || perfil();
   const canReturnToDocente = isAdscrito();
-  silentLock = isAdscrito();
+  const silentLock = isAdscrito();
   const persisted = loadLocal(exam.sessionId, p.id);
   const resuming = Boolean(persisted?.started);
 
   const root = document.createElement('div');
   root.id = 'bo-lockdown-root';
-  root.className = `bo-lockdown${resuming ? '' : ' is-takeover is-prelock'}`;
-  if (!resuming) document.body.classList.add('is-exam-prelock');
+  root.className = 'bo-lockdown';
+  root.dataset.g = p.grade || p.ciclo || '';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Examen Departamental R2 · Bloqueo Activo');
+  const grade = p.grade || p.ciclo || '';
+  root.setAttribute('aria-label', `Examen departamental ${grade}`.trim());
   document.body.appendChild(root);
   lockdownRoot = root;
 
-  // Secuencia sonora de bloqueo de 8 s: alerta + glitch + riser + impacto al final
-  let takeoverAudios = [];
-  let riserAudio = null;
-  let impactAudio = null;
-  let alertAudio = null;
-  let glitchAudio = null;
-  if (!resuming) {
-    alertAudio = null; // el aviso ya sonó al inicio, suave
-    glitchAudio = makeSfxAudio('glitch.mp3', 0.45);
-    riserAudio = makeSfxAudio('riser.mp3', 0.82);
-    impactAudio = makeSfxAudio('impacto.mp3', 0.92);
-    takeoverAudios = [alertAudio, glitchAudio, riserAudio, impactAudio].filter(Boolean);
-  }
-  const lockSteps = [
-    'Módulos de consulta y resúmenes desconectados',
-    'Asistente IA, copiado y capturas deshabilitados',
-    'Sensor anti-trampa y foco de pantalla armados',
-    `Orden único de ${exam.questionCount || 15} reactivos asignado a ${p.short || p.name}`,
+  const rules = [
+    'La Dra. Hernández supervisa tu avance y los incidentes en vivo.',
+    strikeRuleText(exam),
+    'Las interrupciones del navegador quedan registradas.',
+    'Cada residente recibe su propio orden de preguntas y opciones.',
   ];
-
   root.innerHTML = `
-    <canvas class="bo-takeover-canvas" aria-hidden="true"></canvas>
-    <div class="bo-takeover-scanbeam" aria-hidden="true"></div>
-    <div class="bo-takeover-vignette" aria-hidden="true"></div>
-    <div class="bo-takeover-flash" data-bo-flash aria-hidden="true"></div>
-    ${canReturnToDocente ? `<button type="button" class="btn btn-sm btn-ghost mono" data-bo-back-docente style="position:fixed;top:14px;right:16px;z-index:999;border-color:rgba(255,90,110,.5)">← Volver a Consola Dra. Hernández</button>` : ''}
-    <div class="bo-takeover-stage" data-bo-takeover ${resuming ? 'hidden' : ''}>
-      <div class="bo-takeover-badge mono"><i class="bo-live-led"></i>PROTOCOLO BLACK OPS · INTERVENCIÓN REMOTA</div>
-      <div class="bo-takeover-reticle" aria-hidden="true">
-        <span class="bo-ret-ring is-a"></span>
-        <span class="bo-ret-ring is-b"></span>
-        <span class="bo-ret-ring is-c"></span>
-        <div class="bo-takeover-eye">
-          ${NX_XRAY}
-        </div>
-      </div>
-      <div class="bo-takeover-title-wrap">
-        <p class="bo-takeover-sub mono" data-bo-phase>SEÑAL INTERCEPTADA · CONGELANDO DISPOSITIVO…</p>
-        <h1>DISPOSITIVO <em>BLOQUEADO</em></h1>
-      </div>
-      <p class="bo-takeover-lead">La <b>Dra. Araceli Hernández Vargas</b> activó el examen de <b>${esc(exam.topicLabel || 'Cirugía General R2')}</b>. No salgas de esta pantalla.</p>
-      <ul class="bo-takeover-checks mono" data-bo-checks>
-        ${lockSteps.map((txt, i) => `<li data-bo-step="${i}"><i>⏳</i><span>${esc(txt)}</span></li>`).join('')}
-      </ul>
-      <div class="bo-takeover-rules mono">
-        <div><span>RESIDENTE R2</span><b>${esc(p.name)}</b></div>
-        <div><span>REACTIVOS</span><b>${exam.questionCount} preguntas</b></div>
-        <div><span>TIEMPO</span><b>${exam.durationMin} min</b></div>
-        <div><span>VIGILANCIA</span><b>EN VIVO · HGR 72</b></div>
-      </div>
-      <div class="bo-takeover-count-box mono">
-        <div class="bo-takeover-bar"><i data-bo-bar></i></div>
-        <div class="bo-takeover-count" data-bo-countdown>INICIANDO EN ${TAKEOVER_SEC}…</div>
-      </div>
-    </div>
-    ${resuming ? '' : `
-    <div class="bo-prelock" data-bo-prelock aria-live="polite">
-      <div class="bo-prelock-layer" data-bo-pieces></div>
-      <div class="bo-prelock-banner mono"><i class="bo-live-led"></i><span data-bo-prelock-msg>${esc(PRELOCK_MSGS[0])}</span><b data-bo-prelock-count>0%</b></div>
-      <div class="bo-prelock-bar"><i data-bo-prelock-bar></i></div>
-      <div class="bo-shutter is-top" aria-hidden="true"><span class="mono">BLACK OPS</span></div>
-      <div class="bo-shutter is-bottom" aria-hidden="true"><span class="mono">🔒 EXAMEN R2</span></div>
-    </div>
-    <div class="bo-evalphase" data-bo-evalphase hidden>
-      <div class="bo-evalphase-icon" aria-hidden="true">
-        <span class="bo-ret-ring is-a"></span><span class="bo-ret-ring is-b"></span>
-        <svg viewBox="0 0 64 64"><path d="M32 4 8 13v17c0 15 10.4 26.3 24 30 13.6-3.7 24-15 24-30V13L32 4z" fill="rgba(255,45,70,.16)" stroke="#ff2d46" stroke-width="2.5"/><circle cx="32" cy="30" r="8" fill="none" stroke="#ffd2d9" stroke-width="2.5"/><circle cx="32" cy="30" r="3" fill="#ff2d46"/><path d="M14 30c5-8 11-12 18-12s13 4 18 12c-5 8-11 12-18 12s-13-4-18-12z" fill="none" stroke="#ff8b9b" stroke-width="2"/></svg>
-      </div>
-      <p class="bo-evalphase-kicker mono"><i class="bo-live-led"></i>VIGILANCIA EN VIVO · HGR 72</p>
-      <h1 class="bo-evalphase-title">EVALUACIÓN <em>EN CURSO</em></h1>
-      <p class="bo-evalphase-sub">${esc(p.name)}, <b>no intentes hacer trampa.</b></p>
-      <ul class="bo-evalphase-rules">
-        <li data-bo-rule><i>👁</i><span>La Dra. Hernández ve en vivo tu avance y cada movimiento</span></li>
-        <li data-bo-rule><i>🚪</i><span>${esc(strikeRuleText(exam))}</span></li>
-        <li data-bo-rule><i>🤖</i><span>Siri, Gemini, capturas y otras apps quedan registradas</span></li>
-        <li data-bo-rule><i>🔀</i><span>Tu orden de preguntas e incisos es único: copiar no sirve</span></li>
-      </ul>
-      <div class="bo-takeover-count-box mono">
-        <div class="bo-takeover-bar"><i data-bo-eval-bar></i></div>
-        <div class="bo-takeover-count" data-bo-eval-count>PRIMERA PREGUNTA EN 6…</div>
-      </div>
+    ${canReturnToDocente ? '<button type="button" class="nx-btn bo-back-docente" data-bo-back-docente>Volver al panel docente</button>' : ''}
+    ${resuming ? '' : `<div class="nx-lock-intro" data-bo-intro>
+      <section class="nx-film nx-lock-sheet" data-bo-seal>
+        <p class="nx-lbl">Black Ops · ${esc(grade)}</p>
+        <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || grade)}</span>
+        <h1>Evaluación en curso</h1>
+        <p>La Dra. Araceli Hernández Vargas inició tu examen.</p>
+      </section>
+      <section class="nx-film nx-lock-sheet" data-bo-rules hidden>
+        <p class="nx-lbl">${esc(exam.topicLabel || 'Cirugía General')} · ${esc(grade)}</p>
+        <h1>Reglas del examen</h1>
+        <ol class="nx-lock-rules">${rules.map((rule, i) => `
+          <li><span class="mono" aria-hidden="true">0${i + 1}</span><span>${esc(rule)}</span></li>`).join('')}</ol>
+        <progress class="nx-progress" max="4500" value="0" aria-label="Cuenta regresiva para iniciar el examen"></progress>
+        <p class="nx-lbl" data-bo-count>Primera pregunta en 5 s</p>
+      </section>
     </div>`}
     <div class="bo-exam-stage" data-bo-exam hidden></div>
     <div class="bo-cheat-modal" data-bo-cheat hidden></div>
   `;
 
-  // Animación Matrix roja de fondo + pulso dinámico durante los 8 s
-  const canvas = root.querySelector('.bo-takeover-canvas');
-  const ctx = canvas.getContext('2d');
-  const flashEl = root.querySelector('[data-bo-flash]');
-  const phaseEl = root.querySelector('[data-bo-phase]');
-  const barEl = root.querySelector('[data-bo-bar]');
-  const stepEls = [...root.querySelectorAll('[data-bo-step]')];
-  let rafId = 0;
-  let cols = [];
-  const resizeMatrix = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    canvas.width = w;
-    canvas.height = h;
-    const colW = w < 640 ? 58 : 72;
-    const n = Math.ceil(w / colW);
-    cols = Array.from({ length: n }, (_, i) => ({ x: i * colW + 6, y: Math.random() * h, v: 3.5 + Math.random() * 6 }));
+  const introTimers = {};
+  const clearIntro = () => {
+    clearTimeout(introTimers.seal);
+    clearTimeout(introTimers.done);
+    clearInterval(introTimers.tick);
   };
-  resizeMatrix();
+  root._cleanup = clearIntro;
+  const introDone = runLockIntro(root, introTimers, resuming);
 
-  const triggerTakeoverFlash = (strong = false) => {
-    if (!flashEl || !root.isConnected) return;
-    flashEl.classList.remove('is-pulse', 'is-bang');
-    void flashEl.offsetWidth;
-    flashEl.classList.add(strong ? 'is-bang' : 'is-pulse');
-  };
-
-  const tokens = ['LOCK::R2', 'HGR_72', 'CALOT//OS', 'NO_EXIT', 'PROCTOR_ON', '0x72F1', 'AUDIT_QX', 'AI_OFF', 'SEAL_8S'];
-  let takeoverStartMs = performance.now();
-  const drawMatrix = () => {
-    if (!root.isConnected) return;
-    const elapsed = Math.min(TAKEOVER_SEC, (performance.now() - takeoverStartMs) / 1000);
-    const k = elapsed / TAKEOVER_SEC;
-    const accel = 1 + k * k * 2.8;
-    ctx.fillStyle = `rgba(0, 0, 0, ${0.24 - k * 0.08})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = '600 12px "JetBrains Mono", monospace';
-    for (const c of cols) {
-      c.y += c.v * accel;
-      if (c.y > canvas.height + 20) c.y = -16;
-      const hot = Math.random() < (0.1 + k * 0.35);
-      ctx.fillStyle = hot ? 'rgba(255, 130, 148, 0.92)' : `rgba(255, 36, 68, ${0.48 + k * 0.38})`;
-      ctx.fillText(tokens[Math.floor(Math.random() * tokens.length)], c.x, c.y);
-    }
-    if (k > 0.35 && Math.random() < k * 0.45) {
-      ctx.fillStyle = `rgba(255, 28, 60, ${0.15 + k * 0.25})`;
-      ctx.fillRect(0, Math.random() * canvas.height, canvas.width, 1 + Math.random() * 4);
-    }
-    if (barEl) barEl.style.width = `${Math.round(k * 100)}%`;
-    if (root.classList.contains('is-takeover')) rafId = requestAnimationFrame(drawMatrix);
-  };
-  // Fase 1 arranca ya (mientras se descargan las preguntas); la fase 2 espera a que termine
-  const phaseTimers = [];
-  const prelockDone = resuming ? Promise.resolve() : runPrelock(root, phaseTimers);
+  root.querySelector('[data-bo-back-docente]')?.addEventListener('click', () => {
+    closeLockdownOverlay();
+    try { sessionStorage.removeItem(PREVIEW_KEY); } catch {}
+    location.hash = '#/adscrito';
+  });
 
   const seedStr = `${exam.sessionId}:${p.id}`;
   const isCustom = exam.source === 'custom';
@@ -1369,9 +935,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   }
   if (!root.isConnected) return;
   const examStage = root.querySelector('[data-bo-exam]');
-  const takeoverStage = root.querySelector('[data-bo-takeover]');
   const cheatModal = root.querySelector('[data-bo-cheat]');
-  const countEl = root.querySelector('[data-bo-countdown]');
   const N = qs.length;
 
   // ---- Estado del examen (persistido en el dispositivo para sobrevivir recargas) ----
@@ -1394,7 +958,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   let serverLocked = Boolean(initialMe?.locked);
   let examRunning = false;
   let clockInterval = 0;
-  let tauntLoop = null;
   let blurSince = 0;
   let sawHiddenSinceBlur = false;
   let vpSince = 0;
@@ -1435,14 +998,14 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   const applyMe = (me) => {
-    pardoned = Number(me.pardonedStrikes || 0);
     const wasLocked = isLockedByCheat();
+    pardoned = Number(me.pardonedStrikes || 0);
     serverLocked = Boolean(me.locked);
     const nowLocked = isLockedByCheat();
     if (wasLocked && !nowLocked) {
       cheatModal.hidden = true;
       toast('La Dra. Hernández desbloqueó tu examen. Continúa.');
-      if (!silentLock) playUiSfx('ok');
+      boSfx('examUnlock');
     } else if (!wasLocked && nowLocked) {
       renderCheatWarning();
     }
@@ -1461,7 +1024,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (TEST_MULTI_TAB && COUNTED.has(kind)) { why = `${EXIT_VERB[kind] || kind} · ${why} · modo prueba (no cuenta)`; kind = 'pestana'; }
     addEvent({ k: kind, q, d, s: sec, why });
     if (COUNTED.has(kind)) {
-      if (!silentLock) playUiSfx('bad');
+      boSfx('examWarn');
       updateHud();
       renderCheatWarning();
     }
@@ -1582,7 +1145,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card is-locked">
-          <span class="bo-cheat-tag mono">🔒 EXAMEN BLOQUEADO POR SISTEMA ANTI-TRAMPA</span>
+          <span class="bo-cheat-tag mono">EXAMEN BLOQUEADO POR SISTEMA ANTI-TRAMPA</span>
           <h2>Se detectó salida de la aplicación</h2>
           <p>Acumulaste <b>${n} ${n === 1 ? 'salida' : 'salidas'}</b> de pantalla${lastTxt ? ` (última: ${lastTxt})` : ''}.</p>
           <p class="muted">Tu pantalla ha quedado bloqueada y se notificó en vivo al monitor de la <b>Dra. Araceli Hernández Vargas</b>. Espera a que autorice tu desbloqueo desde su panel.</p>
@@ -1593,7 +1156,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card">
-          <span class="bo-cheat-tag mono">⚠️ ALERTA ANTI-TRAMPA · FALTA REGISTRADA (${n})</span>
+          <span class="bo-cheat-tag mono">ALERTA ANTI-TRAMPA · FALTA REGISTRADA (${n})</span>
           <h2>No salgas de la pantalla del examen</h2>
           <p>Se registró que ${esc(lastTxt)}. El incidente ya quedó registrado en el monitor en vivo de la Dra. Hernández.</p>
           <p class="muted">${exam.strictMode === 'warn' ? 'Cada salida queda grabada en tu reporte final.' : 'En la siguiente salida tu examen se bloqueará automáticamente.'}</p>
@@ -1650,23 +1213,23 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       <div class="bo-exam-shell">
         <header class="bo-exam-head">
           <div>
-            <span class="mono bo-exam-kicker">EXAMEN DEPARTAMENTAL R2 · ${esc(exam.topicLabel || 'CIRUGÍA GENERAL')}</span>
+            <span class="mono bo-exam-kicker">Examen departamental ${esc(grade)} · ${esc(exam.topicLabel || 'CIRUGÍA GENERAL')}</span>
             <h2>${esc(p.name)} <small class="mono muted">· Reactivo ${st.qIdx + 1} de ${N}</small></h2>
           </div>
           <div class="bo-exam-meta mono">
             <span class="bo-exam-strikes ${n > 0 ? 'is-warn' : ''}" data-bo-strikes>Salidas: ${n}</span>
-            <span class="bo-exam-timer" data-bo-timer>⏱ ${timeText}</span>
+            <span class="bo-exam-timer" data-bo-timer>${timeText}</span>
           </div>
         </header>
 
-        <div class="bo-exam-progress"><i style="width:${Math.round((answered / N) * 100)}%"></i></div>
+        <progress class="nx-progress bo-exam-progress" max="${N}" value="${answered}" aria-label="Preguntas contestadas"></progress>
 
         <nav class="bo-map" aria-label="Mapa de preguntas">${mapHTML()}</nav>
 
         <article class="card bo-question-card">
           <div class="bo-q-top mono">
             <span>Pregunta ${st.qIdx + 1}</span>
-            <button type="button" class="bo-flag-btn ${st.flags[st.qIdx] ? 'is-on' : ''}" data-bo-flag aria-pressed="${st.flags[st.qIdx] ? 'true' : 'false'}">⚑ ${st.flags[st.qIdx] ? 'Marcada para revisar' : 'Marcar para revisar'}</button>
+            <button type="button" class="bo-flag-btn ${st.flags[st.qIdx] ? 'is-on' : ''}" data-bo-flag aria-pressed="${st.flags[st.qIdx] ? 'true' : 'false'}">${st.flags[st.qIdx] ? 'Marcada para revisar' : 'Marcar para revisar'}</button>
           </div>
           <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
           <div class="bo-options-list" role="radiogroup" aria-label="Opciones de respuesta">
@@ -1686,7 +1249,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         <button type="button" class="btn btn-glow lg bo-submit-btn" data-bo-review>Entregar examen (${answered}/${N} contestadas)</button>
 
         <footer class="bo-exam-foot mono muted">
-          <span>🔒 Sin pistas · Selección de texto deshabilitada</span>
+          <span>Sin pistas · Selección de texto deshabilitada</span>
           <span>Vigilancia en vivo: Dra. Araceli Hernández Vargas</span>
         </footer>
       </div>
@@ -1700,13 +1263,19 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   const goTo = (i) => {
-    st.qIdx = Math.max(0, Math.min(N - 1, i));
-    persist();
-    renderQuestion();
-    examStage.scrollIntoView?.({ block: 'start' });
-    syncNow();
+    const next = Math.max(0, Math.min(N - 1, i));
+    if (next === st.qIdx || !examRunning || isLockedByCheat()) return;
+    nxTransition(examStage, () => {
+      if (!examRunning || isLockedByCheat()) return;
+      st.qIdx = next;
+      persist();
+      renderQuestion();
+      examStage.scrollIntoView?.({ block: 'start' });
+      syncNow();
+    }, { sound: 'examStep' });
   };
 
+  let autoAdvance;
   const chooseOption = (chosenIdx) => {
     const qi = st.qIdx;
     const prev = st.answers[qi];
@@ -1727,15 +1296,16 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
     st.answers[qi] = { i: chosenIdx, ts: now };
     persist();
-    if (!silentLock) playUiSfx('click');
-    tauntLoop?.touch?.();
+    boSfx('examAnswer');
     // Avanza sola a la siguiente pregunta sin contestar (si hay)
     const nextUn = st.answers.findIndex((a, i) => !a && i > qi);
     const anyUn = st.answers.findIndex((a) => !a);
     const target = !prev ? (nextUn >= 0 ? nextUn : anyUn >= 0 ? anyUn : qi) : qi;
     if (target !== qi) {
       renderQuestion();
-      setTimeout(() => { if (examRunning && st.qIdx === qi) goTo(target); }, 260);
+      syncNow();
+      clearTimeout(autoAdvance);
+      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, 260);
     } else {
       renderQuestion();
       syncNow();
@@ -1749,14 +1319,14 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     cheatModal.hidden = false;
     cheatModal.innerHTML = `
       <div class="bo-cheat-card bo-confirm-card">
-        <span class="bo-cheat-tag mono">${clean ? '✅ LISTO PARA ENTREGAR' : '⚠️ REVISA ANTES DE ENTREGAR'}</span>
+        <span class="bo-cheat-tag mono">${clean ? 'LISTO PARA ENTREGAR' : 'REVISA ANTES DE ENTREGAR'}</span>
         <h2>${clean ? `Contestaste las ${N} preguntas` : '¿Entregar de todos modos?'}</h2>
         ${unanswered.length ? `<p>Sin contestar: ${unanswered.map((n) => `<button type="button" class="bo-chip" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}
         ${flagged.length ? `<p>Marcadas para revisar: ${flagged.map((n) => `<button type="button" class="bo-chip is-flag" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}
         <p class="muted">Al entregar ya no podrás cambiar respuestas.</p>
         <div class="bo-confirm-actions">
           <button type="button" class="btn btn-ghost" data-bo-cancel-submit>Seguir revisando</button>
-          <button type="button" class="btn btn-glow" data-bo-submit-final>Entregar y que CALOT me evalúe</button>
+          <button type="button" class="btn btn-glow" data-bo-submit-final>Confirmar entrega</button>
         </div>
       </div>
     `;
@@ -1767,7 +1337,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     root.dataset.submitting = '1';
     examRunning = false;
     clearInterval(clockInterval);
-    tauntLoop?.stop?.();
 
     const total = N || 1;
     let correct = correctCount();
@@ -1775,7 +1344,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     st.submitted = isCustom ? { picks: picks(), total, answered: answeredCount() } : { correct, total, answered: answeredCount() };
     persist();
     const closedFlag = silentLock ? null : {
-      sessionId: exam.sessionId, id: p.id, name: p.name, at: Date.now(), topic: exam.topicLabel || '', released: exam.released?.[p.id] || null,
+      sessionId: exam.sessionId, id: p.id, name: p.name, at: Date.now(), confirmed: false, topic: exam.topicLabel || '', released: exam.released?.[p.id] || null,
     };
     if (closedFlag) writeClosed(closedFlag);
     let serverMe = null;
@@ -1791,7 +1360,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
     // En el examen de la docente la calificación la calcula el servidor (el celular no conoce las respuestas)
     if (isCustom) correct = Number(serverMe?.correct || 0);
-    const pct = isCustom && serverMe?.scorePct != null ? serverMe.scorePct : Math.round((correct / total) * 100);
+    if (!root.isConnected) return;
+    const pct = isCustom ? (serverMe?.scorePct ?? null) : Math.round((correct / total) * 100);
 
     const reviewItems = isCustom ? [] : qs.map((q, i) => {
       const a = st.answers[i];
@@ -1805,7 +1375,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     });
 
     // Repaso personalizado: una tarjeta por pregunta fallada (en el orden que la vio el residente)
-    if (!silentLock) {
+    if (!silentLock && (!isCustom || serverReview?.key)) {
       const items = [];
       const all = [];
       qs.forEach((q, i) => {
@@ -1820,38 +1390,33 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261122l').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261208a').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;
       }).catch(() => null);
     }
 
-    closeLockdownOverlay();
-
-    playCalotEvaluation({
-      pct,
-      correct,
-      total,
-      modeLabel: `${exam.topicLabel || 'Examen R2'} · ${p.name}`,
-      detail: `${correct} de ${total} aciertos · ${strikesCount()} salidas de pantalla${forced ? ' · Cierre docente' : ''}${isCustom ? ' · La revisión de respuestas la verás con la Dra. Hernández' : ''}`,
-      reviewItems,
-      sessionEnd: { name: p.name },
-      onClose: () => {
-        if (closedFlag) showClosedScreen(readClosed(p.id) || closedFlag);
-        else location.hash = '#/inicio';
-      },
+    if (closedFlag) {
+      closedFlag.pct = pct;
+      closedFlag.confirmed = serverMe?.state === 'entregado';
+      writeClosed(closedFlag);
+    }
+    showScoreReveal(root, { pct, correct, total, name: p.name, confirmed: serverMe?.state === 'entregado' }, () => {
+      const saved = closedFlag && readClosed(p.id);
+      if (saved?.sessionId === exam.sessionId) {
+        showClosedScreen(saved, reviewItems);
+        return;
+      }
+      closeLockdownOverlay();
+      if (silentLock) {
+        try { sessionStorage.removeItem(PREVIEW_KEY); } catch {}
+        location.hash = '#/adscrito';
+      }
     });
   };
 
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-bo-back-docente]')) {
-      e.preventDefault();
-      closeLockdownOverlay();
-      try { sessionStorage.removeItem(PREVIEW_KEY); } catch {}
-      location.hash = '#/adscrito';
-      return;
-    }
     if (e.target.closest('[data-bo-cheat-ack]') && !isLockedByCheat()) {
       cheatModal.hidden = true;
       return;
@@ -1860,7 +1425,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       cheatModal.hidden = true;
       return;
     }
-    if (isLockedByCheat() || !examRunning) return;
+    if (isLockedByCheat() || !examRunning || nxTransitioning(examStage)) return;
 
     const gotoBtn = e.target.closest('[data-bo-goto]');
     if (gotoBtn) {
@@ -1892,8 +1457,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   });
 
   const startExam = () => {
-    root.classList.remove('is-takeover');
-    takeoverStage.hidden = true;
+    root.querySelector('[data-bo-intro]')?.remove();
     examStage.hidden = false;
     examRunning = true;
     base = layoutSize();
@@ -1905,8 +1469,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       st.pending = null;
       addEvent({ k: 'recarga', q, d, s: sec, why: 'Recargó o cerró la página del examen' });
     }
-    tauntLoop = null; // sin voces durante el examen: solo efectos
-    stopExamAudio(); // la música de misterio se desvanece al abrir la primera pregunta
     renderQuestion();
     if (isLockedByCheat() || lastCountedEvent()?.ts > Date.now() - 5000) renderCheatWarning();
     syncNow();
@@ -1914,104 +1476,23 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clockInterval = setInterval(() => {
       const { remSec, text } = formatTimeLeft();
       const tEl = root.querySelector('[data-bo-timer]');
-      if (tEl) tEl.textContent = `⏱ ${text}`;
+      if (tEl) tEl.textContent = `${text}`;
       if (remSec <= 0 && examRunning) finishAndEvaluate(true);
     }, 1000);
     if (document.fonts?.ready) document.fonts.ready.then(() => { if (root.isConnected) paintAllCanvases(examStage); });
   };
 
-  // Secuencia dramática de 8 segundos antes de abrir la Pregunta 1 (se omite al reanudar tras recarga)
-  let takeoverInterval = 0;
-  const takeoverTimers = [];
-  const markStep = (idx) => {
-    const el = stepEls[idx];
-    if (!el || el.classList.contains('is-done')) return;
-    el.classList.add('is-done');
-    const ic = el.querySelector('i');
-    if (ic) ic.textContent = '🔒';
-    if (!silentLock) playUiSfx('click');
-  };
-  const startTakeover = () => {
-    if (!root.isConnected) return;
-    root.classList.add('is-glitch-hit');
-    takeoverStartMs = performance.now();
-    rafId = requestAnimationFrame(drawMatrix);
-    triggerTakeoverFlash(false);
-    try { navigator.vibrate?.([220, 70, 260, 70, 340, 90, 480]); } catch {}
-    if (!silentLock) playUiSfx('bad');
-    playSynthTakeoverAudio();
-    alertAudio?.play().catch(() => {});
-    glitchAudio?.play().catch(() => {});
-    takeoverTimers.push(setTimeout(() => {
-      if (phaseEl) phaseEl.textContent = 'BLOQUEANDO MÓDULOS DE ESTUDIO E IA…';
-      riserAudio?.play().catch(() => {});
-      markStep(0);
-    }, 900));
-    takeoverTimers.push(setTimeout(() => {
-      markStep(1);
-      triggerTakeoverFlash(false);
-      try { navigator.vibrate?.(120); } catch {}
-    }, 2400));
-    takeoverTimers.push(setTimeout(() => {
-      if (phaseEl) phaseEl.textContent = 'VIGILANCIA ANTI-TRAMPA EN VIVO ARMADA…';
-      markStep(2);
-    }, 4000));
-    takeoverTimers.push(setTimeout(() => {
-      if (phaseEl) phaseEl.textContent = 'IMPACTO INMINENTE · PREPARA TU PANTALLA…';
-      root.classList.add('is-critical');
-      markStep(3);
-      triggerTakeoverFlash(false);
-      try { navigator.vibrate?.([90, 50, 140]); } catch {}
-    }, 5600));
-
-    let countSec = TAKEOVER_SEC;
-    takeoverInterval = setInterval(() => {
-      countSec -= 1;
-      if (countSec > 0) {
-        if (countEl) {
-          countEl.textContent = countSec <= 3 ? `INICIANDO EN ${countSec}` : `BLOQUEO EN ${countSec} s…`;
-          countEl.classList.toggle('is-final', countSec <= 3);
-        }
-        if (countSec <= 3) {
-          triggerTakeoverFlash(false);
-          if (!silentLock) playUiSfx('nav');
-          try { navigator.vibrate?.(80); } catch {}
-        }
-      } else {
-        clearInterval(takeoverInterval);
-        if (countEl) countEl.textContent = 'EVALUACIÓN EN CURSO';
-        triggerTakeoverFlash(true);
-        impactAudio?.play().catch(() => {});
-        try { navigator.vibrate?.(260); } catch {}
-        takeoverTimers.push(setTimeout(() => {
-          if (!root.isConnected) return;
-          root.classList.remove('is-glitch-hit', 'is-critical');
-          cancelAnimationFrame(rafId);
-          takeoverStage.hidden = true;
-          runEvalPhase(root, exam, phaseTimers).then(() => { if (root.isConnected) startExam(); });
-        }, 650));
-      }
-    }, 1000);
-  };
-  if (resuming) {
-    startExam();
-  } else {
-    prelockDone.then(startTakeover);
-  }
+  if (resuming) startExam();
+  else introDone.then(() => {
+    if (root.isConnected && !root.dataset.submitting) startExam();
+  });
 
   root._cleanup = () => {
     examRunning = false;
-    cancelAnimationFrame(rafId);
-    clearInterval(takeoverInterval);
     clearInterval(clockInterval);
     clearTimeout(repaintT);
-    takeoverTimers.forEach(clearTimeout);
-    phaseTimers.forEach(clearTimeout);
-    tauntLoop?.stop?.();
-    stopExamAudio();
-    [...takeoverAudios, ...(root._prelockAudios || []), ...(root._evalAudios || [])].forEach((a) => { try { a?.pause(); a.currentTime = 0; } catch {} });
-    document.body.classList.remove('is-exam-prelock');
-    document.documentElement.style.removeProperty('--bo-prelock-k');
+    clearTimeout(autoAdvance);
+    clearIntro();
     document.removeEventListener('keydown', blockShortcuts, true);
     document.removeEventListener('contextmenu', blockEvent, true);
     document.removeEventListener('copy', blockEvent, true);

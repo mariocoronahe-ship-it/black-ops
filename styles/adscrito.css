@@ -2233,7 +2233,6 @@ html.is-embed main#view { max-width: 100%; min-width: 0; overflow-x: hidden; }
   animation: bo-led 0.7s steps(2) infinite;
   pointer-events: none;
 }
-.bo-rc.s-out .bo-rc-state { visibility: hidden; }
 .bo-rc.s-locked .bo-rc-main { background: repeating-linear-gradient(135deg, rgba(255, 45, 70, 0.08) 0 8px, transparent 8px 16px); }
 
 .bo-rc.is-open { grid-column: 1 / -1; animation: none; box-shadow: 0 0 0 1px var(--acc); }
@@ -3499,25 +3498,6 @@ body[data-perfil="hernandez"] .bo-panel-neural { opacity: 0.35; z-index: 0; }
   .bo-pano-top { font-size: 12px; }
 }
 
-/* ---------- HUD también en las demás secciones ---------- */
-body[data-perfil] .bo-panel:not(.is-sec-inicio) .card {
-  border-radius: 0;
-  background: linear-gradient(180deg, rgba(14, 12, 18, 0.72), rgba(6, 6, 9, 0.72));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  position: relative;
-}
-body[data-perfil] .bo-panel:not(.is-sec-inicio) .card::after {
-  content: ''; position: absolute; inset: -1px; pointer-events: none;
-  --bk: rgba(255, 60, 90, 0.7);
-  background:
-    linear-gradient(var(--bk), var(--bk)) 0 0 / 12px 1px no-repeat, linear-gradient(var(--bk), var(--bk)) 0 0 / 1px 12px no-repeat,
-    linear-gradient(var(--bk), var(--bk)) 100% 0 / 12px 1px no-repeat, linear-gradient(var(--bk), var(--bk)) 100% 0 / 1px 12px no-repeat,
-    linear-gradient(var(--bk), var(--bk)) 0 100% / 12px 1px no-repeat, linear-gradient(var(--bk), var(--bk)) 0 100% / 1px 12px no-repeat,
-    linear-gradient(var(--bk), var(--bk)) 100% 100% / 12px 1px no-repeat, linear-gradient(var(--bk), var(--bk)) 100% 100% / 1px 12px no-repeat;
-}
 .bo-panel .bo-sec-bar { border-bottom: 1px solid rgba(255, 31, 61, 0.35); padding-bottom: 12px; }
 .bo-panel .bo-sec-title { font-family: 'Space Grotesk', var(--font-sans, sans-serif); text-transform: uppercase; letter-spacing: 0.05em; }
 .bo-panel .bo-sec-tab, .bo-panel .bo-sec-back { border-radius: 0 !important; }
