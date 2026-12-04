@@ -117,32 +117,76 @@ export function recordExamHistory(board) {
     const i = next.findIndex((h) => h.key === e.key);
     if (i < 0) { next.push(e); changed = true; continue; }
     const prev = next[i];
-    if (JSON.stringify(prev.results) !== JSON.stringify(e.results)) { next[i] = { ...prev, ...e, qstats: prev.qstats }; changed = true; }
+    if (JSON.stringify(prev.results) !== JSON.stringify(e.results)) { next[i] = { ...prev, ...e }; changed = true; }
   }
   if (changed) updateExp((s) => { s.history = next.sort((a, b) => a.date - b.date).slice(-200); }, { silent: true });
 }
 
-// Qué preguntas fallan más (examen cargado): se guarda junto al examen en el historial
+// Detalle de cada examen: qué contestó cada residente, cuánto tardó por pregunta y
+// qué preguntas fallan más. Se guarda junto al examen en el historial.
+const DETAIL_KEEP = 40;
+const clipT = (x, n) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, n);
 export function recordQuestionStats(results, board) {
-  const contents = results?.contents || {};
-  for (const [g, content] of Object.entries(contents)) {
-    if (!content?.questions) continue;
-    const ex = board?.exams?.[g];
-    if (!ex) continue;
-    const key = `${ex.sessionId}:${g}`;
-    const h = state.history.find((x) => x.key === key);
+  if (!results || !board?.exams) return;
+  for (const g of ['R1', 'R2', 'R3', 'R4']) {
+    const ex = board.exams[g];
+    if (!ex?.sessionId) continue;
+    const h = state.history.find((x) => x.key === `${ex.sessionId}:${g}`);
     if (!h) continue;
-    const ids = (RESIDENTS_BY_GRADE[g] || []).map((m) => m.id).filter((id) => Array.isArray(results.picks?.[id]));
-    if (!ids.length) continue;
-    const qstats = content.questions.map((q, i) => {
-      const ans = ids.map((id) => results.picks[id][i]).filter((v) => v != null);
-      return { stem: String(q.stem || '').replace(/\s+/g, ' ').slice(0, 150), n: ans.length, wrong: ans.filter((v) => v !== q.answer).length };
-    });
-    const sig = JSON.stringify(qstats.map((x) => [x.n, x.wrong]));
-    if (JSON.stringify((h.qstats || []).map((x) => [x.n, x.wrong])) === sig) continue;
-    updateExp(() => { h.qstats = qstats; }, { silent: true });
+    const content = results.contents?.[g] || null;
+    const ids = (RESIDENTS_BY_GRADE[g] || []).map((m) => m.id);
+    const picks = {};
+    const times = {};
+    for (const id of ids) {
+      if (content && Array.isArray(results.picks?.[id])) picks[id] = results.picks[id].slice(0, content.questions.length);
+      if (Array.isArray(results.times?.[id])) times[id] = results.times[id].map((v) => Math.max(0, Math.round(Number(v) || 0)));
+    }
+    if (!Object.keys(picks).length && !Object.keys(times).length) continue;
+    const qstats = content ? content.questions.map((q, i) => {
+      const ans = Object.values(picks).map((p) => p[i]).filter((v) => v != null);
+      return { stem: clipT(q.stem, 150), n: ans.length, wrong: ans.filter((v) => v !== q.answer).length };
+    }) : h.qstats;
+    const detail = {
+      qs: content ? content.questions.map((q) => ({ s: clipT(q.stem, 220), o: q.options.map((o) => clipT(o, 100)), a: q.answer })) : null,
+      picks, times,
+    };
+    const sig = JSON.stringify([detail.picks, detail.times, detail.qs?.length || 0]);
+    if (h._dsig === sig || JSON.stringify([h.detail?.picks || {}, h.detail?.times || {}, h.detail?.qs?.length || 0]) === sig) { h._dsig = sig; continue; }
+    updateExp((st) => {
+      h.qstats = qstats;
+      h.detail = detail;
+      h._dsig = sig;
+      // Solo los últimos exámenes guardan el detalle completo (para no llenar el equipo)
+      const withD = st.history.filter((x) => x.detail).sort((a, b) => b.date - a.date);
+      withD.slice(DETAIL_KEEP).forEach((x) => { delete x.detail; });
+    }, { silent: true });
   }
 }
+
+// Respaldo en un archivo de esta computadora (y restauración)
+export function exportBackup() {
+  const blob = new Blob([JSON.stringify({ app: 'Anfiteatro', kind: 'expediente', savedAt: Date.now(), data: state }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `Anfiteatro-expediente-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+export async function importBackup(file) {
+  const txt = await file.text();
+  const j = JSON.parse(txt);
+  const d = j?.data || j;
+  if (!d || typeof d !== 'object' || !d.records || !Array.isArray(d.history)) throw new Error('Este archivo no es un respaldo del Expediente');
+  updateExp((st) => { Object.assign(st, blank(), d); });
+  return d;
+}
+// Pide al navegador que no borre los datos de este equipo
+export async function keepLocalData() {
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {}
+}
+keepLocalData();
 
 /* ---------------- Cálculos ---------------- */
 export const to10 = (v) => {
@@ -161,7 +205,7 @@ export function evalScore(e) {
 export function residentSummary(id, st = state) {
   const r = st.records[id] ? { ...blankRecord(), ...st.records[id], tesis: { ...blankRecord().tesis, ...(st.records[id].tesis || {}) } } : blankRecord();
   const evals = (r.evals || []).map(evalScore);
-  const live = st.history.filter((h) => h.results?.[id]).map((h) => ({ date: h.date, topic: h.topic, score: h.results[id].pct / 10, miss: h.results[id].miss || [], live: true }));
+  const live = st.history.filter((h) => h.results?.[id]).map((h) => ({ key: h.key, date: h.date, topic: h.topic, grade: h.grade, score: h.results[id].pct / 10, correct: h.results[id].correct, total: h.results[id].total, miss: h.results[id].miss || [], live: true, groupAvg: avg(Object.values(h.results).map((x) => x.pct / 10)), secs: h.detail?.times?.[id] ? h.detail.times[id].reduce((a, b) => a + b, 0) : null }));
   const manual = (r.exams || []).map((x) => ({ date: x.fecha ? Date.parse(x.fecha) : 0, topic: x.nombre || 'Examen', score: to10(x.cal), miss: [], live: false }));
   const exams = [...live, ...manual].sort((a, b) => a.date - b.date);
   const evalAvg = avg(evals);

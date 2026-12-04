@@ -7,6 +7,7 @@ import { organ, inkRing } from '../fx/atlas.js?v=20261209a';
 import { boSfx } from '../fx/bo-sfx.js?v=20261209a';
 import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261209a';
 import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261209a';
+import { topbarHTML } from './anf-topbar.js?v=20261209a';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -31,12 +32,12 @@ const TEMAS = [
 ];
 
 export const TABS = [
-  { id: 'resumen', title: 'Hoy en el servicio', organ: 'corazon' },
-  { id: 'calendario', title: 'Calendario', organ: 'colon' },
-  { id: 'programa', title: 'Programa académico', organ: 'estomago' },
-  { id: 'guardias', title: 'Rol de guardias', organ: 'pulmones' },
-  { id: 'directorio', title: 'Directorio de residentes', organ: 'rinon' },
-  { id: 'registro', title: 'Registro global', organ: 'pancreas' },
+  { id: 'directorio', title: 'Residentes', hint: 'Ficha y exámenes de cada uno', organ: 'rinon' },
+  { id: 'registro', title: 'Estadísticas', hint: 'Cómo va todo el servicio', organ: 'pancreas' },
+  { id: 'resumen', title: 'Hoy', hint: 'Guardia y exposiciones', organ: 'corazon' },
+  { id: 'calendario', title: 'Calendario', hint: 'Fechas importantes', organ: 'colon' },
+  { id: 'programa', title: 'Programa', hint: 'Sesiones académicas', organ: 'estomago' },
+  { id: 'guardias', title: 'Guardias', hint: 'Rol de grupos', organ: 'pulmones' },
 ];
 
 /* ---------------- Fechas ---------------- */
@@ -92,7 +93,7 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 
 let ui = { month: null, day: null, q: '', grade: 'ALL' };
-export function getTab() { try { const t = sessionStorage.getItem(TAB_KEY); return TABS.some((x) => x.id === t) ? t : 'resumen'; } catch { return 'resumen'; } }
+export function getTab() { try { const t = sessionStorage.getItem(TAB_KEY); return TABS.some((x) => x.id === t) ? t : 'directorio'; } catch { return 'directorio'; } }
 export function setTab(t) { try { sessionStorage.setItem(TAB_KEY, t); } catch {} }
 
 /* ---------------- Guardias A–D (cada 4 días) ---------------- */
@@ -127,22 +128,10 @@ const chip = (t) => `<span class="bx-tipo" style="--c:${TIPOS[t]?.c || '#5a4c40'
 const gradeTag = (g) => (g && g !== 'ALL' ? `<span class="bx-grade" style="--g:${G_INK[g]}">${g}</span>` : '<span class="bx-grade">R1–R4</span>');
 
 function headHTML(tab) {
-  const t = TABS.find((x) => x.id === tab);
-  return `<header class="nx-doc-head is-compact bx-head">
-    <div class="nx-doc-top">
-      <span class="nx-lbl">Anfiteatro · HGR 72 · Expediente</span>
-      <div class="nx-doc-actions">
-        <button type="button" class="nx-btn" data-bo-mode="hub">Módulos</button>
-        <button type="button" class="nx-btn" data-bo-act="logout">Cerrar sesión</button>
-      </div>
-    </div>
-    ${organ(t.organ, { size: 132, cap: true, cls: 'ax-head' })}
-    <h1>${esc(t.title)}</h1>
-    <div class="nx-doc-context nx-lbl"><span>Expediente de residentes</span><span class="nx-session-state is-live">${esc(fmtLong(todayISO()))}</span></div>
-    <nav class="bx-tabs" aria-label="Secciones del expediente">
-      ${TABS.map((x) => `<button type="button" class="bx-tab${x.id === tab ? ' is-on' : ''}" data-bx-tab="${x.id}" aria-pressed="${x.id === tab}">${esc(x.title)}</button>`).join('')}
-    </nav>
-  </header>`;
+  return `${topbarHTML({ where: 'Expediente' })}
+  <nav class="bx-tabs anf-tabs" aria-label="Secciones del expediente">
+    ${TABS.map((x) => `<button type="button" class="bx-tab${x.id === tab ? ' is-on' : ''}" data-bx-tab="${x.id}" aria-pressed="${x.id === tab}"><b>${esc(x.title)}</b><small>${esc(x.hint)}</small></button>`).join('')}
+  </nav>`;
 }
 
 /* ---------------- 1 · Hoy en el servicio ---------------- */

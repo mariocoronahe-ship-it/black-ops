@@ -13,7 +13,8 @@ import { boSfx } from '../fx/bo-sfx.js?v=20261209a';
 import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261209a';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
-  evalScore, fmt1, to10, TESIS_ETAPAS, MESES,
+  evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
+  importBackup,
 } from '../expediente.js?v=20261209a';
 
 const G_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
@@ -29,9 +30,10 @@ let fichaId = null;
 let demo = false;
 let regGrade = 'ALL';
 let reportBusy = false;
+let fxExamKey = null;
 
 export const getFicha = () => fichaId;
-export function openFicha(id) { fichaId = id; }
+export function openFicha(id, examKey = null) { fichaId = id; fxExamKey = examKey; }
 export function closeFicha() { fichaId = null; }
 const st = () => (demo ? demoCache || (demoCache = demoState()) : expState());
 let demoCache = null;
@@ -61,7 +63,7 @@ export function fichaHTML() {
   const evals = [...r.evals].sort((a, b) => String(a.mes).localeCompare(String(b.mes)));
 
   return `<section class="fx-ficha" data-g="${m.grade}" style="--g:${G_INK[m.grade]}">
-    <nav class="fx-crumbs"><button type="button" class="nx-btn" data-fx-back>← Directorio</button>${syncBadge()}</nav>
+    <nav class="fx-crumbs"><button type="button" class="nx-btn" data-fx-back>← Todos los residentes</button>${syncBadge()}</nav>
 
     <article class="fx-hero" data-nx-stagger>
       <div class="fx-hero-id">
@@ -80,6 +82,8 @@ export function fichaHTML() {
       </div>
       ${organ({ R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' }[m.grade], { size: 150, cap: false, label: false, cls: 'fx-org' })}
     </article>
+
+    ${examsPlateHTML(m, s)}
 
     <div class="fx-grid">
       <form class="fx-plate" data-fx-datos data-nx-stagger>
@@ -134,19 +138,6 @@ export function fichaHTML() {
       </section>
 
       <section class="fx-plate" data-nx-stagger>
-        <h3>Exámenes <small>en vivo y capturados</small></h3>
-        <ul class="fx-exams">${s.exams.slice().reverse().map((x) => `<li><span><b>${esc(x.topic)}</b><small>${x.date ? esc(fmtDate(x.date)) : ''}${x.live ? ' · en vivo' : ' · capturado'}</small></span><em class="fx-pill ${tone(x.score)}">${fmt1(x.score)}</em><i style="--w:${pct10(x.score)}%"></i></li>`).join('') || '<li class="fx-empty">Sin exámenes todavía.</li>'}</ul>
-        <form class="fx-inline" data-fx-exform>
-          <input class="nx-input" name="nombre" placeholder="Examen departamental…" required maxlength="80">
-          <input class="nx-input" type="date" name="fecha">
-          <input class="nx-input" name="cal" placeholder="0–10" inputmode="decimal" required>
-          <button class="nx-btn" type="submit">Agregar</button>
-        </form>
-        ${r.exams.length ? `<p class="fx-note">Capturados a mano: ${r.exams.map((x) => `${esc(x.nombre)} <button type="button" class="bx-x" data-fx-delex="${esc(x.id)}">Quitar</button>`).join(' · ')}</p>` : ''}
-        ${s.exams.some((x) => x.miss.length) ? `<h4>Temas a reforzar</h4><div class="fx-tags">${[...new Set(s.exams.flatMap((x) => x.miss))].slice(0, 12).map((t) => `<em>${esc(t)}</em>`).join('')}</div>` : ''}
-      </section>
-
-      <section class="fx-plate" data-nx-stagger>
         <h3>Protocolo de tesis <small>${s.tesisPct}%</small></h3>
         <ol class="fx-steps">${TESIS_ETAPAS.map((t, i) => `<li class="${i <= s.etapa ? 'is-done' : ''} ${i === s.etapa ? 'is-cur' : ''}"><button type="button" data-fx-etapa="${i}" aria-pressed="${i === s.etapa}"><i>${i + 1}</i><span>${esc(t)}</span></button></li>`).join('')}</ol>
         <div class="fx-fields">
@@ -158,6 +149,91 @@ export function fichaHTML() {
         </div>
       </section>
     </div>
+  </section>`;
+}
+
+/* ---------- Exámenes del residente: evolución y desglose al elegir uno ---------- */
+const LET = 'ABCDEFGH';
+const fmtDur = (s) => { if (s == null) return '—'; s = Math.round(s); if (s < 60) return `${s} s`; const m = Math.floor(s / 60); return m < 60 ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const clipX = (x, n) => { const t = String(x || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+
+function evoChart(exams, color) {
+  const pts = exams.filter((x) => x.score != null);
+  if (pts.length < 2) return '<p class="fx-empty">La gráfica de evolución aparece desde el segundo examen.</p>';
+  const W = 680; const H = 200; const P = 30;
+  const x = (i) => P + (i * (W - P * 2)) / (pts.length - 1);
+  const y = (v) => H - P - (Math.max(0, Math.min(10, v)) / 10) * (H - P * 2);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.score).toFixed(1)}`).join(' ');
+  const gp = pts.map((p, i) => (p.groupAvg != null ? [x(i), y(p.groupAvg)] : null));
+  const gline = gp.filter(Boolean).map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join(' ');
+  return `<svg class="fx-chart fx-evo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de sus exámenes">
+    ${[0, 2, 4, 6, 8, 10].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="fx-grid-l"/><text class="is-ax" x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${gline ? `<path d="${gline}" fill="none" stroke="#8b7d70" stroke-width="1.6" stroke-dasharray="5 5"/>` : ''}
+    <path class="fx-spark-line" d="${line}" fill="none" stroke="${color}" stroke-width="2.4" pathLength="1"/>
+    ${pts.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.score)}" r="5" fill="#fffaf3" stroke="${color}" stroke-width="2.2"><title>${esc(p.topic)}: ${fmt1(p.score)}</title></circle><text x="${x(i)}" y="${y(p.score) - 11}" text-anchor="middle">${fmt1(p.score)}</text></g>`).join('')}
+  </svg>
+  <p class="fx-legend"><span style="--c:${color}">Su calificación</span><span style="--c:#8b7d70">Promedio de su grupo</span></p>`;
+}
+
+function examDetailHTML(m, x) {
+  const h = (demo ? st() : expState()).history.find((e) => e.key === x.key);
+  const d = h?.detail;
+  const all = h ? Object.entries(h.results).map(([id, v]) => ({ id, pct: v.pct })).sort((a, b) => b.pct - a.pct) : [];
+  const place = all.findIndex((v) => v.id === m.id) + 1;
+  const picks = d?.picks?.[m.id];
+  const times = d?.times?.[m.id] || [];
+  const head = `<div class="fx-xd-kpis">
+    <div><b class="${tone(x.score)}">${fmt1(x.score)}</b><span>Su calificación</span><small>${x.correct ?? '—'} de ${x.total ?? '—'} aciertos</small></div>
+    <div><b>${fmt1(x.groupAvg)}</b><span>Promedio del grupo</span><small>${all.length} presentaron</small></div>
+    <div><b>${place ? `${place}.º` : '—'}</b><span>Lugar</span><small>de ${all.length}</small></div>
+    <div><b>${fmtDur(x.secs)}</b><span>Tiempo total</span><small>${times.length ? `${fmtDur(x.secs / times.length)} por pregunta` : ''}</small></div>
+  </div>`;
+  if (!d) return `${head}<p class="fx-note">Este examen no tiene el detalle por pregunta guardado.</p>`;
+  if (!d.qs || !picks) {
+    return `${head}${times.length ? `<h4>Tiempo en cada pregunta</h4><ol class="fx-xd-times">${times.map((t, i) => `<li><span>P${i + 1}</span><b>${fmtDur(t)}</b></li>`).join('')}</ol>` : ''}
+      <p class="fx-note">En el banco CALOT cada residente tiene preguntas distintas: solo se guarda el tiempo.</p>`;
+  }
+  const maxT = Math.max(1, ...times);
+  return `${head}
+    <h4>Pregunta por pregunta</h4>
+    <ol class="fx-xd-q">${d.qs.map((q, i) => {
+      const v = picks[i];
+      const ok = v != null && v === q.a;
+      const rate = Object.values(d.picks).filter((p) => p[i] != null);
+      const grp = rate.length ? Math.round((rate.filter((p) => p[i] === q.a).length / rate.length) * 100) : null;
+      return `<li class="${v == null ? 'is-none' : ok ? 'is-ok' : 'is-bad'}">
+        <span class="fx-xd-n">${i + 1}</span>
+        <div><p>${esc(clipX(q.s, 200))}</p>
+          <small>${v == null ? 'No contestó' : `Contestó ${LET[v]}) ${esc(clipX(q.o[v], 80))}`}${ok ? '' : ` · Correcta: ${LET[q.a]}) ${esc(clipX(q.o[q.a], 80))}`}${grp != null ? ` · el grupo acertó ${grp}%` : ''}</small></div>
+        <em>${v == null ? '—' : ok ? 'Bien' : 'Mal'}</em>
+        <span class="fx-xd-t"><i style="--w:${Math.round(((Number(times[i]) || 0) / maxT) * 100)}%"></i>${fmtDur(Number(times[i]) || null)}</span>
+      </li>`;
+    }).join('')}</ol>`;
+}
+
+function examsPlateHTML(m, s) {
+  const list = s.exams.slice().reverse();
+  const sel = list.find((x) => x.key && x.key === fxExamKey);
+  return `<section class="fx-plate fx-exams-plate" data-nx-stagger>
+    <h3>Exámenes <small>toque uno para ver qué contestó y cuánto tardó</small></h3>
+    ${evoChart(s.exams, G_INK[m.grade])}
+    <ul class="fx-exams">${list.map((x) => `<li class="${x.key && x.key === fxExamKey ? 'is-open' : ''}">
+      ${x.live && x.key ? `<button type="button" class="fx-exam-btn" data-fx-exam="${esc(x.key)}" aria-expanded="${x.key === fxExamKey}">` : '<div class="fx-exam-btn is-static">'}
+        <span><b>${esc(x.topic)}</b><small>${x.date ? esc(fmtDate(x.date)) : ''}${x.live ? ` · en la app${x.groupAvg != null ? ` · grupo ${fmt1(x.groupAvg)}` : ''}` : ' · capturado a mano'}</small></span>
+        <em class="fx-pill ${tone(x.score)}">${fmt1(x.score)}</em><i style="--w:${pct10(x.score)}%"></i>
+        ${x.live && x.key ? `<span class="fx-exam-go">${x.key === fxExamKey ? 'Cerrar' : 'Ver detalle'}</span></button>` : '</div>'}
+      ${sel && x.key === fxExamKey ? `<div class="fx-xd">${examDetailHTML(m, x)}</div>` : ''}
+    </li>`).join('') || '<li class="fx-empty">Sin exámenes todavía. Se agregan solos al terminar cada examen en la app.</li>'}</ul>
+    <details class="fx-addexam"><summary>Agregar un examen hecho en papel</summary>
+      <form class="fx-inline" data-fx-exform>
+        <input class="nx-input" name="nombre" placeholder="Examen departamental…" required maxlength="80">
+        <input class="nx-input" type="date" name="fecha">
+        <input class="nx-input" name="cal" placeholder="0–10" inputmode="decimal" required>
+        <button class="nx-btn" type="submit">Agregar</button>
+      </form>
+      ${s.r.exams.length ? `<p class="fx-note">Capturados a mano: ${s.r.exams.map((x) => `${esc(x.nombre)} <button type="button" class="bx-x" data-fx-delex="${esc(x.id)}">Quitar</button>`).join(' · ')}</p>` : ''}
+    </details>
+    ${s.exams.some((x) => x.miss.length) ? `<h4>Temas a reforzar</h4><div class="fx-tags">${[...new Set(s.exams.flatMap((x) => x.miss))].slice(0, 12).map((t) => `<em>${esc(t)}</em>`).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -227,8 +303,12 @@ export function registroHTML() {
         ${gradeBars(S)}
       </section>
       <section class="fx-plate" data-nx-stagger>
-        <h3>Tendencia de exámenes</h3>
+        <h3>Evolución de los exámenes <small>promedio de cada grado, examen tras examen</small></h3>
         ${trendChart(S)}
+      </section>
+      <section class="fx-plate" data-nx-stagger>
+        <h3>Promedio por tema <small>de 0 a 10</small></h3>
+        ${topicBars(st(), regGrade)}
       </section>
       <section class="fx-plate" data-nx-stagger>
         <h3>Temas más evaluados</h3>
@@ -258,6 +338,15 @@ export function registroHTML() {
         <p class="fx-note">Ajústela a la regla vigente de la UNAM o de la sede. Si un residente tiene su promedio oficial capturado, ese se respeta.</p>
       </form>
     </div>
+
+    <section class="fx-plate fx-backup" data-nx-stagger>
+      <h3>Sus datos <small>se guardan en esta computadora</small></h3>
+      <p class="fx-note">Todo el Expediente vive en este equipo y además se guarda una copia cifrada que solo usted puede abrir. Para tener su propia copia, guarde un respaldo de vez en cuando.</p>
+      <div class="fx-actions">
+        <button type="button" class="nx-btn pri" data-fx-backup>Guardar respaldo en esta computadora</button>
+        <label class="nx-btn fx-file">Cargar un respaldo<input type="file" accept="application/json,.json" data-fx-restore hidden></label>
+      </div>
+    </section>
 
     <section class="fx-plate fx-tablewrap" data-nx-stagger>
       <h3>Registro de residentes <small>toque un nombre para abrir su ficha</small></h3>
@@ -300,6 +389,22 @@ function gradeBars(S) {
     ${GRADES.map((g, gi) => `<text class="is-g" x="${P + gi * gw + gw / 2}" y="${H - 8}" text-anchor="middle" fill="${G_INK[g]}">${g}</text>`).join('')}
   </svg>
   <p class="fx-legend">${series.map(([, l, c]) => `<span style="--c:${c}">${l}</span>`).join('')}</p>`;
+}
+
+function topicBars(state, grade) {
+  const by = new Map();
+  for (const h of state.history) {
+    if (grade !== 'ALL' && h.grade !== grade) continue;
+    const vals = Object.values(h.results || {}).map((x) => x.pct / 10);
+    if (!vals.length) continue;
+    const t = String(h.topic || 'Examen').replace(/\s·\sR[1-4]$/, '');
+    const cur = by.get(t) || [];
+    by.set(t, [...cur, ...vals]);
+  }
+  const list = [...by.entries()].map(([t, v]) => ({ t, v: v.reduce((a, b) => a + b, 0) / v.length, n: v.length })).sort((a, b) => a.v - b.v).slice(0, 10);
+  if (!list.length) return '<p class="fx-empty">Aparece al terminar el primer examen.</p>';
+  return `<ul class="fx-hbars fx-topics">${list.map((x, i) => `<li class="${tone(x.v)}" style="--i:${i};--w:${x.v * 10}%"><span>${esc(x.t)}</span><i></i><b>${fmt1(x.v)}</b></li>`).join('')}</ul>
+  <p class="fx-note">Arriba los temas donde les va peor: ahí conviene reforzar.</p>`;
 }
 
 function trendChart(S) {
@@ -487,6 +592,9 @@ export function bindFicha(root, go, { addSession } = {}) {
     const f = e.target.closest('[data-bx-ficha]');
     if (f) { boSfx('reveal', byId(f.dataset.bxFicha)?.grade); openFicha(f.dataset.bxFicha); go({ keepScroll: false, transition: true }); return; }
     if (e.target.closest('[data-fx-back]')) { boSfx('back'); closeFicha(); go({ keepScroll: false, transition: true }); return; }
+    const fe = e.target.closest('[data-fx-exam]');
+    if (fe) { boSfx('pick'); fxExamKey = fxExamKey === fe.dataset.fxExam ? null : fe.dataset.fxExam; redraw(); return; }
+    if (e.target.closest('[data-fx-backup]')) { exportBackup(); boSfx('confirm'); toast('Respaldo guardado en Descargas'); return; }
     const rg = e.target.closest('[data-fx-rgrade]');
     if (rg) { boSfx('pick'); regGrade = rg.dataset.fxRgrade; redraw(); return; }
     const et = e.target.closest('[data-fx-etapa]');
@@ -521,7 +629,15 @@ export function bindFicha(root, go, { addSession } = {}) {
     }
   });
 
-  root.addEventListener('change', (e) => {
+  root.addEventListener('change', async (e) => {
+    const rf = e.target.closest('[data-fx-restore]');
+    if (rf && rf.files?.[0]) {
+      if (!window.confirm('¿Cargar este respaldo? Reemplaza lo que hay ahora en el Expediente.')) { rf.value = ''; return; }
+      try { await importBackup(rf.files[0]); boSfx('seal'); toast('Respaldo cargado'); } catch (err) { toast(err?.message || 'No se pudo leer el respaldo'); }
+      rf.value = '';
+      redraw();
+      return;
+    }
     if (e.target.matches('[data-fx-demo]')) { demo = e.target.checked; demoCache = null; boSfx('swap'); redraw(); return; }
     const fld = e.target.closest('[data-fx-field]');
     if (fld && fichaId && !demo) { updateExp(() => { rec(fichaId)[fld.dataset.fxField] = fld.value.trim(); }, { silent: true }); soft(); return; }

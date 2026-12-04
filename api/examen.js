@@ -346,6 +346,12 @@ function cleanPicks(list, n) {
   });
 }
 
+// Segundos que el residente pasó en cada pregunta (índice original del Word)
+function cleanTimes(list, n) {
+  if (!Array.isArray(list)) return null;
+  return Array.from({ length: n }, (_, i) => Math.max(0, Math.min(7200, Math.round(Number(list[i]) || 0))));
+}
+
 function scorePicks(picks, content) {
   if (!content || !Array.isArray(picks)) return 0;
   return content.questions.reduce((a, q, i) => a + (picks[i] === q.answer ? 1 : 0), 0);
@@ -365,7 +371,7 @@ function readBody(req) {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 900000) { req.destroy(); reject(new Error('payload_too_large')); }
+      if (raw.length > 3200000) { req.destroy(); reject(new Error('payload_too_large')); }
     });
     req.on('end', () => {
       try { resolve(JSON.parse(raw || '{}')); } catch (e) { reject(e); }
@@ -405,6 +411,8 @@ function resetResidentForSession(r, exam, active) {
   r.answered = 0;
   r.events = [];
   r.picks = null;
+  r.times = null;
+  r.edits = null;
   r.scorePct = null;
   r.correct = 0;
   r.total = 0;
@@ -519,6 +527,7 @@ function deriveAll(residents, exam) {
   for (const [k, v] of Object.entries(residents || {})) {
     const d = derive(v, byLane ? exam[gradeOfResidentId(k)] : exam);
     delete d.picks; // las respuestas elegidas solo las ve la docente (acción 'results')
+    delete d.times; delete d.edits;
     o[k] = d;
   }
   return o;
@@ -533,7 +542,7 @@ function sendImage(res, doc) {
   res.end(Buffer.from(m[2], 'base64'));
 }
 
-const ADMIN_ACTIONS = ['sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'];
+const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -592,7 +601,7 @@ export default async function handler(req, res) {
         if (action === 'exp_save') {
           const data = body.data && typeof body.data === 'object' ? body.data : null;
           if (!data) return send(res, 400, { error: 'bad_data' });
-          if (JSON.stringify(data).length > 600000) return send(res, 413, { error: 'too_large' });
+          if (JSON.stringify(data).length > 3000000) return send(res, 413, { error: 'too_large' });
           let doc;
           try { doc = encryptJSON({ ...data, savedAt: now }); } catch { return send(res, 500, { error: 'no_secret' }); }
           memExp = doc;
@@ -668,13 +677,45 @@ export default async function handler(req, res) {
             if (lanes[g].source === 'custom') contents[g] = await loadQuestions(cfg, lanes[g]);
           }
           const picks = {};
+          const times = {};
+          const edits = {};
           for (const r of Object.values(residents)) {
             const ex = lanes[gradeOfResidentId(r.id)];
             if (!targets.includes(gradeOfResidentId(r.id))) continue;
-            if (r.sessionId === ex.sessionId && Array.isArray(r.picks)) picks[r.id] = r.picks;
+            if (r.sessionId !== ex.sessionId) continue;
+            if (Array.isArray(r.picks)) picks[r.id] = r.picks;
+            if (Array.isArray(r.times)) times[r.id] = r.times;
+            if (r.edits) edits[r.id] = r.edits;
           }
           const first = targets.find((g) => contents[g]);
-          return send(res, 200, { ok: true, exam: pub(primaryExam(lanes, grade)), exams: pubLanes(lanes), content: first ? contents[first] : null, contents, picks });
+          return send(res, 200, { ok: true, exam: pub(primaryExam(lanes, grade)), exams: pubLanes(lanes), content: first ? contents[first] : null, contents, picks, times, edits });
+        }
+
+        // La docente corrige la respuesta de un residente (examen cargado): se recalifica
+        if (action === 'set_pick') {
+          const rid = String(body.id || '');
+          const r = residents[rid];
+          const g = gradeOfResidentId(rid);
+          const ex = lanes[g];
+          if (!r || !ex || r.sessionId !== ex.sessionId || ex.source !== 'custom') return send(res, 409, { error: 'no_session' });
+          const content = await loadQuestions(cfg, ex);
+          if (!content) return send(res, 409, { error: 'no_custom_exam' });
+          const n = content.questions.length;
+          const qi = Number(body.q);
+          if (!Number.isInteger(qi) || qi < 0 || qi >= n) return send(res, 400, { error: 'bad_q' });
+          const v = body.pick == null ? null : Number(body.pick);
+          if (v != null && !(Number.isInteger(v) && v >= 0 && v < content.questions[qi].options.length)) return send(res, 400, { error: 'bad_pick' });
+          const picks = cleanPicks(r.picks || [], n);
+          const from = picks[qi];
+          picks[qi] = v;
+          r.picks = picks;
+          r.edits = { ...(r.edits || {}), [qi]: { from: r.edits?.[qi]?.from ?? from, to: v, at: now } };
+          r.answered = picks.filter((x) => x != null).length;
+          r.correct = scorePicks(picks, content);
+          r.total = n;
+          if (r.state === 'entregado') r.scorePct = Math.round((r.correct / n) * 100);
+          await saveResidents(cfg, residents);
+          return send(res, 200, { ok: true, id: rid, picks, correct: r.correct, scorePct: r.scorePct, edits: r.edits });
         }
 
         // Enlace temporal para mandar a los residentes (o uno nuevo si se pide)
@@ -832,6 +873,7 @@ export default async function handler(req, res) {
           r.qTotal = Math.max(1, Number(body.qTotal) || exam.questionCount || 15);
           r.answered = Math.max(0, Number(body.answered) || 0);
           if (exam.source !== 'custom' && typeof body.correct === 'number') r.correct = Math.max(0, Math.round(body.correct));
+          if (exam.source !== 'custom') { const t = cleanTimes(body.times, r.qTotal); if (t) r.times = t; }
         }
       }
 
@@ -842,6 +884,8 @@ export default async function handler(req, res) {
         const n = customContent ? customContent.questions.length : (exam.questionCount || 0);
         const src = action === 'submit' ? body.picks : (body.submitted?.picks ?? body.picks);
         const picks = r.state !== 'entregado' ? cleanPicks(src, n) : null;
+        const tms = r.state !== 'entregado' ? cleanTimes(action === 'submit' ? body.times : (body.submitted?.times ?? body.times), n) : null;
+        if (tms) r.times = tms;
         if (picks) {
           r.picks = picks;
           r.answered = picks.filter((v) => v != null).length;

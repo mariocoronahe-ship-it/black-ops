@@ -976,6 +976,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     started: false,
     answers: Array(N).fill(null), // { i, ts }
     flags: Array(N).fill(false),
+    secs: Array(N).fill(0), // segundos en cada pregunta
     qIdx: 0,
     events: [],
     pending: null, // { since, q } mientras la pestaña está oculta / recargando
@@ -984,6 +985,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
   if (!Array.isArray(st.answers) || st.answers.length !== N) st.answers = Array(N).fill(null);
   if (!Array.isArray(st.flags) || st.flags.length !== N) st.flags = Array(N).fill(false);
+  if (!Array.isArray(st.secs) || st.secs.length !== N) st.secs = Array(N).fill(0);
   st.qIdx = Math.max(0, Math.min(N - 1, Number(st.qIdx) || 0));
   const persist = () => saveLocal(exam.sessionId, p.id, st);
 
@@ -1013,12 +1015,20 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     return out;
   };
 
+  // Tiempo por pregunta en el orden original del Word
+  const times = () => {
+    const out = Array(N).fill(0);
+    st.secs.forEach((t, i) => { const o = isCustom && qs[i]?.orig != null ? qs[i].orig : i; out[o] = Math.round(t || 0); });
+    return out;
+  };
+
   const payload = () => ({
     sessionId: exam.sessionId,
     qIndex: st.qIdx,
     qTotal: N,
     answered: answeredCount(),
     ...(isCustom ? { picks: picks() } : { correct: correctCount() }),
+    times: times(),
     events: st.events.slice(-80),
   });
   root._payload = () => (st.started ? payload() : { sessionId: exam.sessionId });
@@ -1382,7 +1392,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const total = N || 1;
     let correct = correctCount();
     st.pending = null;
-    st.submitted = isCustom ? { picks: picks(), total, answered: answeredCount() } : { correct, total, answered: answeredCount() };
+    st.submitted = isCustom ? { picks: picks(), times: times(), total, answered: answeredCount() } : { correct, total, answered: answeredCount(), times: times() };
     persist();
     const closedFlag = silentLock ? null : {
       sessionId: exam.sessionId, id: p.id, name: p.name, at: Date.now(), confirmed: false, topic: exam.topicLabel || '', released: exam.released?.[p.id] || null,
@@ -1528,6 +1538,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     syncNow();
 
     clockInterval = setInterval(() => {
+      if (examRunning && !document.hidden) { st.secs[st.qIdx] = (st.secs[st.qIdx] || 0) + 1; if (st.secs[st.qIdx] % 10 === 0) persist(); }
       const { remSec, text } = formatTimeLeft();
       const tEl = root.querySelector('[data-bo-timer]');
       if (tEl) tEl.textContent = `${text}`;

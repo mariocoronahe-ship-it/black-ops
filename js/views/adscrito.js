@@ -6,10 +6,11 @@ import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-
 import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261209a';
 import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261209a';
 import { organ, liverPlate } from '../fx/atlas.js?v=20261209a';
-import { baseHTML, baseTeaser, bindBase } from './adscrito-base.js?v=20261209a';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261209a';
+import { baseHTML, baseTeaser, bindBase, setTab } from './adscrito-base.js?v=20261209a';
+import { openFicha } from './adscrito-ficha.js?v=20261209a';
 import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261209a';
-import { envivoHTML, envivoMount, salaStripHTML, salaUrl } from './adscrito-envivo.js?v=20261209a';
+import { topbarHTML, toggleTheme, toggleSound } from './anf-topbar.js?v=20261209a';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261209a';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -72,11 +73,13 @@ const laneEx = (g) => board.exams?.[g] || board.exam || {};
 const viewEx = () => (gradeFilter !== 'ALL' && board.exams?.[gradeFilter]) || board.exam || {};
 const liveLanes = () => LANES.filter((g) => board.exams?.[g]?.active);
 // Enlace temporal de la sala (lo genera el servidor al lanzar; aquí solo se consulta)
-let salaLink = null;
-let salaKey = '';
-let salaBusy = false;
-const salaKeyNow = () => LANES.map((g) => (board.exams?.[g]?.active ? board.exams[g].sessionId : '')).join(',');
-const hubLanes = () => { const l = liveLanes().filter((g) => gradeFilter === 'ALL' || g === gradeFilter); return l.length || !viewEx().active ? l : [gradeFilter !== 'ALL' ? gradeFilter : 'R2']; };
+// Paso del examen: lo elige solo (en curso → Durante; terminado → Resultados) salvo que la Dra. cambie
+let stepManual = null;
+let stepKey = '';
+let reviewId = null;
+let msgOpen = false;
+const gradeOf = (id) => ALL_RESIDENTS.find((x) => x.id === id)?.grade || 'R1';
+const examGrades = () => LANES.filter((g) => (gradeFilter === 'ALL' || g === gradeFilter) && board.exams?.[g]?.startedAt && board.exams[g].sessionId !== 'lobby-inicial');
 // Acciones docentes: siempre sobre el carril que se está viendo (o todos)
 const adm = (action, extra = {}) => adminExamAction(action, { grade: gradeFilter, ...extra });
 // Con «Todos» y exámenes distintos por grado, el tablero solo cruza respuestas del examen mostrado
@@ -510,7 +513,6 @@ function rosterCardHTML(r, ex, idx) {
         <div class="bo-rc-row">${antiCheatHTML(r)}</div>
         ${r.state === 'entregado' && r.missTopics?.length ? `<div class="bo-rc-row bo-rc-miss"><span class="mono">TEMAS A REPASAR</span><ul>${r.missTopics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
         <div class="bo-rc-actions">
-          ${r.hasJoined && (ex.active || r.state === 'entregado') ? `<button type="button" class="btn btn-sm btn-glow" data-bo-mirror="${esc(r.id)}">Ver en vivo</button>` : ''}
           ${r.locked ? `<button type="button" class="btn btn-sm btn-glow" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
           ${r.state === 'entregado' && !ex.released?.[r.id] ? `<button type="button" class="btn btn-sm btn-ghost" data-bo-unlock="${esc(r.id)}" data-bo-release>Liberar sesión cerrada</button>` : ''}
           ${r.hasJoined && r.state !== 'entregado' && ex.active ? `<button type="button" class="btn btn-sm btn-ghost" data-bo-finish="${esc(r.id)}">Calificar así</button>` : ''}
@@ -800,7 +802,8 @@ function hubHTML(rows, ex) {
   const done = rows.filter((r) => r.state === 'entregado').length;
   const alerts = rows.filter((r) => r.state === 'bloqueado_trampa').length + rows.filter((r) => r.strikes > 0).length;
   const b = baseTeaser();
-  const evalLine = ex.active ? `Examen en curso · ${esc(ex.topicLabel || '')}` : ex.ended ? `Sesión cerrada · ${done} entregados` : 'Sala de espera lista';
+  const anyLive = liveLanes().length;
+  const evalLine = anyLive ? `Examen en curso · ${esc(ex.topicLabel || '')}` : (ex.ended || done) ? `Examen terminado · toque para ver las generalidades` : 'Listo para preparar un examen';
   return `<section class="bx-hub" aria-label="Módulos del panel">
     <button type="button" class="bx-door is-eval${ex.active ? ' is-live' : ''}" data-bo-mode="eval" data-nx-stagger>
       <span class="bx-door-art">${organ('corazon', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
@@ -809,13 +812,13 @@ function hubHTML(rows, ex) {
       <strong>Examen en vivo</strong>
       <span class="bx-door-line">${evalLine}</span>
       <span class="bx-door-stats"><span><b>${joined}</b> conectados</span><span><b>${done}</b> entregados</span><span class="${alerts ? 'is-hot' : ''}"><b>${alerts}</b> alertas</span></span>
-      <span class="bx-door-copy">Consola, vista panorámica, vigilancia, estadísticas y ranking.</span>
+      <span class="bx-door-copy">1 · Preparar  ·  2 · Ver quién va contestando  ·  3 · Resultados y revisión.</span>
       <span class="bx-door-go">Entrar</span>
     </button>
     <button type="button" class="bx-door is-base" data-bo-mode="base" data-nx-stagger>
       <span class="bx-door-art">${organ('pulmones', { size: 190, cap: false, label: false, cls: 'ax-door' })}</span>
       <span class="bx-door-num">II</span>
-      <span class="bx-door-kick">Base de residentes</span>
+      <span class="bx-door-kick">Residentes y estadísticas</span>
       <strong>Expediente del servicio</strong>
       <span class="bx-door-line">Hoy de guardia: grupo ${b.group} · ${b.count} residentes</span>
       <span class="bx-door-stats"><span><b>41</b> residentes</span><span><b>4</b> grados</span><span><b>${b.group}</b> guardia</span></span>
@@ -938,7 +941,6 @@ function renderInner() {
         <h2>Consola de Mando · Evaluación ${targetGrade === 'ALL' ? 'R1–R4' : targetGrade}</h2>
       </div>
       <div class="bo-control-actions">
-        <button type="button" class="btn btn-sm btn-ghost" data-bo-act="csv">Descargar Excel (CSV)</button>
         <button type="button" class="btn btn-sm btn-ghost" data-bo-act="reset">Reiniciar sala en cero</button>
       </div>
     </div>
@@ -996,10 +998,7 @@ function renderInner() {
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
-        ${salaStripHTML(salaLink)}
-        <button type="button" class="btn btn-glow lg bo-launch-btn is-running" data-bo-act="preview-lock">
-          VER EXAMEN EN VIVO (${activeTargetLabel})
-        </button>
+        <p class="bx-lane-ok">El examen de ${activeTargetLabel} está en curso. Vea el avance en el paso 2 · Durante el examen.</p>
         <button type="button" class="btn btn-metal lg" data-bo-act="reopen">
           SUSPENDER EXAMEN (${activeTargetLabel})
         </button>
@@ -1010,37 +1009,58 @@ function renderInner() {
     </div>
   </section>`;
 
-  let body = '';
-  if (sec === 'inicio') {
-    body = envivoHTML(rows, ex, { lanes: hubLanes(), sala: salaLink, residentName: (id) => ALL_RESIDENTS.find((r) => r.id === id)?.short || id });
-  } else if (sec === 'panorama') {
-    body = panoramaHTML(rows, ex);
-  } else if (sec === 'stats') {
-    body = `${kpisHTML()}${dashboardSectionHTML('stats', rows, ex, liveResults)}`;
-  } else if (sec === 'progreso' || sec === 'ranking') {
-    body = `${dashboardSectionHTML(sec, rows, ex, liveResults)}`;
-  } else if (sec === 'perfiles') {
-    body = `${controlRoomHTML(rows, ex)}`;
-  } else if (sec === 'vigilancia') {
-    body = `${vigilanceSummaryHTML(rows, ex)}${dashboardSectionHTML('vigilancia', rows, ex, liveResults)}`;
-  } else if (sec === 'mensajes') {
-    body = `${messagesHTML(ex)}`;
-  } else if (sec === 'consola') {
-    body = `${lanesConsoleHTML()}${customExamCardHTML(ex)}${consoleHTML()}`;
-  }
-
-  const gradeFilterBar = lanesBarHTML();
+  const msgHTMLNow = () => messagesHTML(ex);
+  const greetName = isOwner() ? 'Dr. Mario' : 'Dra. Hernández';
 
   if (mode === 'hub') {
     return `
 <div class="ads-view bo-panel is-hub">
-  ${docHeadHTML(rows, ex, 'inicio', '')}
+  ${topbarHTML({ where: 'HGR 72', showHome: false })}
+  <header class="anf-hello"><p>${greeting()}</p><h1>${greetName}</h1><span>¿Qué quiere hacer hoy?</span></header>
   ${hubHTML(rows, ex)}
 </div>`;
   }
+
+  // ---------- Módulo de examen: 3 pasos ----------
+  const grades = examGrades();
+  const liveG = grades.filter((g) => board.exams[g].active);
+  const sig = `${gradeFilter}|${grades.map((g) => `${g}:${board.exams[g].sessionId}:${board.exams[g].active ? 1 : 0}`).join(',')}`;
+  if (sig !== stepKey) { stepKey = sig; stepManual = null; reviewId = null; }
+  const autoStep = liveG.length ? 'durante' : grades.length ? 'resultados' : 'preparar';
+  const step = stepManual || autoStep;
+  const examRows = rows.filter((r) => grades.includes(r.grade) && (liveG.length ? liveG.includes(r.grade) || r.state === 'entregado' : true));
+  const doneCount = examRows.filter((r) => r.state === 'entregado').length;
+
+  let body = '';
+  if (step === 'preparar') {
+    body = `${lanesConsoleHTML()}${customExamCardHTML(ex)}${consoleHTML()}`;
+  } else if (step === 'durante') {
+    const liveRows = rows.filter((r) => liveG.includes(r.grade));
+    body = duranteHTML(liveRows, ex, {
+      stateOf: (r) => rosterState(r, ex),
+      lanes: liveG.map((g) => { const lx = board.exams[g]; return { g, topic: lx.topicLabel || 'Examen', end: lx.startedAt + (lx.durationMin || 20) * 60000 }; }),
+      msgOpen,
+      msgHTML: msgHTMLNow(),
+    });
+  } else {
+    const resRows = rows.filter((r) => grades.includes(r.grade));
+    body = resultadosHTML(resRows, ex, liveResults, {
+      gradeOf,
+      reviewId,
+      reviewHTMLFor: (p) => reviewHTML(p, liveResults, gradeOf),
+    });
+    if (gradeFilter === 'ALL' && new Set(grades.map((g) => liveResults?.contents?.[g]?.uploadedAt || g)).size > 1) {
+      body = `<p class="ex-tip">Hay exámenes distintos por grado: elija el grado arriba para ver el detalle de cada uno.</p>${body}`;
+    }
+  }
+
   return `
-<div class="ads-view bo-panel is-sec-${sec}">
-  ${docHeadHTML(rows, ex, sec, gradeFilterBar)}
+<div class="ads-view bo-panel is-exam is-step-${step}">
+  ${topbarHTML({ where: 'Examen' })}
+  <div class="ex-top">
+    <div class="ex-grade"><span>Grado</span>${lanesBarHTML()}</div>
+    ${stepperHTML(step, { live: examRows.filter((r) => r.state === 'en_examen').length, done: doneCount })}
+  </div>
   ${body}
 </div>`;
 }
@@ -1070,7 +1090,6 @@ function vigilanceSummaryHTML(rows, ex) {
 
 export function mount(root, rerender) {
   const visual = root.querySelector('.bo-panel');
-  envivoMount(root, buildRows());
   let nextRender;
   const transitionPanel = (update, options = {}) => {
     update();
@@ -1100,23 +1119,6 @@ export function mount(root, rerender) {
     rerender({ keepScroll: true });
   };
 
-  const mirrorDeps = { getBoard: () => board, adm };
-
-  // Pide el enlace de la sala cuando cambia el examen en curso
-  const syncSala = async (renew = false) => {
-    const key = salaKeyNow();
-    if (salaBusy || (!renew && key === salaKey)) return;
-    salaBusy = true;
-    try {
-      const r = await adminExamAction('sala_link', renew ? { renew: true } : {});
-      salaKey = key;
-      salaLink = r?.token ? { token: r.token, until: r.until, grades: r.grades || [] } : null;
-      if (root.isConnected) rerender({ keepScroll: true });
-    } catch {} finally { salaBusy = false; }
-  };
-  syncSala();
-  mirrorFromHash(mirrorDeps);
-
   const pull = async (forceRender = false) => {
     lastPanelPullAt = Date.now();
     try {
@@ -1131,7 +1133,7 @@ export function mount(root, rerender) {
         let resChanged = false;
         const ex = viewEx();
         // Tablero en vivo: con examen cargado se traen las respuestas de todos cada ~6 s
-        const wantResults = ex.source === 'custom' && ex.startedAt && (ex.active ? (pullCount++ % 2 === 0 || changed) : (!liveResults || changed));
+        const wantResults = examGrades().length > 0 && (liveLanes().length ? (pullCount++ % 2 === 0 || changed) : (!liveResults || changed));
         if (wantResults) {
           try {
             const r = normalizeResults(await adm('results'));
@@ -1140,7 +1142,7 @@ export function mount(root, rerender) {
             liveResults = r;
             try { recordQuestionStats(r, board); } catch {}
           } catch {}
-        } else if (ex.source !== 'custom' && liveResults) {
+        } else if (!examGrades().length && liveResults) {
           liveResults = null;
           liveSig = '';
           resChanged = true;
@@ -1203,6 +1205,27 @@ export function mount(root, rerender) {
   });
 
   root.addEventListener('change', async (e) => {
+    const rv = e.target.closest('[data-rv-pick]');
+    if (rv) {
+      const id = rv.dataset.id;
+      const q = Number(rv.dataset.q);
+      const pick = rv.value === '' ? null : Number(rv.value);
+      rv.disabled = true;
+      try {
+        const r = await adm('set_pick', { id, q, pick, grade: gradeOf(id) });
+        if (liveResults) {
+          liveResults.picks = { ...(liveResults.picks || {}), [id]: r.picks };
+          liveResults.edits = { ...(liveResults.edits || {}), [id]: r.edits };
+        }
+        const res = board.residents?.[id];
+        if (res) { res.correct = r.correct; if (r.scorePct != null) res.scorePct = r.scorePct; }
+        boSfx('confirm');
+        toast(r.scorePct != null ? `Respuesta cambiada · nueva calificación ${(r.scorePct / 10).toFixed(1)}` : 'Respuesta cambiada');
+        try { recordExamHistory(board); recordQuestionStats(liveResults, board); } catch {}
+      } catch { toast('No se pudo cambiar la respuesta'); }
+      rerenderNow();
+      return;
+    }
     if (e.target.matches('[data-bo-section-picker]')) {
       navigateSection(e.target.value);
       return;
@@ -1253,25 +1276,38 @@ export function mount(root, rerender) {
 
   root.addEventListener('click', async (e) => {
     unlockBoSfx();
-    const salaBtn = e.target.closest('button[data-hx-sala]');
-    if (salaBtn && salaLink?.token) {
-      e.stopPropagation();
-      const url = salaUrl(salaLink.token);
-      const kind = salaBtn.dataset.hxSala;
-      if (kind === 'copy') {
-        try { await navigator.clipboard.writeText(url); toast('Enlace copiado · mándelo al grupo'); } catch { window.prompt('Copie el enlace:', url); }
-        boSfx('confirm');
-      } else if (kind === 'wa') {
-        window.open(`https://wa.me/?text=${encodeURIComponent(`Examen · Cirugía General HGR 72\nEntren desde aquí: ${url}`)}`, '_blank', 'noopener');
-      } else if (kind === 'renew' && window.confirm('¿Generar un enlace nuevo?\n\nEl enlace anterior dejará de funcionar para quien no haya entrado.')) {
-        syncSala(true);
-      }
+    const stepBtn = e.target.closest('[data-ex-step]');
+    if (stepBtn) {
+      const st = stepBtn.dataset.exStep;
+      boSfx('tab');
+      transitionPanel(() => { stepManual = st; reviewId = null; }, { keepScroll: false });
       return;
     }
-    const mirBtn = e.target.closest('[data-bo-mirror]') || e.target.closest('[data-bo-live]');
-    if (mirBtn) {
-      boSfx('reveal', ALL_RESIDENTS.find((x) => x.id === (mirBtn.dataset.boMirror || mirBtn.dataset.boPano))?.grade);
-      openMirror(mirBtn.dataset.boMirror || mirBtn.dataset.boPano, mirrorDeps);
+    if (e.target.closest('[data-ex-msg]')) { msgOpen = !msgOpen; boSfx('pick'); rerenderNow(); return; }
+    const revBtn = e.target.closest('[data-ex-review]');
+    if (revBtn) {
+      const id = revBtn.dataset.exReview;
+      reviewId = reviewId === id ? null : id;
+      boSfx('pick');
+      rerenderNow();
+      if (reviewId) requestAnimationFrame(() => root.querySelector('.ex-rank li.is-open')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      return;
+    }
+    const fichaBtn = e.target.closest('[data-ex-ficha]');
+    if (fichaBtn) {
+      boSfx('confirm');
+      const fid = fichaBtn.dataset.exFicha;
+      const fg = gradeOf(fid);
+      const fkey = board.exams?.[fg]?.sessionId ? `${board.exams[fg].sessionId}:${fg}` : null;
+      transitionPanel(() => { setMode('base'); setTab('directorio'); openFicha(fid, fkey); }, { keepScroll: false });
+      return;
+    }
+    const exFin = e.target.closest('[data-ex-finish]');
+    if (exFin) {
+      const who = ALL_RESIDENTS.find((x) => x.id === exFin.dataset.exFinish)?.name || '';
+      if (!window.confirm(`¿Entregar ya el examen de ${who}?\n\nSe califica con lo que lleva contestado.`)) return;
+      try { board = await adm('force_finish_resident', { targetId: exFin.dataset.exFinish }); lastSig = boardSig(board); toast('Examen entregado y calificado'); } catch { toast('No se pudo entregar'); }
+      keep();
       return;
     }
     const laneStop = e.target.closest('[data-bo-lane-stop]');
@@ -1404,6 +1440,19 @@ export function mount(root, rerender) {
     const act = actBtn.dataset.boAct;
     if (act !== 'launch') boSfx('pick');
 
+    if (act === 'sound') {
+      const on = toggleSound();
+      if (on) boSfx('confirm');
+      toast(on ? 'Sonidos activados' : 'Sonidos apagados');
+      rerenderNow();
+      return;
+    }
+    if (act === 'theme') {
+      const t = toggleTheme();
+      toast(t === 'dark' ? 'Modo oscuro' : 'Modo claro');
+      rerenderNow();
+      return;
+    }
     if (act === 'logout') {
       const live = Boolean(viewEx().active);
       const msg = live
@@ -1550,16 +1599,6 @@ export function mount(root, rerender) {
       }
       msgBusy = false;
       rerenderNow();
-      return;
-    }
-
-    if (act === 'csv') {
-      let detail = null;
-      if (viewEx().source === 'custom') {
-        try { detail = normalizeResults(await adm('results')); } catch {}
-      }
-      downloadCSV(buildRows(), detail);
-      toast('Reporte CSV descargado');
       return;
     }
 
