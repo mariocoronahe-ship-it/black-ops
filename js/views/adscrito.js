@@ -15,7 +15,10 @@ import { scrambleText } from '../fx/bo-scramble.js?v=20261204a';
 import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261203b';
 import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261122l';
 import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261122l';
-import { say, setMuted as setVoiceMuted, isMuted as isVoiceMuted, isUnlocked as voiceUnlocked, unlockDocenteVoice, welcomeOnce, replayWelcome, onVoiceChange, stopAll as stopVoice } from '../fx/docente-voice.js?v=20261122l';
+// Voz guía (voz de CALOT) retirada del panel: funciones vacías para no tocar el resto de la lógica.
+// Para volver a activarla, restaurar: import { ... } from '../fx/docente-voice.js?v=20261122l';
+const say = () => {}; const setVoiceMuted = () => {}; const isVoiceMuted = () => true; const voiceUnlocked = () => false;
+const unlockDocenteVoice = () => {}; const welcomeOnce = () => {}; const replayWelcome = () => {}; const onVoiceChange = () => {}; const stopVoice = () => {};
 
 export const section = 'biblio';
 
@@ -580,14 +583,7 @@ function tratadoCardHTML(compact = false) {
   </section>`;
 }
 
-function voiceBarHTML() {
-  const muted = isVoiceMuted();
-  return `<div class="bo-voice-bar" data-bo-voicebar>
-    <button type="button" class="btn btn-sm btn-ghost" data-bo-voice="toggle" aria-pressed="${muted ? 'false' : 'true'}">${muted ? '🔇 Voz guía apagada' : '🔊 Voz guía activa'}</button>
-    <button type="button" class="btn btn-sm btn-ghost" data-bo-voice="replay">↻ Escuchar bienvenida</button>
-    ${voiceUnlocked() || muted ? '' : '<span class="mono bo-voice-hint">Toque cualquier parte para activar la voz</span>'}
-  </div>`;
-}
+function voiceBarHTML() { return ''; }
 
 /* ---------- Piezas del HUD (mini gráficas estables entre actualizaciones) ---------- */
 const seeded = (key) => {
@@ -773,7 +769,6 @@ function hudHeroHTML(rows, ex, gradeFilterBar) {
     </div>
     <p class="bo-hud-lead">Elija una sección. Los residentes esperan en sala hasta que lance el examen desde la <b>Consola de examen</b>.</p>
     <div class="bo-hud-row">${gradeFilterBar}${hudWave()}</div>
-    <div class="bo-hud-row">${voiceBarHTML()}${hudSpectrum('voz', 40, 'is-voice')}</div>
     <span class="bo-hud-ruler" aria-hidden="true"></span>
   </header>`;
 }
@@ -1026,7 +1021,7 @@ function detectVoiceEvents(b) {
 // en cada actualización del tablero; se retira al salir del panel.
 let panelNeural = null;
 function ensurePanelNeural() {
-  if (panelNeural) return;
+  if (panelNeural || document.querySelector('.nx-room')) return; // Negatoscopio: la sala ya da el fondo
   const space = document.createElement('div');
   space.className = 'bo-space';
   space.setAttribute('aria-hidden', 'true');

@@ -9,10 +9,10 @@ import { store } from '../store.js?v=20261122l';
 import { esc } from '../ui.js';
 import { playUiSfx } from './audio.js?v=20261122l';
 import { unlockPortalAudio } from './portal-audio.js?v=20261122l';
-import { mountRedParticles } from './bo-particles.js?v=20261203b';
+import { NX_XRAY } from './nx-room.js?v=20261207a';
 import { boSfx, prefetchBoSfx, unlockBoSfx } from './bo-sfx.js?v=20261204a';
 import { scrambleText } from './bo-scramble.js?v=20261204a';
-import { playDocenteEntry } from './docente-entry.js?v=20261204a';
+import { playDocenteEntry } from './docente-entry.js?v=20261207a';
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
@@ -55,33 +55,15 @@ export function renderPulsingCoreHTML({ isOrbit = false } = {}) {
   return `<div class="boot-core${isOrbit ? ' is-orbit' : ''}" aria-hidden="true"><span class="boot-ring boot-ring-a"></span><span class="boot-ring boot-ring-b"></span></div>`;
 }
 
-// Espectro decorativo estable por grado (no cambia entre pintadas)
-function gradeSpecBars(key, n = 26) {
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
-  return Array.from({ length: n }, (_, i) => {
-    const env = Math.exp(-(((i - n * 0.5) / (n * 0.32)) ** 2));
-    return `<i style="--h:${Math.min(100, Math.round(14 + env * 70 + rnd() * 20))}%;--d:${(rnd() * 1.4).toFixed(2)}s"></i>`;
-  }).join('');
-}
-
 function renderGradeCardsHTML() {
-  return GRADE_META.map((g) => {
+  return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
     return `
-      <button type="button" class="bo-grade-card" data-grade="${g.key}" data-g="${g.key}" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
-        <span class="bo-grade-top">
-          <span class="bo-grade-pill">${esc(g.tag)}</span>
-          <span class="bo-grade-arrow" aria-hidden="true">→</span>
-        </span>
-        <span class="bo-grade-code">${g.key}<span class="bo-gems" aria-hidden="true">${g.gems}</span></span>
-        <span class="bo-grade-meta">
-          <span class="bo-grade-label">${esc(g.label)}</span>
-          <span class="bo-grade-count">${count} residentes</span>
-        </span>
-        <span class="bo-grade-spec" aria-hidden="true">${gradeSpecBars(g.key)}</span>
-        <span class="bo-grade-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button type="button" class="nx-film nx-gcard nx-rv" style="--i:${i + 2}" data-grade="${g.key}" data-g="${g.key}" data-mark="${g.key}-26" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
+        <span class="gl" aria-hidden="true"></span>
+        <span class="go" aria-hidden="true">ABRIR →</span>
+        <span class="code">${g.key}</span>
+        <span class="meta"><b>${esc(g.label)}</b><span class="nx-lbl">${count} residentes</span></span>
       </button>
     `;
   }).join('');
@@ -95,28 +77,20 @@ function renderCircularRosterHTML(grade, query = '', sealedSet = new Set()) {
     : list;
 
   if (!filtered.length) {
-    return `<div class="bo-roster-status" style="grid-column:1/-1;padding:28px 0">Sin coincidencias para "${esc(query)}"</div>`;
+    return `<div class="nx-rstatus" style="grid-column:1/-1;padding:28px 0">Sin coincidencias para "${esc(query)}"</div>`;
   }
 
   return filtered.map((r, i) => {
     const sealed = sealedSet.has(r.id);
-    const parts = String(r.short || r.name).trim().split(/\s+/);
-    const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0];
-    const last = parts.length > 1 ? parts[parts.length - 1] : '';
     return `
-      <button type="button" class="bo-orb-node${sealed ? ' is-sealed' : ''}" style="--i:${i}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
-        <span class="bo-big-wrap" aria-hidden="true">
-          <span class="bo-orb-burst"></span>
-          <span class="bo-big-flare"></span>
-          <span class="bo-big-ini">${esc(r.ini)}</span>
-          <span class="bo-orb-seal">EN USO</span>
+      <button type="button" class="nx-film nx-pcard nx-rv${sealed ? ' is-sealed' : ''}" style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
+        <span class="nx-av" aria-hidden="true">${esc(r.ini)}</span>
+        <span class="tx" aria-hidden="true">
+          <b data-scramble>${esc(r.short || r.name)}</b>
+          <small>${esc(r.grade)} · #${esc(r.num)}${r.guardia ? ` · GUARDIA ${esc(r.guardia)}` : ''}</small>
         </span>
-        <span class="bo-orb-name" aria-hidden="true">
-          <span class="bo-orb-first" data-scramble>${esc(first)}</span>
-          ${last ? `<span class="bo-orb-last" data-scramble>${esc(last)}</span>` : ''}
-        </span>
-        <span class="bo-orb-tag" aria-hidden="true"><i></i>${esc(r.grade)} · #${esc(r.num)}<i></i></span>
-        <span class="bo-orb-full">${esc(r.name)}</span>
+        <span class="go" aria-hidden="true">ENTRAR →</span>
+        <span class="seal" aria-hidden="true">EN USO</span>
       </button>
     `;
   }).join('');
@@ -126,31 +100,29 @@ function renderRevealCardHTML(prof) {
   const g = gradeMeta(prof.grade);
   const tema = String(prof.tema || '').trim();
   return `
-    <div class="bo-reveal-backdrop" data-reveal-cancel aria-hidden="true"></div>
-    <div class="bo-reveal-stage" data-g="${esc(prof.grade)}">
-      <span class="bo-reveal-rays" aria-hidden="true"></span>
-      <span class="bo-reveal-shock" aria-hidden="true"></span>
-      <article class="bo-card" data-card>
-        <span class="bo-card-holo" aria-hidden="true"></span>
-        <header class="bo-card-top">
-          <span class="bo-card-num">#${esc(prof.num || '')}</span>
-          <span class="bo-card-grade">${esc(prof.grade)} · ${esc(g.label)}</span>
+    <div class="nx-reveal-bg" data-reveal-cancel aria-hidden="true"></div>
+    <div class="nx-rstage" data-g="${esc(prof.grade)}">
+      <article class="nx-film nx-idcard" data-card data-mark="HGR72 · ID">
+        <header class="top">
+          <span class="nx-lbl">#${esc(prof.num || '')}</span>
+          <span class="nx-lbl" style="color:var(--g)">${esc(prof.grade)} · ${esc(g.label)}</span>
         </header>
-        <div class="bo-card-art">
-          <span class="bo-card-ring" aria-hidden="true"></span>
-          <span class="bo-card-ini" data-card-ini>${esc(prof.ini || '')}</span>
+        <div class="art">
+          ${NX_XRAY}
+          <span class="ring" aria-hidden="true"></span><span class="ring a" aria-hidden="true"></span>
+          <span class="ini" data-card-ini>${esc(prof.ini || '')}</span>
         </div>
-        <h2 class="bo-card-name">${esc(prof.short || prof.name)}</h2>
-        <p class="bo-card-full">${esc(prof.name)}</p>
-        ${tema ? `<p class="bo-card-tema">${esc(tema)}</p>` : ''}
-        <footer class="bo-card-foot">
-          <span class="bo-card-rarity">${esc(g.gems)} ${esc(g.rarity)}</span>
-          <span class="bo-card-org">HGR 72 · Cirugía General</span>
+        <h2 class="nx-card-name">${esc(prof.short || prof.name)}</h2>
+        <p class="full">${esc(prof.name)}</p>
+        ${tema ? `<p class="tema">${esc(tema)}</p>` : ''}
+        <footer class="foot">
+          <span class="nx-lbl">Identificación</span>
+          <span class="nx-lbl">HGR 72 · Cirugía General</span>
         </footer>
       </article>
-      <div class="bo-reveal-actions">
-        <button type="button" class="bo-reveal-ok" data-reveal-ok>Soy yo · Entrar →</button>
-        <button type="button" class="bo-reveal-no" data-reveal-cancel>No soy yo</button>
+      <div class="nx-ractions">
+        <button type="button" class="nx-btn" data-reveal-cancel>No soy yo</button>
+        <button type="button" class="nx-btn pri" data-reveal-ok>Soy yo · Entrar →</button>
       </div>
     </div>
   `;
@@ -158,76 +130,61 @@ function renderRevealCardHTML(prof) {
 
 export function renderBootPortadaHTML({ showDocente = false } = {}) {
   return `
-    <section class="bo-portal is-hud" aria-labelledby="bo-portal-title">
-      <div class="bo-space bo-portal-space" aria-hidden="true"><i class="neb n1"></i><i class="neb n2"></i><i class="neb n3"></i><i class="stars"></i><i class="stars s2"></i>${Array.from({ length: 9 }, (_, k) => `<i class="bokeh b${k}"></i>`).join('')}</div>
-      <canvas class="bo-particles-canvas" data-bo-particles aria-hidden="true"></canvas>
-
-      <div class="bo-portal-shell">
-        <header class="bo-portal-head" data-portal-head>
-          <div class="bo-ptop" aria-hidden="true">
-            <span class="bo-ptop-l"><i></i>HGR 72 · CIRUGÍA GENERAL</span>
-            <span class="bo-ptop-c"><i></i>SYSTEM: ONLINE // SELECT-GRADE<i></i></span>
-            <span class="bo-ptop-r">BLACK OPS // EVAL R1–R4</span>
-          </div>
-          <span class="bo-kicker"><i aria-hidden="true"></i>HGR 72 · CIRUGÍA GENERAL</span>
-          <h1 id="bo-portal-title" class="bo-portal-title"><span class="bo-chrome">EVALUACIÓN</span> <em>BLACK OPS<i class="bo-hud-flare" aria-hidden="true"></i></em></h1>
-          <p class="bo-portal-sub" data-portal-sub>Elige tu grado para abrir tu módulo de residentes.</p>
-        </header>
-
-        <div data-grades-stage>
-          <footer class="bo-docente-footer">
-            <button type="button" class="bo-docente-cta is-cine" data-docente-toggle aria-expanded="${showDocente ? 'true' : 'false'}" aria-label="Panel de la Dra. Araceli Hernández Vargas · Acceso docente">
-              <span class="bo-dc-scan" aria-hidden="true"></span>
-              <span class="bo-dc-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              <span class="bo-docente-cta-left">
-                <span class="bo-dc-bio" aria-hidden="true">
-                  <i class="bo-dc-ring"></i><i class="bo-dc-ring r2"></i>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11c0 3.5-1 6.5-2.6 8.6"/><path d="M8.5 9.5A4 4 0 0 1 16 11c0 2.6-.4 5-1.2 7"/><path d="M5.6 15.5c.6-1.4.9-2.9.9-4.5a5.5 5.5 0 0 1 9.2-4.1"/><path d="M18.2 9.5c.2.5.3 1 .3 1.5 0 1.4-.1 2.8-.4 4.1"/><path d="M3.6 9.7A8.5 8.5 0 0 1 19.9 7.7"/><path d="M12 14.5c-.2 1.7-.7 3.3-1.3 4.7"/></svg>
-                </span>
-                <span class="bo-docente-cta-txt">
-                  <small class="bo-dc-kicker">ACCESO RESTRINGIDO · NIVEL 5</small>
-                  <strong>DRA. ARACELI <em>HERNÁNDEZ</em></strong>
-                  <small class="bo-dc-sub">Coordinación docente · Control de examen</small>
-                </span>
-              </span>
-              <span class="bo-docente-cta-go">Acceder <b aria-hidden="true">→</b></span>
-            </button>
-
-            <div class="bo-docente-panel" data-docente-panel ${showDocente ? '' : 'hidden'}>
-              <span class="bo-docente-title">▸ INGRESE SU CLAVE DE COORDINACIÓN</span>
-              <form class="bo-docente-form" data-boot-login autocomplete="off" novalidate>
-                <input name="c" type="password" inputmode="numeric" class="bo-docente-input" placeholder="Contraseña" aria-label="Contraseña del Panel Dra. Hernández" autocomplete="off" autocapitalize="off" />
-                <button type="submit" class="bo-docente-submit">Entrar →</button>
-              </form>
-              <p class="bo-docente-msg" data-boot-msg aria-live="polite"></p>
-            </div>
-          </footer>
-          <div class="bo-grades-grid" role="list" aria-label="Grupos de residencia R1 a R4">
-            ${renderGradeCardsHTML()}
-          </div>
-
+    <section class="nx-portal" aria-labelledby="bo-portal-title">
+      <div class="nx-pshell">
+        <div class="nx-ptop">
+          <span class="nx-lbl nx-live"><i aria-hidden="true"></i>HGR 72 · Cirugía General</span>
+          <span class="nx-lbl">Evaluación de residentes · R1–R4</span>
         </div>
 
-        <div class="bo-grade-module" data-roster-stage hidden>
-          <div class="bo-module-bar">
-            <button type="button" class="bo-back-btn" data-grade-back>← Todos los grados</button>
-            <div class="bo-module-id">
-              <span class="bo-grade-chip" data-roster-grade-code>R1</span>
-              <span class="bo-module-id-txt">
-                <strong data-roster-grade-title>Módulo R1 · Primer Año</strong>
-                <small data-roster-grade-meta>8 residentes · Selecciona tu perfil</small>
+        <header class="nx-phead" data-portal-head>
+          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black Ops</em></h1>
+          <p class="nx-lbl" data-portal-sub>Elige tu grado para entrar a tu módulo</p>
+          <i class="nx-flare" aria-hidden="true"></i>
+        </header>
+
+        <div class="nx-stage" data-grades-stage>
+          <button type="button" class="nx-film nx-dcta nx-rv" style="--i:1" data-docente-toggle aria-expanded="${showDocente ? 'true' : 'false'}" aria-label="Panel de la Dra. Araceli Hernández Vargas · Acceso docente">
+            <span class="nx-dcta-l">
+              <span class="nx-seal" aria-hidden="true">AH</span>
+              <span>
+                <span class="nx-lbl" style="font-size:10px">Acceso restringido · Coordinación</span>
+                <strong>Dra. Araceli <em>Hernández</em></strong>
+                <small class="sub">Panel docente · control del examen</small>
               </span>
-            </div>
-            <input type="search" class="bo-search-input" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
+            </span>
+            <span class="nx-btn pri" aria-hidden="true">Acceder →</span>
+          </button>
+
+          <div class="nx-film nx-dpanel" data-docente-panel ${showDocente ? '' : 'hidden'}>
+            <span class="nx-lbl">Ingrese su clave de coordinación</span>
+            <form class="nx-dform" data-boot-login autocomplete="off" novalidate>
+              <input name="c" type="password" inputmode="numeric" class="nx-input" placeholder="Contraseña" aria-label="Contraseña del Panel Dra. Hernández" autocomplete="off" autocapitalize="off" />
+              <button type="submit" class="nx-btn red">Entrar →</button>
+            </form>
+            <p class="nx-dmsg" data-boot-msg aria-live="polite"></p>
           </div>
 
-          <div class="bo-roster-status" data-roster-status aria-live="polite">SELECCIONA TU PERFIL PARA INGRESAR A LA SALA DE ESPERA</div>
+          <div class="nx-grades" role="list" aria-label="Grupos de residencia R1 a R4">
+            ${renderGradeCardsHTML()}
+          </div>
+        </div>
 
-          <div class="bo-game-grid" data-roster-list role="list"></div>
+        <div class="nx-roster" data-roster-stage hidden>
+          <div class="nx-rbar">
+            <div>
+              <button type="button" class="nx-btn" data-grade-back style="font-size:12.5px;padding:8px 14px">← Cambiar grado</button>
+              <h2 class="nx-title">¿Quién <em>eres</em>?</h2>
+              <p class="nx-lbl"><span data-roster-grade-code>R1</span> · <span data-roster-grade-title>Primer Año</span> · <span data-roster-grade-meta>8 residentes</span></p>
+            </div>
+            <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
+          </div>
+          <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
+          <div class="nx-plist" data-roster-list role="list"></div>
         </div>
       </div>
 
-      <div class="bo-reveal" data-bo-reveal hidden role="dialog" aria-modal="true" aria-label="Confirma tu identidad"></div>
+      <div class="nx-reveal" data-bo-reveal hidden role="dialog" aria-modal="true" aria-label="Confirma tu identidad"></div>
     </section>
   `;
 }
@@ -241,7 +198,6 @@ export function wireBootPortada(container, onEnter) {
   let activeGrade = null;
   let sealedIds = new Set();
 
-  const stopParticles = mountRedParticles(container.querySelector('[data-bo-particles]'));
   prefetchBoSfx();
   let scrambleStops = [];
 
@@ -293,7 +249,7 @@ export function wireBootPortada(container, onEnter) {
     if (reduced || !rosterList) return;
     const step = () => {
       if (rosterList.classList.contains('has-pick') || rosterList.matches(':hover')) return;
-      const nodes = [...rosterList.querySelectorAll('.bo-orb-node:not(.is-sealed)')];
+      const nodes = [...rosterList.querySelectorAll('.nx-pcard:not(.is-sealed)')];
       if (!nodes.length) return;
       nodes.forEach((n) => n.classList.remove('is-spot'));
       spotIdx = (spotIdx + 1 + Math.floor(Math.random() * 2)) % nodes.length;
@@ -319,10 +275,10 @@ export function wireBootPortada(container, onEnter) {
     activeGrade = grade;
     if (rosterStage) rosterStage.dataset.g = grade;
     if (rosterCode) rosterCode.textContent = grade;
-    if (rosterTitle) rosterTitle.textContent = `Módulo ${grade} · ${meta.label}`;
-    if (rosterMeta) rosterMeta.textContent = `${list.length} residentes · Cirugía General HGR 72`;
+    if (rosterTitle) rosterTitle.textContent = meta.label;
+    if (rosterMeta) rosterMeta.textContent = `${list.length} residentes`;
     if (rosterSearch) rosterSearch.value = '';
-    if (rosterStatus) rosterStatus.textContent = 'SELECCIONA TU PERFIL PARA INGRESAR A LA SALA DE ESPERA';
+    if (rosterStatus) rosterStatus.textContent = 'Toca tu nombre para entrar a la sala de espera';
     if (portalHead) portalHead.hidden = true;
     if (gradesStage) gradesStage.hidden = true;
     if (rosterStage) rosterStage.hidden = false;
@@ -376,7 +332,7 @@ export function wireBootPortada(container, onEnter) {
     pendingNode = nodeEl;
     rosterList?.classList.add('has-pick');
     nodeEl?.classList.add('is-picked', 'is-bursting');
-    if (rosterStatus) rosterStatus.textContent = `ABRIENDO IDENTIFICACIÓN · ${prof.name.toUpperCase()}…`;
+    if (rosterStatus) rosterStatus.textContent = `Abriendo identificación · ${prof.name}…`;
     try { navigator.vibrate?.([14, 40, 20]); } catch {}
     boSfx('pick');
 
@@ -386,7 +342,7 @@ export function wireBootPortada(container, onEnter) {
       reveal.classList.toggle('is-reduced', !!reduced);
       requestAnimationFrame(() => reveal.classList.add('is-open'));
       boSfx('reveal', prof.grade);
-      const nm = reveal.querySelector('.bo-card-name');
+      const nm = reveal.querySelector('.nx-card-name');
       if (nm) scrambleStops.push(scrambleText(nm, nm.textContent, { duration: 650, delay: 260 }));
       setTimeout(() => reveal.querySelector('[data-reveal-ok]')?.focus({ preventScroll: true }), reduced ? 0 : 700);
     }, reduced ? 0 : 420);
@@ -401,7 +357,7 @@ export function wireBootPortada(container, onEnter) {
     }
     pendingNode?.classList.remove('is-picked', 'is-bursting');
     rosterList?.classList.remove('has-pick');
-    if (rosterStatus) rosterStatus.textContent = 'SELECCIONA TU PERFIL PARA INGRESAR A LA SALA DE ESPERA';
+    if (rosterStatus) rosterStatus.textContent = 'Toca tu nombre para entrar a la sala de espera';
     pendingProf = null;
     pendingNode = null;
     boSfx('cancel');
@@ -450,7 +406,7 @@ export function wireBootPortada(container, onEnter) {
   const say = (text, cls = '') => {
     if (msg) {
       msg.textContent = text;
-      msg.className = `bo-docente-msg ${cls}`;
+      msg.className = `nx-dmsg ${cls}`;
     }
   };
 
@@ -503,7 +459,7 @@ export function wireBootPortada(container, onEnter) {
   const onSearch = () => paintRoster();
 
   const onHover = (e) => {
-    const hit = e.target.closest?.('.bo-grade-card, .bo-orb-node, .bo-docente-cta');
+    const hit = e.target.closest?.('.nx-gcard, .nx-pcard, .nx-dcta');
     if (!hit || hit.contains(e.relatedTarget)) return;
     if (rosterList?.classList.contains('has-pick')) return;
     boSfx('hover');
@@ -526,7 +482,6 @@ export function wireBootPortada(container, onEnter) {
     container.removeEventListener('pointerdown', onFirstGesture);
     reveal?.removeEventListener('pointermove', onHoloMove);
     document.removeEventListener('keydown', onKey);
-    stopParticles();
     window.clearTimeout(timerId);
     window.clearTimeout(sealTimer);
     form?.removeEventListener('submit', onSubmit);
