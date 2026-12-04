@@ -154,6 +154,8 @@ export function setPerfil(id) {
   try {
     sessionStorage.setItem(PERFIL_KEY, id);
     sessionStorage.setItem('calot:rol', isAds ? 'adscrito' : 'residente');
+    // Al entrar, el panel docente abre siempre en «Módulos» (Examen en vivo / Expediente)
+    sessionStorage.removeItem('bo:panel-mode');
   } catch {}
   try {
     localStorage.setItem(PERFIL_KEY, id);
@@ -184,3 +186,32 @@ export function doctorTitle(rawName) {
   if (me && (!raw || raw.toLowerCase() === String(me.short || '').toLowerCase())) return me.name;
   return raw ? `Dr. ${raw}` : (me?.name || 'Dr. Residente');
 }
+
+// ======================= Datos editados por la Dra. (nombre, guardia, tema, exposición) =======================
+// Llegan del servidor (GET /api/examen → roster) y se guardan en caché para que el selector
+// muestre los cambios aunque no haya señal. Se aplican sobre los mismos objetos (residentes y perfiles).
+export const ROSTER_KEY = 'bo:roster:v1';
+const BASE_ROSTER = Object.fromEntries(ALL_RESIDENTS.map((r) => [r.id, { name: r.name, short: r.short, ini: r.ini, guardia: r.guardia, tema: r.tema || '', expone: '', exponeTema: '' }]));
+let rosterSig = '';
+
+export function applyRoster(map, { save = true } = {}) {
+  const m = map && typeof map === 'object' ? map : {};
+  const sig = JSON.stringify(m);
+  if (sig === rosterSig) return false;
+  rosterSig = sig;
+  for (const r of ALL_RESIDENTS) {
+    const merged = { ...BASE_ROSTER[r.id], ...(m[r.id] || {}) };
+    Object.assign(r, merged);
+    if (PROFILES[r.id]) Object.assign(PROFILES[r.id], merged, { title: merged.name });
+  }
+  if (save) { try { localStorage.setItem(ROSTER_KEY, sig); } catch {} }
+  try { window.dispatchEvent(new CustomEvent('bo:roster')); } catch {}
+  return true;
+}
+
+export const baseRoster = (id) => BASE_ROSTER[id] || null;
+
+try {
+  const cached = localStorage.getItem(ROSTER_KEY);
+  if (cached) applyRoster(JSON.parse(cached), { save: false });
+} catch {}

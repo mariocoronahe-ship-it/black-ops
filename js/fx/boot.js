@@ -1,21 +1,22 @@
-import { store } from '../store.js?v=20261208c';
-import { esc } from '../ui.js?v=20261208c';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208c';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208c';
-import { scrambleText } from './bo-scramble.js?v=20261208c';
-import { playDocenteEntry } from './docente-entry.js?v=20261208c';
-import { organ } from './atlas.js?v=20261208c';
+import { store } from '../store.js?v=20261209a';
+import { esc } from '../ui.js?v=20261209a';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261209a';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261209a';
+import { scrambleText } from './bo-scramble.js?v=20261209a';
+import { playDocenteEntry } from './docente-entry.js?v=20261209a';
+import { organ } from './atlas.js?v=20261209a';
 
 const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
+  applyRoster,
   profileByCode,
   setPerfil,
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261208c';
+} from '../perfil.js?v=20261209a';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -79,15 +80,25 @@ function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
 
   return filtered.map((r, i) => {
     const sealed = sealedSet.has(r.id);
+    const tema = String(r.tema || '').split('·').map((t) => t.trim()).filter(Boolean).slice(0, 3);
+    const first = String(r.name || '').replace(/^dra?\.\s*/i, '');
     return `
-      <button type="button" class="nx-film nx-pcard${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
-        <span class="nx-mono nx-av" aria-hidden="true">${esc(r.ini)}</span>
+      <button type="button" class="nx-film nx-pcard ax-ficha${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
+        <span class="ax-f-top" aria-hidden="true">
+          <span class="ax-f-num">Nº ${esc(r.num)}</span>
+          ${r.guardia ? `<span class="ax-f-guard">Guardia <b>${esc(r.guardia)}</b></span>` : ''}
+        </span>
+        <span class="ax-f-medal nx-av" aria-hidden="true"><i>${esc(r.ini)}</i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="25.5"/></svg></span>
         <span class="tx" aria-hidden="true">
           <b data-scramble>${esc(r.short || r.name)}</b>
-          <small>${esc(r.grade)} · #${esc(r.num)}${r.guardia ? ` · GUARDIA ${esc(r.guardia)}` : ''}</small>
+          <small>${esc(first)}</small>
         </span>
-        <span class="go" aria-hidden="true">ENTRAR →</span>
-        <span class="seal" aria-hidden="true">EN USO</span>
+        ${tema.length ? `<span class="ax-f-tema" aria-hidden="true">${tema.map((t) => `<em>${esc(t)}</em>`).join('')}</span>` : '<span class="ax-f-tema is-empty" aria-hidden="true"><em>Cirugía General · HGR 72</em></span>'}
+        <span class="ax-f-foot" aria-hidden="true">
+          <span class="ax-f-rule"></span>
+          <span class="go">Entrar <i>→</i></span>
+          <span class="seal">En uso</span>
+        </span>
       </button>
     `;
   }).join('');
@@ -274,6 +285,8 @@ export function wireBootPortada(container, onEnter) {
       const data = r.ok ? await r.json() : null;
       const now = Number(data?.serverNow) || Date.now();
       const res = data?.residents || {};
+      // Cambios de la Dra. (nombre, guardia, tema): se ven al momento en el selector
+      if (data?.roster && applyRoster(data.roster) && activeGrade && !rosterList?.classList.contains('has-pick')) paintRoster();
       const nextSealed = new Set();
       for (const item of ALL_RESIDENTS) {
         const seen = Number(res[item.id]?.lastSeen) || 0;

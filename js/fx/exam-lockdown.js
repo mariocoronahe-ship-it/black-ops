@@ -5,14 +5,14 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261208c';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208c';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208c';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208c';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208c';
-import { esc, toast } from '../ui.js?v=20261208c';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208c';
-import { organ } from './atlas.js?v=20261208c';
+import { store, questions, loadStoreData } from '../store.js?v=20261209a';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261209a';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261209a';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261209a';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261209a';
+import { esc, toast } from '../ui.js?v=20261209a';
+import { detectCurrentBrowser } from './browser-check.js?v=20261209a';
+import { organ } from './atlas.js?v=20261209a';
 const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
@@ -74,6 +74,11 @@ export function examOrderFor(sessionId, residentId, n) {
   return seededShuffle(Array.from({ length: n }, (_, i) => i), `${sessionId}:${residentId}:questions`);
 }
 
+/** Orden en que el residente ve los incisos de una pregunta (posición mostrada → inciso original). */
+export function optionOrderFor(sessionId, residentId, orig, n) {
+  return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
+}
+
 function currentSectionLabel() {
   const h = (location.hash || '#/inicio').replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'inicio';
   return SECTION_LABELS[h] || h;
@@ -100,8 +105,9 @@ export async function fetchExamBoard() {
   return r.json();
 }
 
+export const perfilCode = () => (perfilId() === 'mario' ? '12' : '1234');
 export async function adminExamAction(action, extra = {}) {
-  const code = perfilId() === 'mario' ? '12' : '1234';
+  const code = perfilCode();
   return apiPost({ action, code, ...extra });
 }
 
@@ -111,9 +117,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261208c'),
-        import('../data/juegos_drive_v1.js?v=20261208c'),
-        import('../data/juegos_drive_v2.js?v=20261208c'),
+        import('../data/juegos_argos.js?v=20261209a'),
+        import('../data/juegos_drive_v1.js?v=20261209a'),
+        import('../data/juegos_drive_v2.js?v=20261209a'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -293,7 +299,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261208c');
+    const m = await import('./exam-review.js?v=20261209a');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -421,7 +427,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261208c').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261209a').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -472,7 +478,7 @@ export function initExamLockdownMonitor() {
       if (fc) {
         let exam0 = null;
         try {
-          const r0 = await fetch(ENDPOINT, { cache: 'no-store' });
+          const r0 = await fetch(`${ENDPOINT}?grade=${encodeURIComponent(perfil()?.grade || '')}`, { cache: 'no-store' });
           if (r0.ok) {
             const j0 = await r0.json();
             exam0 = j0?.exam || null;
@@ -955,7 +961,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       const q = list[orig];
       const key = testKey && TEST_ALWAYS_A.includes(p.id) ? testKey[orig] : null;
       const opts = orderOptions(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`, key != null, (o) => o.i === key);
-      return { orig, stem: q.stem, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
+      return { orig, stem: q.stem, img: q.img || '', options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
   } else {
     qs = await buildQuestionPool(exam.topic, exam.questionCount || 15, seedStr, TEST_ALWAYS_A.includes(p.id));
@@ -1259,6 +1265,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
             <button type="button" class="bo-flag-btn ${st.flags[st.qIdx] ? 'is-on' : ''}" data-bo-flag aria-pressed="${st.flags[st.qIdx] ? 'true' : 'false'}">${st.flags[st.qIdx] ? 'Marcada para revisar' : 'Marcar para revisar'}</button>
           </div>
           <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
+          ${q.img ? `<figure class="bo-q-img"><img src="/api/examen?img=${encodeURIComponent(q.img)}" alt="Imagen de la pregunta" loading="eager" draggable="false" data-bo-qimg></figure>` : ''}
           <div class="bo-options-list" role="radiogroup" aria-label="Opciones de respuesta">
             ${q.options.map((_, idx) => `
               <button type="button" class="bo-opt-btn ${chosen === idx ? 'is-chosen' : ''}" data-bo-opt="${idx}" role="radio" aria-checked="${chosen === idx ? 'true' : 'false'}" aria-label="Opción ${LETTERS[idx]}">
@@ -1424,7 +1431,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261208c').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261209a').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;

@@ -15,6 +15,25 @@ const KEY_QS = 'blackops:examen:qs:v1';
 const CLOUD_QS_CODE = 'BLACKOPS-EXAM-QS-R2-HGR72-2026-V1';
 const MAX_QUESTIONS = 120;
 
+// Carriles por grado: cada grado (R1–R4) tiene su propio examen, así la docente puede correr
+// al mismo tiempo un examen de R1, otro de R2 y otro de R3. «ALL» lanza el mismo examen en los cuatro.
+const LANES = ['R1', 'R2', 'R3', 'R4'];
+const laneKey = (g) => `blackops:examen:cfg:v3:${g}`;
+const laneCode = (g) => `${CLOUD_CFG_CODE}-LANE-${g}`;
+// Preguntas por carga (sello de tiempo): dos carriles que comparten examen comparten documento
+const qsKeyOf = (stamp) => `blackops:examen:qs:v2:${stamp}`;
+const qsCodeOf = (stamp) => `${CLOUD_QS_CODE}-${stamp}`;
+// Datos de residentes que la docente edita: nombre, guardia, tema (público, sin datos sensibles)
+const KEY_ROSTER = 'blackops:roster:v1';
+const CLOUD_ROSTER_CODE = 'BLACKOPS-ROSTER-HGR72-2026-V1';
+// Expediente académico (evaluaciones, PUEM, tesis, historial): cifrado y solo para la docente
+const KEY_EXP = 'blackops:expediente:v1';
+const CLOUD_EXP_CODE = 'BLACKOPS-EXPEDIENTE-HGR72-2026-V1';
+// Imágenes de preguntas
+const imgKey = (id) => `blackops:examen:img:${id}`;
+const imgCode = (id) => `BLACKOPS-EXAM-IMG-${id}`;
+const MAX_IMG_CHARS = 420000;
+
 /* MODO DE PRUEBA (apagado para examen real). */
 const TEST_ALWAYS_A = new Set([]);
 const TEST_MULTI_TAB = false;
@@ -39,6 +58,11 @@ let memExam = null;
 let memResidents = null;
 let memQsRaw = null; // documento cifrado (modo memoria)
 let qsCache = { stamp: 0, content: null };
+const memLanes = {};
+const memQsByStamp = {};
+const memImgs = {};
+let memRoster = null;
+let memExp = null;
 // Pruebas locales: BO_EXAM_MEMORY=1 guarda todo en memoria (no toca la nube compartida)
 const MEMORY_ONLY = process.env.BO_EXAM_MEMORY === '1';
 
@@ -202,17 +226,89 @@ async function loadQuestions(cfg, exam) {
   const stamp = exam?.custom?.uploadedAt || 0;
   if (!stamp) return null;
   if (qsCache.stamp === stamp && qsCache.content) return qsCache.content;
-  const raw = await loadDoc(cfg, KEY_QS, CLOUD_QS_CODE, () => memQsRaw);
-  const content = decryptJSON(raw);
+  let content = decryptJSON(await loadDoc(cfg, qsKeyOf(stamp), qsCodeOf(stamp), () => memQsByStamp[stamp] || null));
+  if (!(content && content.uploadedAt === stamp)) {
+    // Examen subido antes de los carriles: vive en la llave única anterior
+    content = decryptJSON(await loadDoc(cfg, KEY_QS, CLOUD_QS_CODE, () => memQsRaw));
+  }
   if (content && content.uploadedAt === stamp) qsCache = { stamp, content };
   return content && content.uploadedAt === stamp ? content : null;
 }
 
 async function saveQuestions(cfg, content) {
-  const doc = content ? encryptJSON(content) : { cleared: Date.now() };
-  memQsRaw = doc;
-  qsCache = content ? { stamp: content.uploadedAt, content } : { stamp: 0, content: null };
-  await saveDoc(cfg, KEY_QS, CLOUD_QS_CODE, doc);
+  if (!content) { qsCache = { stamp: 0, content: null }; return; }
+  const doc = encryptJSON(content);
+  memQsByStamp[content.uploadedAt] = doc;
+  qsCache = { stamp: content.uploadedAt, content };
+  await saveDoc(cfg, qsKeyOf(content.uploadedAt), qsCodeOf(content.uploadedAt), doc);
+}
+
+// ---------------- Carriles por grado ----------------
+let legacyCache = null;
+async function loadLane(cfg, g) {
+  const doc = await loadDoc(cfg, laneKey(g), laneCode(g), () => memLanes[g] || null);
+  if (doc && typeof doc === 'object' && doc.lane === g) return (memLanes[g] = { ...defaultExam(), ...doc });
+  // Primera vez: se hereda el examen único anterior (si iba para todos o para este grado)
+  if (!legacyCache) legacyCache = await loadExam(cfg);
+  const legacy = legacyCache;
+  const inherit = legacy && (legacy.targetGrade === 'ALL' || legacy.targetGrade === g);
+  const base = inherit ? { ...defaultExam(), ...legacy } : { ...defaultExam(), custom: legacy?.custom || null, msgs: legacy?.msgs || [] };
+  base.lane = g;
+  base.targetGrade = g;
+  return (memLanes[g] = base);
+}
+
+async function loadLanes(cfg) {
+  legacyCache = null;
+  const list = await Promise.all(LANES.map((g) => loadLane(cfg, g)));
+  return Object.fromEntries(LANES.map((g, i) => [g, list[i]]));
+}
+
+async function saveLane(cfg, g, ex) {
+  ex.lane = g;
+  ex.targetGrade = g;
+  memLanes[g] = ex;
+  await saveDoc(cfg, laneKey(g), laneCode(g), ex);
+}
+
+const laneTargets = (grade) => (LANES.includes(grade) ? [grade] : LANES);
+
+// Examen «principal» para quien no pide un grado: el activo más reciente o el último usado
+function primaryExam(lanes, grade) {
+  if (LANES.includes(grade)) return lanes[grade];
+  const list = LANES.map((g) => lanes[g]);
+  const active = list.filter((e) => e.active).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+  const pick = active[0] || [...list].sort((a, b) => Math.max(b.startedAt || 0, b.endedAt || 0) - Math.max(a.startedAt || 0, a.endedAt || 0))[0];
+  // Si el mismo examen corre en los cuatro grados se presenta como «para todos»
+  const same = list.every((e) => e.sessionId === pick.sessionId && e.active === pick.active);
+  return { ...pick, targetGrade: same ? 'ALL' : pick.targetGrade };
+}
+
+// ---------------- Datos editables por la docente ----------------
+const GUARDIAS = new Set(['A', 'B', 'C', 'D', '']);
+function cleanRoster(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!VALID_R2.has(id) || !v || typeof v !== 'object') continue;
+    const s = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const o = {};
+    if (v.name != null) o.name = s(v.name, 80);
+    if (v.short != null) o.short = s(v.short, 40);
+    if (v.ini != null) o.ini = s(v.ini, 3).toUpperCase();
+    if (v.guardia != null && GUARDIAS.has(String(v.guardia).toUpperCase())) o.guardia = String(v.guardia).toUpperCase();
+    if (v.tema != null) o.tema = s(v.tema, 140);
+    if (v.expone != null) o.expone = /^\d{4}-\d{2}-\d{2}$/.test(String(v.expone)) ? String(v.expone) : '';
+    if (v.exponeTema != null) o.exponeTema = s(v.exponeTema, 140);
+    out[id] = o;
+  }
+  return out;
+}
+
+async function loadRoster(cfg) {
+  const raw = await loadDoc(cfg, KEY_ROSTER, CLOUD_ROSTER_CODE, () => memRoster || {});
+  memRoster = cleanRoster(raw && raw.roster ? raw.roster : raw);
+  return memRoster;
 }
 
 function cleanQuestions(list) {
@@ -224,7 +320,8 @@ function cleanQuestions(list) {
     const options = (Array.isArray(q.options) ? q.options : []).map((o) => String(o || '').trim().slice(0, 1200)).filter(Boolean).slice(0, 8);
     const answer = Math.round(Number(q.answer));
     if (!stem || options.length < 2 || !(answer >= 0 && answer < options.length)) return null;
-    out.push({ stem, options, answer });
+    const img = /^[a-f0-9]{16,40}$/.test(String(q.img || '')) ? String(q.img) : '';
+    out.push(img ? { stem, options, answer, img } : { stem, options, answer });
   }
   return out.length ? out : null;
 }
@@ -403,23 +500,52 @@ function derive(r, exam) {
   return out;
 }
 
+// exam puede ser un examen o el mapa de carriles { R1, R2, R3, R4 }: cada residente se deriva con el de su grado
 function deriveAll(residents, exam) {
   const o = {};
+  const byLane = exam && exam.R1 && exam.R2 && !exam.sessionId;
   for (const [k, v] of Object.entries(residents || {})) {
-    const d = derive(v, exam);
+    const d = derive(v, byLane ? exam[gradeOfResidentId(k)] : exam);
     delete d.picks; // las respuestas elegidas solo las ve la docente (acción 'results')
     o[k] = d;
   }
   return o;
 }
 
+function sendImage(res, doc) {
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(String(doc?.d || ''));
+  if (!m) return send(res, 404, { error: 'not_found' });
+  res.statusCode = 200;
+  res.setHeader('Content-Type', m[1]);
+  res.setHeader('Cache-Control', 'private, max-age=86400');
+  res.end(Buffer.from(m[2], 'base64'));
+}
+
+const ADMIN_ACTIONS = ['launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'];
+
 export default async function handler(req, res) {
   const cfg = redisEnv();
 
   try {
     if (req.method === 'GET') {
-      const [exam, residents] = await Promise.all([loadExam(cfg), loadResidents(cfg)]);
-      return send(res, 200, { configured: true, exam, residents: deriveAll(residents, exam), serverNow: Date.now() });
+      const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+      // Imagen de una pregunta
+      if (q.img) {
+        const id = String(q.img);
+        if (!/^[a-f0-9]{16,40}$/.test(id)) return send(res, 400, { error: 'bad_id' });
+        const doc = await loadDoc(cfg, imgKey(id), imgCode(id), () => memImgs[id] || null);
+        return sendImage(res, doc);
+      }
+      const grade = String(q.grade || '').toUpperCase();
+      const [lanes, residents, roster] = await Promise.all([loadLanes(cfg), loadResidents(cfg), loadRoster(cfg)]);
+      return send(res, 200, {
+        configured: true,
+        exam: primaryExam(lanes, grade),
+        exams: lanes,
+        residents: deriveAll(residents, lanes),
+        roster,
+        serverNow: Date.now(),
+      });
     }
 
     if (req.method === 'POST') {
@@ -429,164 +555,225 @@ export default async function handler(req, res) {
       const now = Date.now();
 
       // ---------------- ACCIONES DOCENTES (Dra. Hernández HE / Dr. Mario 12) ----------------
-      if (['launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message'].includes(action)) {
+      if (ADMIN_ACTIONS.includes(action)) {
         const code = String(body?.code || '').trim().toLowerCase();
         if (!ADMIN_CODES.has(code)) return send(res, 403, { error: 'forbidden' });
 
-        const [exam, residents] = await Promise.all([loadExam(cfg), loadResidents(cfg)]);
-        const reply = (ex, rs) => send(res, 200, { ok: true, exam: ex, residents: deriveAll(rs, ex) });
+        // Datos de residentes (nombre, guardia, tema, exposición)
+        if (action === 'roster_save') {
+          const roster = cleanRoster(body.roster);
+          memRoster = roster;
+          await saveDoc(cfg, KEY_ROSTER, CLOUD_ROSTER_CODE, { roster, updatedAt: now });
+          return send(res, 200, { ok: true, roster });
+        }
+        // Expediente académico cifrado
+        if (action === 'exp_get') {
+          const raw = await loadDoc(cfg, KEY_EXP, CLOUD_EXP_CODE, () => memExp);
+          const data = decryptJSON(raw);
+          return send(res, 200, { ok: true, data: data || null });
+        }
+        if (action === 'exp_save') {
+          const data = body.data && typeof body.data === 'object' ? body.data : null;
+          if (!data) return send(res, 400, { error: 'bad_data' });
+          if (JSON.stringify(data).length > 600000) return send(res, 413, { error: 'too_large' });
+          let doc;
+          try { doc = encryptJSON({ ...data, savedAt: now }); } catch { return send(res, 500, { error: 'no_secret' }); }
+          memExp = doc;
+          await saveDoc(cfg, KEY_EXP, CLOUD_EXP_CODE, doc);
+          return send(res, 200, { ok: true, savedAt: now });
+        }
+        if (action === 'upload_img') {
+          const d = String(body.data || '');
+          if (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d)) return send(res, 400, { error: 'bad_image' });
+          if (d.length > MAX_IMG_CHARS) return send(res, 413, { error: 'too_large' });
+          const id = crypto.randomBytes(12).toString('hex');
+          memImgs[id] = { d };
+          await saveDoc(cfg, imgKey(id), imgCode(id), { d });
+          return send(res, 200, { ok: true, id });
+        }
 
-        // Mensajes y alertas de la docente → a todos o a un residente. Viajan en la configuración
-        // del examen (que cada celular ya lee en su pulso), últimos 25.
+        const [lanes, residents] = await Promise.all([loadLanes(cfg), loadResidents(cfg)]);
+        const grade = String(body.grade || body.targetGrade || 'ALL').toUpperCase();
+        const targets = laneTargets(grade);
+        const reply = () => send(res, 200, { ok: true, exam: primaryExam(lanes, grade), exams: lanes, residents: deriveAll(residents, lanes) });
+        const saveTargets = (list = targets) => Promise.all(list.map((g) => saveLane(cfg, g, lanes[g])));
+
+        // Mensajes y alertas → a todos (de los carriles elegidos) o a un residente (a su carril)
         if (action === 'send_message') {
           const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
           const to = String(body.to || 'all');
           if (!text) return send(res, 400, { error: 'empty' });
           if (to !== 'all' && !VALID_R2.has(to)) return send(res, 400, { error: 'invalid_resident' });
           const msg = { id: `m-${now}-${Math.random().toString(36).slice(2, 6)}`, at: now, to, kind: body.kind === 'alerta' ? 'alerta' : 'mensaje', text };
-          exam.msgs = [...(Array.isArray(exam.msgs) ? exam.msgs : []), msg].slice(-25);
-          await saveExam(cfg, exam);
-          return reply(exam, residents);
+          const list = to === 'all' ? targets : [gradeOfResidentId(to)];
+          for (const g of list) lanes[g].msgs = [...(Array.isArray(lanes[g].msgs) ? lanes[g].msgs : []), msg].slice(-25);
+          await saveTargets(list);
+          return reply();
         }
 
         if (action === 'upload_exam') {
           const questions = cleanQuestions(body.questions);
           if (!questions) return send(res, 400, { error: 'bad_questions' });
-          if (exam.active) return send(res, 409, { error: 'exam_active' });
-          const title = String(body.title || 'Examen departamental R2').trim().slice(0, 80) || 'Examen departamental R2';
+          if (targets.some((g) => lanes[g].active)) return send(res, 409, { error: 'exam_active' });
+          const title = String(body.title || 'Examen departamental').trim().slice(0, 80) || 'Examen departamental';
           const content = { title, questions, uploadedAt: now };
           try {
             await saveQuestions(cfg, content);
           } catch (e) {
             return send(res, 500, { error: String(e.message || e) === 'no_secret' ? 'no_secret' : 'save_failed' });
           }
-          exam.custom = { title, count: questions.length, uploadedAt: now, device: String(body.device || '').slice(0, 48) };
-          await saveExam(cfg, exam);
-          return reply(exam, residents);
+          const custom = { title, count: questions.length, uploadedAt: now, device: String(body.device || '').slice(0, 48), images: questions.filter((x) => x.img).length };
+          for (const g of targets) lanes[g].custom = custom;
+          await saveTargets();
+          return reply();
         }
 
         if (action === 'get_exam') {
-          const content = await loadQuestions(cfg, exam);
-          return send(res, 200, { ok: true, exam, content });
+          const g = targets.find((x) => lanes[x].custom) || targets[0];
+          const content = await loadQuestions(cfg, lanes[g]);
+          return send(res, 200, { ok: true, exam: lanes[g], content });
         }
 
         if (action === 'clear_exam') {
-          if (exam.active && exam.source === 'custom') return send(res, 409, { error: 'exam_active' });
-          await saveQuestions(cfg, null);
-          exam.custom = null;
-          if (exam.source === 'custom') exam.source = 'banco';
-          await saveExam(cfg, exam);
-          return reply(exam, residents);
+          const list = targets.filter((g) => !(lanes[g].active && lanes[g].source === 'custom'));
+          if (!list.length) return send(res, 409, { error: 'exam_active' });
+          for (const g of list) {
+            lanes[g].custom = null;
+            if (lanes[g].source === 'custom') lanes[g].source = 'banco';
+          }
+          await saveTargets(list);
+          return reply();
         }
 
         if (action === 'results') {
-          const content = await loadQuestions(cfg, exam);
+          const contents = {};
+          for (const g of targets) {
+            if (lanes[g].source === 'custom') contents[g] = await loadQuestions(cfg, lanes[g]);
+          }
           const picks = {};
           for (const r of Object.values(residents)) {
-            if (r.sessionId === exam.sessionId && Array.isArray(r.picks)) picks[r.id] = r.picks;
+            const ex = lanes[gradeOfResidentId(r.id)];
+            if (!targets.includes(gradeOfResidentId(r.id))) continue;
+            if (r.sessionId === ex.sessionId && Array.isArray(r.picks)) picks[r.id] = r.picks;
           }
-          return send(res, 200, { ok: true, exam, content: exam.source === 'custom' ? content : null, picks });
+          const first = targets.find((g) => contents[g]);
+          return send(res, 200, { ok: true, exam: primaryExam(lanes, grade), exams: lanes, content: first ? contents[first] : null, contents, picks });
         }
 
         if (action === 'launch') {
           const sessionId = `ex-${now}`;
           const useCustom = body.source === 'custom';
-          let customContent = null;
+          const contents = {};
           if (useCustom) {
-            customContent = await loadQuestions(cfg, exam);
-            if (!customContent) return send(res, 409, { error: 'no_custom_exam' });
+            for (const g of targets) {
+              contents[g] = await loadQuestions(cfg, lanes[g]);
+              if (!contents[g]) return send(res, 409, { error: 'no_custom_exam', grade: g });
+            }
           }
-          const qCount = useCustom ? customContent.questions.length : Math.max(5, Math.min(40, Number(body.questionCount) || 15));
           const durMin = Math.max(5, Math.min(90, Number(body.durationMin) || 20));
-          const targetGrade = ['R1', 'R2', 'R3', 'R4', 'ALL'].includes(body.targetGrade) ? body.targetGrade : 'ALL';
-          const newExam = {
-            active: true,
-            ended: false,
-            sessionId,
-            targetGrade,
-            topic: useCustom ? 'custom' : String(body.topic || 'colon').slice(0, 32),
-            topicLabel: useCustom ? customContent.title : String(body.topicLabel || 'Colon y apéndice (R2)').slice(0, 80),
-            source: useCustom ? 'custom' : 'banco',
-            custom: exam.custom || null,
-            questionCount: qCount,
-            durationMin: durMin,
-            strictMode: ['2strikes', '1strike', 'warn'].includes(body.strictMode) ? body.strictMode : '2strikes',
-            startedAt: now,
-            endedAt: 0,
-            pardons: {},
-            forced: {},
-            msgs: Array.isArray(exam.msgs) ? exam.msgs.slice(-25) : [],
-          };
+          for (const g of targets) {
+            const cc = contents[g];
+            const prev = lanes[g];
+            lanes[g] = {
+              ...defaultExam(),
+              active: true,
+              ended: false,
+              sessionId,
+              lane: g,
+              targetGrade: g,
+              topic: useCustom ? 'custom' : String(body.topic || 'colon').slice(0, 32),
+              topicLabel: useCustom ? cc.title : String(body.topicLabel || 'Colon y apéndice (R2)').slice(0, 80),
+              source: useCustom ? 'custom' : 'banco',
+              custom: prev.custom || null,
+              questionCount: useCustom ? cc.questions.length : Math.max(5, Math.min(40, Number(body.questionCount) || 15)),
+              durationMin: durMin,
+              strictMode: ['2strikes', '1strike', 'warn'].includes(body.strictMode) ? body.strictMode : '2strikes',
+              startedAt: now,
+              endedAt: 0,
+              pardons: {},
+              forced: {},
+              msgs: Array.isArray(prev.msgs) ? prev.msgs.slice(-25) : [],
+            };
+          }
           for (const r of Object.values(residents)) {
-            const inTarget = targetGrade === 'ALL' || gradeOfResidentId(r.id) === targetGrade;
-            if (!inTarget) continue;
+            const g = gradeOfResidentId(r.id);
+            if (!targets.includes(g)) continue;
             const online = now - (r.lastSeen || 0) < 120000;
-            resetResidentForSession(r, newExam, online);
+            resetResidentForSession(r, lanes[g], online);
             if (!online) r.state = 'navegando';
           }
-          await Promise.all([saveExam(cfg, newExam), saveResidents(cfg, residents)]);
-          return reply(newExam, residents);
+          await Promise.all([saveTargets(), saveResidents(cfg, residents)]);
+          return reply();
         }
 
         if (action === 'stop') {
-          exam.active = false;
-          exam.ended = true;
-          exam.endedAt = now;
-          await saveExam(cfg, exam);
-          return reply(exam, residents);
+          for (const g of targets) {
+            if (!lanes[g].active) continue;
+            lanes[g].active = false;
+            lanes[g].ended = true;
+            lanes[g].endedAt = now;
+          }
+          await saveTargets();
+          return reply();
         }
 
         if (action === 'reopen') {
-          exam.active = false;
-          exam.ended = false;
-          exam.endedAt = 0;
-          for (const r of Object.values(residents)) {
-            if (r.state !== 'entregado') r.state = 'navegando';
+          for (const g of targets) {
+            lanes[g].active = false;
+            lanes[g].ended = false;
+            lanes[g].endedAt = 0;
           }
-          await Promise.all([saveExam(cfg, exam), saveResidents(cfg, residents)]);
-          return reply(exam, residents);
+          for (const r of Object.values(residents)) {
+            if (targets.includes(gradeOfResidentId(r.id)) && r.state !== 'entregado') r.state = 'navegando';
+          }
+          await Promise.all([saveTargets(), saveResidents(cfg, residents)]);
+          return reply();
         }
 
         if (action === 'reset') {
-          const freshExam = defaultExam();
-          // El examen cargado por la docente sobrevive al reinicio (solo se borra con «Borrar examen»)
-          freshExam.custom = exam.custom || null;
-          freshExam.msgs = Array.isArray(exam.msgs) ? exam.msgs : [];
-          const freshRes = {};
-          await Promise.all([saveExam(cfg, freshExam), saveResidents(cfg, freshRes)]);
-          return reply(freshExam, freshRes);
+          for (const g of targets) {
+            const fresh = defaultExam();
+            // El examen cargado sobrevive al reinicio (solo se borra con «Borrar examen»)
+            fresh.custom = lanes[g].custom || null;
+            fresh.msgs = Array.isArray(lanes[g].msgs) ? lanes[g].msgs : [];
+            lanes[g] = fresh;
+          }
+          for (const id of Object.keys(residents)) {
+            if (targets.includes(gradeOfResidentId(id))) delete residents[id];
+          }
+          await Promise.all([saveTargets(), saveResidents(cfg, residents)]);
+          return reply();
         }
 
-        if (action === 'unlock_resident') {
+        if (action === 'unlock_resident' || action === 'force_finish_resident') {
           const tid = String(body.targetId || '');
+          const g = gradeOfResidentId(tid);
+          const ex = lanes[g];
           if (residents[tid]) {
-            const d = derive(residents[tid], exam);
-            exam.pardons = { ...(exam.pardons || {}), [tid]: d.strikes || 0 };
-            // Si ya entregó, la docente libera su «Sesión cerrada» y el residente vuelve a la app
-            if (d.state === 'entregado') exam.released = { ...(exam.released || {}), [tid]: now };
-            await saveExam(cfg, exam);
+            if (action === 'unlock_resident') {
+              const d = derive(residents[tid], ex);
+              ex.pardons = { ...(ex.pardons || {}), [tid]: d.strikes || 0 };
+              // Si ya entregó, la docente libera su «Sesión cerrada» y el residente vuelve a la app
+              if (d.state === 'entregado') ex.released = { ...(ex.released || {}), [tid]: now };
+            } else {
+              ex.forced = { ...(ex.forced || {}), [tid]: now };
+            }
+            await saveLane(cfg, g, ex);
           }
-          return reply(exam, residents);
-        }
-
-        if (action === 'force_finish_resident') {
-          const tid = String(body.targetId || '');
-          if (residents[tid]) {
-            exam.forced = { ...(exam.forced || {}), [tid]: now };
-            await saveExam(cfg, exam);
-          }
-          return reply(exam, residents);
+          return reply();
         }
       }
 
-      // ---------------- ACCIONES DE RESIDENTES R2 ----------------
+      // ---------------- ACCIONES DE RESIDENTES ----------------
       const id = String(body?.id || '').trim();
       if (!VALID_R2.has(id)) return send(res, 400, { error: 'invalid_resident' });
 
-      // Los residentes NUNCA escriben KEY_CFG, solo la leen y actualizan su entrada en KEY_RES.
+      // Los residentes NUNCA escriben la configuración, solo la leen (la de su grado) y actualizan su entrada.
       // Cada pulso trae el estado completo del residente (avance + bitácora), así que si una
       // escritura se pierde por concurrencia, el siguiente pulso la repara.
-      const [exam, residents] = await Promise.all([loadExam(cfg), loadResidents(cfg)]);
+      const lane = gradeOfResidentId(id);
+      legacyCache = null;
+      const [exam, residents] = await Promise.all([loadLane(cfg, lane), loadResidents(cfg)]);
       const r = ensureResident(residents, exam, id, body.name);
       r.lastSeen = now;
       r.browser = cleanBrowser(body.browser, req.headers?.['user-agent']);
@@ -624,6 +811,8 @@ export default async function handler(req, res) {
         }
       }
 
+      const publicQs = () => customContent.questions.map((q) => (q.img ? { stem: q.stem, options: q.options, img: q.img } : { stem: q.stem, options: q.options }));
+
       if (action === 'questions') {
         if (!(exam.active && exam.source === 'custom' && sameSession) || !customContent) {
           return send(res, 409, { error: 'no_questions' });
@@ -634,7 +823,7 @@ export default async function handler(req, res) {
           ok: true,
           exam,
           me: derive(r, exam),
-          questions: customContent.questions.map((q) => ({ stem: q.stem, options: q.options })),
+          questions: publicQs(),
           // Modo de prueba: solo a estos residentes se les manda la clave para poner la correcta en A
           ...(TEST_ALWAYS_A.has(id) ? { testKey: customContent.questions.map((q) => q.answer) } : {}),
         });
@@ -674,7 +863,7 @@ export default async function handler(req, res) {
         ? {
           key: customContent.questions.map((q) => q.answer),
           picks: Array.isArray(r.picks) ? r.picks : [],
-          ...(action === 'review' ? { questions: customContent.questions.map((q) => ({ stem: q.stem, options: q.options })) } : {}),
+          ...(action === 'review' ? { questions: publicQs() } : {}),
         }
         : null;
       // Cada residente solo recibe los mensajes para todos o para él

@@ -1,6 +1,6 @@
-import * as S from '../scroll.js?v=20261208c';
-import { esc } from '../ui.js?v=20261208c';
-import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261208c';
+import * as S from '../scroll.js?v=20261209a';
+import { esc } from '../ui.js?v=20261209a';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261209a';
 
 export const section = 'espera';
 
@@ -88,7 +88,7 @@ export function mount(root) {
 
   const checkServer = async () => {
     try {
-      const r = await fetch('/api/examen', { cache: 'no-store' });
+      const r = await fetch(`/api/examen?grade=${encodeURIComponent(myGrade)}`, { cache: 'no-store' });
       if (!r.ok) throw new Error('offline');
       const data = await r.json();
       if (liveEl) liveEl.classList.remove('is-offline');

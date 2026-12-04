@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Examen en vivo · 3 direcciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/atlas.css?v=20261209a">
+<style>
+:root {
+  --paper: #f6efe4; --paper2: #fbf6ee; --ink: #1f1a17; --ink2: #4a3f37; --mut: #8a7a6c; --line: rgb(90 60 40 / 16%); --line2: rgb(90 60 40 / 28%);
+  --r1: #3d5f86; --r2: #3f7a5c; --r3: #a8741a; --r4: #8e2440; --red: #b3263e; --gold: #b08a3e;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  font-family: 'Newsreader', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  color: var(--ink); min-height: 100vh;
+  background:
+    radial-gradient(120% 80% at 80% -10%, rgb(255 250 240 / 90%), transparent 60%),
+    radial-gradient(90% 70% at -10% 110%, rgb(168 116 26 / 8%), transparent 60%),
+    var(--paper);
+}
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+#dust { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+main { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 26px clamp(16px, 3vw, 40px) 80px; }
+
+/* ---------- Barra de la maqueta ---------- */
+.mk-bar { position: sticky; top: 0; z-index: 50; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 12px clamp(16px, 3vw, 40px); background: rgb(246 239 228 / 82%); backdrop-filter: blur(10px) saturate(1.2); border-bottom: 1px solid var(--line); }
+.mk-bar h1 { margin: 0; font: 500 1.15rem/1 'Newsreader'; }
+.mk-bar h1 em { color: var(--r4); }
+.mk-seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 99px; padding: 3px; background: var(--paper2); }
+.mk-seg button { appearance: none; border: 0; background: none; font: inherit; padding: 8px 16px; border-radius: 99px; cursor: pointer; color: var(--ink2); transition: background .3s, color .3s; }
+.mk-seg button.on { background: var(--ink); color: var(--paper2); }
+.mk-seg button b { font-weight: 600; margin-right: 4px; }
+.mk-tools { display: flex; gap: 8px; align-items: center; font-style: italic; color: var(--mut); font-size: .9rem; }
+.btn { appearance: none; font: inherit; cursor: pointer; padding: 8px 14px; border-radius: 3px; border: 1px solid var(--line2); background: var(--paper2); color: var(--ink); transition: transform .3s var(--ease), box-shadow .3s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgb(60 30 20 / 50%); }
+.btn.red { border-color: rgb(179 38 62 / 45%); color: var(--red); }
+.btn.pri { background: var(--ink); color: var(--paper2); border-color: var(--ink); }
+
+.dir-intro { margin: 18px 0 8px; display: grid; gap: 6px; max-width: 820px; }
+.dir-intro p { margin: 0; color: var(--mut); font-style: italic; }
+.dir-intro h2 { margin: 0; font: 400 clamp(1.8rem, 3.6vw, 2.8rem)/1.05 'Newsreader'; }
+.dir-intro h2 em { color: var(--r4); }
+
+/* ---------- Encabezados de sección ---------- */
+.sec { margin-top: 44px; }
+.sec-h { display: flex; align-items: baseline; gap: 14px; padding-bottom: 12px; margin-bottom: 20px; position: relative; }
+.sec-h::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--line2), var(--line2) 60%, transparent); transform-origin: left; animation: rule 1.2s var(--ease) both; }
+.sec-h i { font: italic 400 1.35rem/1 'Newsreader'; color: var(--r4); }
+.sec-h h3 { margin: 0; font: 500 1.7rem/1 'Newsreader'; }
+.sec-h em { color: var(--mut); }
+@keyframes rule { from { transform: scaleX(0); } }
+
+/* ---------- Movimiento común ---------- */
+.rv { animation: ink 1.1s var(--ease) both; animation-delay: calc(var(--d, 0) * 70ms); }
+@keyframes ink { from { clip-path: inset(0 100% 0 0); opacity: .2; filter: blur(2px); } to { clip-path: inset(0 0 0 0); opacity: 1; filter: none; } }
+.num { font-variant-numeric: tabular-nums; display: inline-block; }
+.num.roll { animation: roll .5s var(--ease); }
+@keyframes roll { 0% { transform: translateY(-.35em); opacity: 0; filter: blur(2px); } 100% { transform: none; opacity: 1; } }
+.halo { position: relative; }
+.halo.is-hot::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 1px rgb(179 38 62 / 55%), 0 0 0 0 rgb(179 38 62 / 40%); animation: halo 1.8s ease-out infinite; }
+@keyframes halo { 70% { box-shadow: 0 0 0 1px rgb(179 38 62 / 55%), 0 0 0 16px rgb(179 38 62 / 0%); } 100% { box-shadow: 0 0 0 1px rgb(179 38 62 / 55%), 0 0 0 0 rgb(179 38 62 / 0%); } }
+
+::view-transition-old(root) { animation: flipOut .55s var(--ease) both; }
+::view-transition-new(root) { animation: flipIn .65s var(--ease) both; }
+@keyframes flipOut { to { opacity: 0; transform: perspective(1400px) rotateY(-8deg) translateX(-30px); filter: blur(3px); } }
+@keyframes flipIn { from { opacity: 0; transform: perspective(1400px) rotateY(8deg) translateX(30px); filter: blur(3px); } }
+
+/* =================== A · LÁMINA ANATÓMICA VIVA =================== */
+.A-plate {
+  position: relative; isolation: isolate; border-radius: 2px; padding: 26px 28px 24px; overflow: hidden;
+  background: linear-gradient(180deg, #fffaf2, #f8f0e3);
+  box-shadow: inset 0 0 0 7px #fffaf2, inset 0 0 0 8px var(--line2), inset 0 0 0 11px #fffaf2, inset 0 0 0 11.6px var(--line), 0 1px 0 rgb(255 255 255 / 80%), 0 30px 50px -38px rgb(70 40 20 / 70%), 0 6px 12px -8px rgb(70 40 20 / 30%);
+  transition: transform .7s var(--ease), box-shadow .7s var(--ease);
+  transform-style: preserve-3d;
+}
+.A-plate:hover { transform: translateY(-5px) rotateX(1.2deg); box-shadow: inset 0 0 0 7px #fffaf2, inset 0 0 0 8px var(--line2), inset 0 0 0 11px #fffaf2, inset 0 0 0 11.6px var(--line), 0 44px 60px -40px rgb(70 40 20 / 80%), 0 10px 18px -10px rgb(70 40 20 / 30%); }
+.A-plate .art { position: absolute; z-index: -1; pointer-events: none; transition: transform 1.2s var(--ease); }
+.A-plate:hover .art { transform: translate(var(--px, 0), var(--py, 0)) scale(1.03); }
+.A-kick { margin: 0 0 4px; font: italic .9rem/1 'Newsreader'; color: var(--g, var(--r4)); letter-spacing: .02em; }
+.A-plate h4 { margin: 0; font: 500 1.6rem/1.05 'Newsreader'; }
+.A-plate p.sub { margin: 6px 0 0; color: var(--mut); font-style: italic; max-width: 40ch; }
+.A-row { display: grid; gap: 22px; }
+.A-prep { grid-template-columns: 1.45fr 1fr; }
+.A-live { grid-template-columns: 1.7fr 1fr; }
+.A-res { grid-template-columns: 1.2fr 1fr; }
+.A-stack { display: grid; gap: 22px; }
+
+/* Consola */
+.A-console { min-height: 300px; }
+.A-console .art { right: -150px; bottom: -150px; width: 470px; opacity: .5; mix-blend-mode: multiply; -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent); }
+.A-status { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+.A-big { font: 400 clamp(2.6rem, 5vw, 4.2rem)/.9 'Newsreader'; color: var(--r2); letter-spacing: -.01em; }
+.A-seal { width: 104px; height: 104px; flex: none; animation: spin 26s linear infinite; }
+.A-seal text { font: 600 8.4px 'Newsreader'; letter-spacing: 2.4px; fill: var(--r4); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.A-steps { list-style: none; margin: 24px 0 0; padding: 0; display: flex; gap: 0; max-width: 520px; position: relative; }
+.A-steps li { flex: 1; display: grid; gap: 6px; justify-items: start; font: italic .84rem/1.2 'Newsreader'; color: var(--mut); position: relative; }
+.A-steps li::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line2); background: #fffaf2; position: relative; z-index: 1; }
+.A-steps li::after { content: ''; position: absolute; left: 12px; right: 0; top: 6px; height: 1px; background: var(--line2); }
+.A-steps li:last-child::after { display: none; }
+.A-steps li.ok { color: var(--ink2); }
+.A-steps li.ok::before { background: var(--r2); border-color: var(--r2); }
+.A-steps li.now::before { background: var(--red); border-color: var(--red); box-shadow: 0 0 0 0 rgb(179 38 62 / 50%); animation: dot 1.6s infinite; }
+@keyframes dot { 70% { box-shadow: 0 0 0 9px rgb(179 38 62 / 0%); } }
+.A-clock { margin-left: auto; display: grid; justify-items: center; gap: 2px; }
+.A-clock svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+.A-clock b { font: 500 1.3rem/1 'Newsreader'; margin-top: -60px; height: 60px; }
+.A-clock small { font-style: italic; color: var(--mut); }
+
+/* Mensajes */
+.A-msg .art { right: 18px; top: 22px; width: 150px; transform: rotate(-6deg); }
+.A-msg:hover .art { transform: rotate(-2deg) translateY(-4px); }
+.A-letter { margin-top: 20px; padding: 14px 16px; border-left: 2px solid var(--r4); background: rgb(142 36 64 / 5%); font: italic 1rem/1.45 'Newsreader'; color: var(--ink2); max-width: 36ch; }
+.A-letter small { display: block; margin-top: 6px; color: var(--mut); font-size: .8rem; }
+
+/* Panorámica: vasos de tinta */
+.A-pano { min-height: 460px; }
+.A-pano .art { right: -18px; top: -12px; }
+.A-vessels { width: 100%; height: 280px; margin-top: 18px; overflow: visible; }
+.A-vessels .v-bg { stroke: rgb(90 60 40 / 14%); stroke-width: 3; stroke-linecap: round; }
+.A-vessels .v-fill { stroke-width: 3; stroke-linecap: round; transition: y1 1s var(--ease); }
+.A-vessels .v-node { transition: r .4s var(--ease), fill .4s; }
+.A-vessels .v-node.live { animation: vpulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.A-vessels .v-node.out { fill: var(--red) !important; }
+@keyframes vpulse { 50% { transform: scale(1.7); opacity: .65; } }
+.A-vessels .g-lab { font: italic 13px 'Newsreader'; fill: var(--mut); }
+.A-vessels .g-lab.on { fill: var(--ink); font-weight: 600; font-style: normal; }
+.A-callouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 10px; }
+.A-callouts div { position: relative; padding-top: 14px; border-top: 1px solid var(--line2); }
+.A-callouts div::before { content: ''; position: absolute; left: 0; top: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--g); }
+.A-callouts b { display: block; font: 400 2.4rem/1 'Newsreader'; color: var(--g); }
+.A-callouts span { font-style: italic; color: var(--mut); }
+.A-callouts .hot b { color: var(--red); }
+
+/* Vigilancia: electrocardiograma */
+.A-ecg { width: 100%; height: 120px; margin-top: 14px; }
+.A-ecg path { fill: none; stroke: var(--r4); stroke-width: 1.6; stroke-linejoin: round; }
+.A-ecg .grid line { stroke: rgb(142 36 64 / 9%); }
+.A-vig-n { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.A-vig-n b { font: 400 2.6rem/1 'Newsreader'; color: var(--red); }
+.A-vig-n span { font-style: italic; color: var(--mut); }
+.A-plate.halo.is-hot::after { inset: 0; }
+
+/* Residentes: medallones */
+.A-medals { display: flex; margin-top: 18px; padding-left: 10px; }
+.A-medals i { width: 46px; height: 46px; margin-left: -10px; border-radius: 50%; display: grid; place-items: center; font: italic 500 .95rem/1 'Newsreader'; color: var(--g); background: radial-gradient(circle at 35% 30%, #fff, #f3e9db); box-shadow: 0 0 0 2px #fffaf2, 0 0 0 3px color-mix(in srgb, var(--g) 50%, transparent), 0 8px 14px -8px rgb(60 30 20 / 60%); animation: pop .6s var(--ease) both; animation-delay: calc(var(--d) * 80ms); }
+.A-medals i.more { color: var(--mut); font-style: normal; font-size: .8rem; }
+@keyframes pop { from { transform: scale(.4) translateY(10px); opacity: 0; } }
+
+/* Estadísticas: histograma grabado */
+.A-hist { width: 100%; height: 230px; margin-top: 12px; }
+.A-hist .bar { transform-box: fill-box; transform-origin: bottom; animation: rise 1s var(--ease) both; animation-delay: calc(var(--d) * 70ms); }
+@keyframes rise { from { transform: scaleY(0); } }
+.A-hist .bell { fill: none; stroke: var(--r4); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2s var(--ease) .6s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.A-hist text { font: 12px 'Newsreader'; fill: var(--mut); }
+.A-avg { position: absolute; right: 30px; top: 26px; text-align: right; }
+.A-avg b { display: block; font: 400 3.2rem/1 'Newsreader'; color: var(--r4); }
+.A-avg span { font-style: italic; color: var(--mut); }
+
+/* Ranking: podio en relieve */
+.A-podium { width: 100%; height: 250px; margin-top: 8px; }
+.A-podium text { font: 14px 'Newsreader'; fill: var(--ink); text-anchor: middle; }
+.A-podium text.n { font: italic 13px 'Newsreader'; fill: var(--mut); }
+.A-podium text.p { font: 500 30px 'Newsreader'; fill: #fffaf2; }
+.A-podium .step { transform-box: fill-box; transform-origin: bottom; animation: rise 1.1s var(--ease) both; }
+
+/* =================== B · RED MOLECULAR =================== */
+.B-wrap { position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(90% 120% at 50% 40%, #fffaf3, #f1e6d6); box-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -40px rgb(60 30 20 / 60%); }
+.B-wrap canvas { display: block; width: 100%; }
+.B-pipe { height: 180px; }
+.B-net { height: 560px; }
+.B-const { height: 460px; }
+.B-float { position: absolute; display: grid; gap: 2px; padding: 12px 16px; border-radius: 3px; background: rgb(255 250 242 / 72%); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px var(--line), 0 14px 28px -20px rgb(60 30 20 / 60%); }
+.B-float b { font: 400 2rem/1 'Newsreader'; }
+.B-float span { font-style: italic; color: var(--mut); font-size: .88rem; }
+.B-float.hot b { color: var(--red); }
+.B-legend { position: absolute; left: 18px; bottom: 16px; display: flex; gap: 14px; font: italic .85rem/1 'Newsreader'; color: var(--mut); flex-wrap: wrap; }
+.B-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 0; }
+.B-tip { position: absolute; pointer-events: none; padding: 8px 12px; border-radius: 3px; background: #1f1a17; color: #fbf3e8; font: .9rem/1.3 'Newsreader'; transform: translate(-50%, calc(-100% - 14px)); opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.B-tip em { color: #e6b7a3; }
+.B-tip.on { opacity: 1; }
+.B-title { position: absolute; left: 22px; top: 18px; }
+.B-title p { margin: 0; font: italic .9rem/1 'Newsreader'; color: var(--r4); }
+.B-title h4 { margin: 4px 0 0; font: 500 1.5rem/1 'Newsreader'; }
+.B-res-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+.B-rank { list-style: none; margin: 0; padding: 22px; display: grid; gap: 10px; align-content: start; }
+.B-rank li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; animation: ink 1s var(--ease) both; animation-delay: calc(var(--d) * 90ms); }
+.B-rank li i { font: italic 1.2rem/1 'Newsreader'; color: var(--gold); }
+.B-rank li b { font: 500 1.1rem/1 'Newsreader'; }
+.B-rank li span { position: relative; display: block; height: 4px; margin-top: 6px; border-radius: 99px; background: rgb(90 60 40 / 10%); overflow: hidden; }
+.B-rank li span::after { content: ''; position: absolute; inset: 0; width: var(--w); background: linear-gradient(90deg, var(--r2), #9cc9ad); border-radius: inherit; animation: grow 1.2s var(--ease) both; }
+@keyframes grow { from { width: 0; } }
+
+/* =================== C · MONITOR CLÍNICO =================== */
+.C-prep { display: grid; grid-template-columns: auto 1fr auto; gap: 26px; align-items: center; padding: 18px 24px; border-radius: 999px; background: linear-gradient(90deg, rgb(63 122 92 / 9%), rgb(255 250 242 / 70%)); box-shadow: inset 0 0 0 1px var(--line); }
+.C-prep .live { display: inline-flex; align-items: center; gap: 10px; font: 500 1.3rem/1 'Newsreader'; color: var(--r2); }
+.C-prep .live::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: dot 1.6s infinite; }
+.C-track { position: relative; height: 2px; background: var(--line2); border-radius: 2px; }
+.C-track i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: linear-gradient(90deg, var(--r2), var(--red)); border-radius: 2px; transition: width 1s linear; }
+.C-track span { position: absolute; top: 10px; font: italic .82rem/1 'Newsreader'; color: var(--mut); transform: translateX(-50%); white-space: nowrap; }
+.C-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: auto auto; gap: 20px; }
+.C-card { position: relative; border-radius: 6px; padding: 20px 22px; background: linear-gradient(160deg, #fffaf3, #f5ecdf); box-shadow: inset 0 0 0 1px var(--line), 0 24px 40px -32px rgb(60 30 20 / 60%); overflow: hidden; transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+.C-card:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--line2), 0 34px 50px -34px rgb(60 30 20 / 70%); }
+.C-card h5 { margin: 0; font: 500 1.15rem/1 'Newsreader'; display: flex; justify-content: space-between; gap: 10px; }
+.C-card h5 small { font: italic .85rem/1 'Newsreader'; color: var(--mut); }
+.C-mon { grid-row: span 2; display: grid; place-items: center; padding: 26px; background: radial-gradient(70% 60% at 50% 45%, #fffdf8, #f1e5d3); }
+.C-mon svg { width: min(440px, 100%); height: auto; overflow: visible; }
+.C-mon .tick { stroke: var(--line2); stroke-width: 1; }
+.C-mon .tick.big { stroke: var(--ink2); stroke-width: 1.4; }
+.C-mon .arc-bg { fill: none; stroke: rgb(90 60 40 / 9%); }
+.C-mon .arc { fill: none; stroke-linecap: round; transition: stroke-dasharray 1s var(--ease); }
+.C-mon .center-n { font: 400 84px/1 'Newsreader'; fill: var(--ink); text-anchor: middle; }
+.C-mon .center-l { font: italic 17px 'Newsreader'; fill: var(--mut); text-anchor: middle; }
+.C-mon .center-t { font: 500 15px 'Newsreader'; fill: var(--r2); text-anchor: middle; letter-spacing: 1px; }
+.C-mon .glab { font: 600 12px 'Newsreader'; }
+.C-mon .sweep { transform-origin: 220px 220px; animation: spin 6s linear infinite; }
+.C-pulse { width: 100%; height: 120px; display: block; margin-top: 10px; }
+.C-big { font: 400 2.6rem/1 'Newsreader'; }
+.C-big.hot { color: var(--red); }
+.C-rings { width: 100%; max-width: 230px; display: block; margin: 8px auto 0; }
+.C-rings circle { fill: none; stroke-linecap: round; transition: stroke-dasharray 1s var(--ease); }
+.C-bell { width: 100%; height: 150px; margin-top: 8px; }
+.C-bell .curve { fill: url(#bellFill); stroke: var(--r4); stroke-width: 1.8; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.2s var(--ease) forwards; }
+.C-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.C-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; font-size: .96rem; }
+.C-list li i { font-style: italic; color: var(--gold); }
+.C-list li b { font-weight: 500; }
+.C-feed { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; max-height: 150px; overflow: hidden; }
+.C-feed li { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; animation: ink .7s var(--ease) both; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+.C-feed li span { color: var(--mut); font-style: italic; }
+.C-feed li.hot b { color: var(--red); }
+
+.mk-notes { margin-top: 56px; padding: 24px 28px; border-radius: 3px; background: rgb(255 250 242 / 70%); box-shadow: inset 0 0 0 1px var(--line); }
+.mk-notes h3 { margin: 0 0 10px; font: 500 1.3rem/1 'Newsreader'; }
+.mk-notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--ink2); }
+
+@media (max-width: 900px) {
+  .A-prep, .A-live, .A-res, .B-res-row { grid-template-columns: 1fr; }
+  .A-console .art { width: 300px; right: -80px; }
+  .A-status { flex-wrap: wrap; }
+  .A-clock { margin-left: 0; }
+  .A-callouts { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .A-callouts b { font-size: 1.9rem; }
+  .A-pano .art { display: none; }
+  .B-net { height: 520px; }
+  .C-grid { grid-template-columns: 1fr; }
+  .C-mon { grid-row: auto; }
+  .C-prep { grid-template-columns: 1fr; border-radius: 16px; gap: 22px; }
+  .mk-seg button { padding: 7px 10px; }
+  .mk-seg button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<canvas id="dust" aria-hidden="true"></canvas>
+<div class="mk-bar">
+  <h1>Maqueta · <em>Examen en vivo</em></h1>
+  <div class="mk-seg" role="tablist">
+    <button data-dir="A" class="on"><b>A</b><span>Lámina viva</span></button>
+    <button data-dir="B"><b>B</b><span>Red molecular</span></button>
+    <button data-dir="C"><b>C</b><span>Monitor clínico</span></button>
+  </div>
+  <div class="mk-tools"><button class="btn red" id="exitBtn">Simular salida</button><button class="btn" id="ansBtn">Simular respuesta</button></div>
+</div>
+<main id="stage"></main>
+
+<script type="module">
+import { organ } from '../js/fx/atlas.js?v=20261209a';
+
+/* ======================= Datos (residentes reales, estado simulado) ======================= */
+const RES = [["r1_sandra","Sandra Bras","R1"],["r1_alan","Alan Herreras","R1"],["r1_yanireth","Yanireth Israde","R1"],["r1_angel","Ángel Martínez","R1"],["r1_claudia","Claudia Ordóñez","R1"],["r1_luis","Luis Rivera","R1"],["r1_brenda","Brenda Sánchez","R1"],["r1_jessica","Jessica Velasco","R1"],["angel_g","Ángel González","R2"],["alejandro","Alejandro López","R2"],["jesus","Jesús Ortiz","R2"],["marco","Marco Páez","R2"],["dulce","Dulce Pérez","R2"],["r2_mario","Mario Reyes","R2"],["alina","Alina Zamora","R2"],["luis","José Luis Barragán","R2"],["delia","Alma Delia Flores","R2"],["ulises","Ulises Hernández","R2"],["tiffany","Tiffany Quiroz","R2"],["isahy","Isahy Sandoval","R2"],["diana","Diana Tlapanco","R2"],["r3_aisha","Aisha Abrajan","R3"],["r3_enrique","Enrique Cipriano","R3"],["r3_nelson","Nelson Cisneros","R3"],["r3_edgar","Edgar Franco","R3"],["r3_valeria","Valeria Gallardo","R3"],["r3_andrea","Andrea Mejía","R3"],["r3_lizbeth","Lizbeth Ortega","R3"],["r3_daniela","Daniela Rodríguez","R3"],["r3_ricardo","Ricardo Sánchez","R3"],["r3_giselle","Giselle Sánchez","R3"],["r3_raul","Raúl Terán","R3"],["r3_alejandra","Alejandra Viornery","R3"],["r4_valeria","Valeria Hernández","R4"],["r4_alejandra","Alejandra Gudiño","R4"],["r4_maresa","Maresa Hernández","R4"],["r4_brenda","Brenda Magdaleno","R4"],["r4_porfirio","Porfirio Martínez","R4"],["r4_oswaldo","Oswaldo Montúfar","R4"],["r4_chantal","Chantal Nava","R4"],["r4_sergio","Sergio Saldaña","R4"]]
+  .map(([id, name, g]) => ({ id, name, g, ini: name.split(' ').map((w) => w[0]).slice(0, 2).join(''), st: 'sin', q: 0, score: null }));
+const G = ['R1', 'R2', 'R3', 'R4'];
+const GC = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const TOTAL_Q = 15;
+const EXAM = { g: 'R2', title: 'Colon y apéndice', durMin: 20, startedAt: Date.now() - 5.5 * 60000 };
+// Estado inicial como en la captura: 3 conectados, 2 contestando, 1 salida
+const by = (id) => RES.find((r) => r.id === id);
+by('jesus').st = 'contestando'; by('jesus').q = 4;
+by('dulce').st = 'contestando'; by('dulce').q = 7;
+by('alina').st = 'fuera'; by('alina').q = 3; by('alina').exits = 1;
+// Resultados del examen anterior (simulados) para la sección 03
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const PREV = RES.filter((r) => r.g === 'R2').map((r) => ({ ...r, prev: Math.round(55 + rnd() * 43) })).sort((a, b) => b.prev - a.prev);
+
+const listeners = new Set();
+const on = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const fire = (ev) => [...listeners].forEach((fn) => fn(ev));
+const live = () => RES.filter((r) => r.g === EXAM.g);
+const stats = () => {
+  const L = live();
+  return {
+    conn: RES.filter((r) => r.st !== 'sin').length,
+    answering: L.filter((r) => r.st === 'contestando').length,
+    out: L.filter((r) => r.st === 'fuera').length,
+    exits: L.reduce((s, r) => s + (r.exits || 0), 0),
+    done: L.filter((r) => r.st === 'entregado').length,
+    answered: L.reduce((s, r) => s + r.q, 0),
+  };
+};
+function answer(r) {
+  if (!r) return;
+  r.q = Math.min(TOTAL_Q, r.q + 1);
+  if (r.q >= TOTAL_Q) { r.st = 'entregado'; r.score = Math.round(60 + Math.random() * 38); }
+  fire({ k: 'answer', r });
+}
+function exitOne(r) {
+  if (!r) return;
+  r.st = 'fuera'; r.exits = (r.exits || 0) + 1; r.back = 3;
+  fire({ k: 'exit', r });
+}
+setInterval(() => {
+  if (document.hidden) return;
+  const L = live();
+  for (const r of L) if (r.st === 'fuera' && --r.back <= 0) { r.st = 'contestando'; fire({ k: 'back', r }); }
+  const idle = L.filter((r) => r.st === 'sin');
+  if (idle.length && Math.random() < 0.4) { const r = idle[Math.floor(Math.random() * idle.length)]; r.st = 'contestando'; fire({ k: 'join', r }); }
+  const act = L.filter((r) => r.st === 'contestando');
+  if (act.length) answer(act[Math.floor(Math.random() * act.length)]);
+  if (act.length > 3 && Math.random() < 0.05) exitOne(act[Math.floor(Math.random() * act.length)]);
+  fire({ k: 'tick' });
+}, 1600);
+document.getElementById('exitBtn').onclick = () => { const act = live().filter((r) => r.st === 'contestando'); exitOne(act[Math.floor(Math.random() * act.length)] || by('jesus')); };
+document.getElementById('ansBtn').onclick = () => { const act = live().filter((r) => r.st === 'contestando'); answer(act[Math.floor(Math.random() * act.length)]); };
+
+/* ======================= Utilidades ======================= */
+const $ = (s, el = document) => el.querySelector(s);
+const leftMs = () => Math.max(0, EXAM.startedAt + EXAM.durMin * 60000 - Date.now());
+const fmtLeft = () => { const t = Math.round(leftMs() / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function setNum(el, v) {
+  if (!el) return;
+  const s = String(v);
+  if (el.textContent === s) return;
+  el.textContent = s; el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
+}
+function countUp(root) {
+  root.querySelectorAll('[data-count]').forEach((el) => {
+    const end = Number(el.dataset.count); const t0 = performance.now(); const dur = 1100;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+const secH = (n, t, s) => `<header class="sec-h rv"><i>${n}</i><h3>${t}</h3><em>${s}</em></header>`;
+const sealSVG = (txt, color = 'var(--r4)') => `<svg class="A-seal" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="sc" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+  <circle cx="60" cy="60" r="56" fill="none" stroke="${color}" stroke-width="1"/><circle cx="60" cy="60" r="33" fill="none" stroke="${color}" stroke-width=".8" stroke-dasharray="2 3"/>
+  <text><textPath href="#sc">${txt}</textPath></text><text x="60" y="66" text-anchor="middle" style="font:italic 500 20px Newsreader;letter-spacing:0;fill:${color}">R2</text></svg>`;
+
+/* ======================= Polvo dorado (fondo, todas) ======================= */
+(function dust() {
+  const c = $('#dust'); const x = c.getContext('2d'); let W, H, P = [];
+  const size = () => { W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
+  size(); addEventListener('resize', size);
+  const N = innerWidth < 700 ? 34 : 64;
+  for (let i = 0; i < N; i++) P.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), vx: (Math.random() - .5) * .15, vy: -.05 - Math.random() * .18, p: Math.random() * 6.28 });
+  const frame = (t) => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H);
+      for (const p of P) {
+        p.x += p.vx * devicePixelRatio; p.y += p.vy * devicePixelRatio * (0.5 + p.z);
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        const r = (0.6 + p.z * 2.2) * devicePixelRatio; const a = (0.12 + p.z * 0.3) * (0.6 + 0.4 * Math.sin(t / 900 + p.p));
+        const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * (p.z < .3 ? 4 : 2.2));
+        g.addColorStop(0, `rgba(176,138,62,${a})`); g.addColorStop(1, 'rgba(176,138,62,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, r * (p.z < .3 ? 4 : 2.2), 0, 6.28); x.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+
+/* =========================================================================
+   A · LÁMINA ANATÓMICA VIVA
+   ========================================================================= */
+function renderA(root) {
+  const s = stats();
+  root.innerHTML = `
+  <div class="dir-intro rv"><p>Dirección A · la más cercana a lo que ya tiene</p><h2>Cada módulo es una <em>lámina de atlas</em>, no una caja</h2><p>Grabado del órgano sangrando fuera del marco, passe-partout de doble filete, papel levantado y datos dibujados a pluma con rótulos de anatomía.</p></div>
+  <section class="sec">${secH('01', 'Preparar', 'Antes de empezar')}
+    <div class="A-row A-prep">
+      <article class="A-plate A-console rv" style="--d:1;--g:var(--r2)">
+        <img class="art" src="../assets/atlas-higado.png" alt="">
+        <p class="A-kick">Lám. I · Consola de examen</p>
+        <h4>Examen de ${EXAM.g} en curso</h4>
+        <p class="sub">${EXAM.title} · ${TOTAL_Q} preguntas · bloqueo a la 2.ª salida</p>
+        <div class="A-status">
+          ${sealSVG('· EXAMEN EN CURSO · HGR 72 · CIRUGÍA GENERAL ')}
+          <div><div class="A-big">En vivo</div><p class="sub" style="margin-top:8px">Solo ${EXAM.g}. R1, R3 y R4 libres para su propio examen.</p></div>
+          <div class="A-clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgb(90 60 40 / 12%)" stroke-width="2"/><circle id="A-clockArc" cx="22" cy="22" r="19" fill="none" stroke="var(--r4)" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><b id="A-clock">${fmtLeft()}</b><small>restante</small></div>
+        </div>
+        <ol class="A-steps"><li class="ok">Subir Word</li><li class="ok">Elegir grado</li><li class="ok">Lanzar</li><li class="now">Vigilar</li><li>Calificar</li></ol>
+      </article>
+      <article class="A-plate A-msg rv" style="--d:2;--g:var(--r4)">
+        <svg class="art" viewBox="0 0 160 120" aria-hidden="true"><defs><linearGradient id="env" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6ea"/><stop offset="1" stop-color="#eadbc4"/></linearGradient><radialGradient id="wax" cx="40%" cy="35%"><stop offset="0" stop-color="#d1556b"/><stop offset="1" stop-color="#6e1426"/></radialGradient></defs>
+          <rect x="8" y="18" width="144" height="92" rx="3" fill="url(#env)" stroke="#b9a184"/><path d="M8 20 L80 72 L152 20" fill="none" stroke="#b9a184"/><path d="M8 108 L64 62 M152 108 L96 62" stroke="#d7c3a5" fill="none"/>
+          <circle cx="80" cy="70" r="15" fill="url(#wax)"/><text x="80" y="75" text-anchor="middle" style="font:italic 600 13px Newsreader;fill:#f6d9df">AH</text></svg>
+        <p class="A-kick">Lám. II · Correspondencia</p>
+        <h4><span class="num" data-count="0">0</span> mensajes</h4>
+        <p class="sub">Un aviso a todos o una alerta a un residente; llega sellado a su pantalla.</p>
+        <div class="A-letter">«Les quedan 10 minutos. Revisen sus respuestas antes de entregar.»<small>Plantilla sugerida · se envía con un toque</small></div>
+        <p style="margin-top:16px"><button class="btn pri">Escribir aviso</button></p>
+      </article>
+    </div>
+  </section>
+  <section class="sec">${secH('02', 'En vivo', 'Mientras contestan')}
+    <div class="A-row A-live">
+      <article class="A-plate A-pano rv" style="--d:3;--g:var(--r2)">
+        <div class="art">${organ('colon', { size: 190, cap: false, label: false, cls: 'mk-a' })}</div>
+        <p class="A-kick">Lám. III · Vista panorámica</p>
+        <h4>Los 41 residentes, como vasos de tinta</h4>
+        <p class="sub">Cada hilo se llena conforme contesta. El punto late si está contestando y se vuelve rojo si sale de la pantalla.</p>
+        <svg class="A-vessels" id="A-vessels" viewBox="0 0 760 280" preserveAspectRatio="none"></svg>
+        <div class="A-callouts">
+          <div style="--g:var(--r2)"><b class="num" id="A-ans">${s.answering}</b><span>contestando ahora</span></div>
+          <div style="--g:var(--r1)"><b class="num" id="A-conn">${s.conn}</b><span>conectados de 41</span></div>
+          <div style="--g:var(--r3)"><b class="num" id="A-done">${s.done}</b><span>entregaron</span></div>
+        </div>
+      </article>
+      <div class="A-stack">
+        <article class="A-plate halo rv" id="A-vig" style="--d:4;--g:var(--red)">
+          <p class="A-kick">Lám. IV · Vigilancia</p>
+          <h4>Pulso del examen</h4>
+          <svg class="A-ecg" viewBox="0 0 400 120" preserveAspectRatio="none"><g class="grid">${Array.from({ length: 21 }, (_, i) => `<line x1="${i * 20}" y1="0" x2="${i * 20}" y2="120"/>`).join('')}${Array.from({ length: 7 }, (_, i) => `<line x1="0" y1="${i * 20}" x2="400" y2="${i * 20}"/>`).join('')}</g><path id="A-ecgPath"/></svg>
+          <div class="A-vig-n"><b class="num" id="A-exits">${s.exits}</b><span>salida de pantalla · cada pico es un evento</span></div>
+        </article>
+        <article class="A-plate rv" style="--d:5;--g:var(--r1)">
+          <p class="A-kick">Lám. V · Residentes</p>
+          <h4>Conectados ahora</h4>
+          <div class="A-medals" id="A-medals"></div>
+          <p class="sub" style="margin-top:14px">Toque un medallón para abrir su ficha o verlo en vivo.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="sec">${secH('03', 'Resultados', 'Al terminar')}
+    <div class="A-row A-res">
+      <article class="A-plate rv" style="--d:6;--g:var(--r4)">
+        <p class="A-kick">Lám. VI · Estadísticas</p>
+        <h4>Distribución de calificaciones</h4>
+        <p class="sub">Examen anterior de R2 · ${EXAM.title}</p>
+        <div class="A-avg"><b>${(PREV.reduce((a, r) => a + r.prev, 0) / PREV.length / 10).toFixed(1)}</b><span>promedio</span></div>
+        ${histA()}
+      </article>
+      <article class="A-plate rv" style="--d:7;--g:var(--r3)">
+        <p class="A-kick">Lám. VII · Ranking</p>
+        <h4>Podio del grupo</h4>
+        ${podiumA()}
+      </article>
+    </div>
+  </section>`;
+  countUp(root);
+  const tilt = (e) => { root.querySelectorAll('.A-plate').forEach((p) => { const b = p.getBoundingClientRect(); p.style.setProperty('--px', `${((e.clientX - b.left) / b.width - .5) * -14}px`); p.style.setProperty('--py', `${((e.clientY - b.top) / b.height - .5) * -10}px`); }); };
+  addEventListener('pointermove', tilt);
+  const paint = () => {
+    const s = stats();
+    setNum($('#A-ans'), s.answering); setNum($('#A-conn'), s.conn); setNum($('#A-done'), s.done); setNum($('#A-exits'), s.exits);
+    $('#A-vig').classList.toggle('is-hot', s.out > 0);
+    vesselsA();
+    const con = RES.filter((r) => r.st !== 'sin');
+    $('#A-medals').innerHTML = con.slice(0, 9).map((r, i) => `<i style="--g:${GC[r.g]};--d:${i}" title="${r.name}">${r.ini}</i>`).join('') + (con.length > 9 ? `<i class="more" style="--d:9">+${con.length - 9}</i>` : '');
+  };
+  // Electrocardiograma: línea base con latidos; las salidas dejan un pico rojo alto
+  let spikes = []; let x0 = 0;
+  const ecg = () => {
+    const pts = []; for (let i = 0; i <= 400; i += 4) {
+      const t = (i + x0) % 100; let y = 70;
+      if (t > 40 && t < 44) y = 62; else if (t >= 44 && t < 47) y = 28; else if (t >= 47 && t < 50) y = 86; else if (t >= 50 && t < 54) y = 70; else if (t > 64 && t < 74) y = 66;
+      for (const s of spikes) { const d = Math.abs(i - (s - x0)); if (d < 8) y = 6 + d * 3; }
+      pts.push(`${i},${y}`);
+    }
+    const p = $('#A-ecgPath'); if (p) { p.setAttribute('d', `M${pts.join(' L')}`); p.style.stroke = spikes.some((s) => s - x0 > 0 && s - x0 < 400) ? 'var(--red)' : 'var(--r4)'; }
+    x0 += 3; spikes = spikes.filter((s) => s - x0 > -20);
+  };
+  const ecgT = setInterval(ecg, 60);
+  const clockT = setInterval(() => { const b = $('#A-clock'); if (b) b.textContent = fmtLeft(); const a = $('#A-clockArc'); if (a) a.setAttribute('stroke-dasharray', `${(leftMs() / (EXAM.durMin * 600)).toFixed(1)} 100`); }, 1000);
+  const off = on((ev) => { if (ev.k === 'exit') spikes.push(x0 + 380); if (ev.k !== 'tick') paint(); });
+  paint();
+  return () => { off(); clearInterval(ecgT); clearInterval(clockT); removeEventListener('pointermove', tilt); };
+}
+function vesselsA() {
+  const svg = $('#A-vessels'); if (!svg) return;
+  const W = 760, H = 280, top = 14, bot = 236; const gapG = 26; const n = RES.length; const step = (W - 40 - gapG * 3) / (n - 1);
+  let xs = 20; let prevG = null; const out = []; const labels = {};
+  RES.forEach((r) => {
+    if (prevG && prevG !== r.g) xs += gapG; prevG = r.g;
+    const p = r.st === 'sin' ? 0 : Math.max(.04, r.q / TOTAL_Q); const y = bot - (bot - top) * p; const c = GC[r.g];
+    (labels[r.g] ||= []).push(xs);
+    out.push(`<line class="v-bg" x1="${xs}" y1="${top}" x2="${xs}" y2="${bot}"/>`);
+    if (r.st !== 'sin') out.push(`<line class="v-fill" x1="${xs}" y1="${y}" x2="${xs}" y2="${bot}" stroke="${c}"/><circle class="v-node ${r.st === 'contestando' ? 'live' : ''} ${r.st === 'fuera' ? 'out' : ''}" cx="${xs}" cy="${y}" r="${r.st === 'entregado' ? 5 : 4.2}" fill="${r.st === 'entregado' ? '#fffaf2' : c}" stroke="${c}" stroke-width="1.5"><title>${r.name} · ${r.q}/${TOTAL_Q}</title></circle>`);
+    xs += step;
+  });
+  for (const g of G) { const a = labels[g]; const m = (a[0] + a[a.length - 1]) / 2; out.push(`<path d="M${a[0]} ${bot + 12} L${a[0]} ${bot + 18} L${a[a.length - 1]} ${bot + 18} L${a[a.length - 1]} ${bot + 12}" stroke="${GC[g]}" fill="none" opacity=".6"/><text class="g-lab ${g === EXAM.g ? 'on' : ''}" x="${m}" y="${bot + 38}" text-anchor="middle" style="fill:${g === EXAM.g ? GC[g] : ''}">${g}${g === EXAM.g ? ' · en examen' : ''}</text>`); }
+  svg.innerHTML = out.join('');
+}
+function histA() {
+  const bins = Array(8).fill(0); PREV.forEach((r) => { bins[Math.min(7, Math.floor((r.prev - 55) / 6))]++; });
+  const max = Math.max(...bins); const bw = 46; const H = 180;
+  const bars = bins.map((b, i) => `<rect class="bar" style="--d:${i}" x="${20 + i * (bw + 10)}" y="${H - (b / max) * 150}" width="${bw}" height="${(b / max) * 150}" fill="url(#hatch)" stroke="var(--r4)" stroke-width="1"/><text x="${20 + i * (bw + 10) + bw / 2}" y="${H + 18}" text-anchor="middle">${((55 + i * 6) / 10).toFixed(1)}</text>`).join('');
+  const pts = Array.from({ length: 60 }, (_, i) => { const x = 20 + i * ((8 * (bw + 10) - 10) / 59); const z = (i / 59 - .55) / .22; return `${x},${H - Math.exp(-z * z / 2) * 150}`; }).join(' L');
+  return `<svg class="A-hist" viewBox="0 0 480 210"><defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="5" fill="rgb(142 36 64 / 8%)"/><line x1="0" y1="0" x2="0" y2="5" stroke="rgb(142 36 64 / 55%)" stroke-width="1"/></pattern></defs>${bars}<path class="bell" pathLength="1" d="M${pts}"/><line x1="14" y1="${H}" x2="466" y2="${H}" stroke="var(--line2)"/></svg>`;
+}
+function podiumA() {
+  const [a, b, c] = PREV; const mk = (r, x, h, place, col, d) => `<g><defs><linearGradient id="pd${place}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="${col}" stop-opacity=".6"/></linearGradient></defs>
+    <rect class="step" style="animation-delay:${d}ms" x="${x}" y="${230 - h}" width="120" height="${h}" fill="url(#pd${place})" stroke="rgb(60 30 20 / 25%)"/><rect x="${x}" y="${230 - h}" width="120" height="6" fill="rgb(255 255 255 / 35%)"/>
+    <text class="p" x="${x + 60}" y="${230 - h + 42}">${place}</text>
+    <circle cx="${x + 60}" cy="${230 - h - 38}" r="22" fill="#fffaf2" stroke="${col}" stroke-width="1.5"/><text x="${x + 60}" y="${230 - h - 33}" style="font:italic 500 14px Newsreader;fill:${col}">${r.ini}</text>
+    <text x="${x + 60}" y="${230 - h - 70}" style="font:500 13px Newsreader">${r.name.split(' ')[0]}</text><text class="n" x="${x + 60}" y="${230 - h - 4}" style="fill:rgb(255 250 242 / 90%)">${(r.prev / 10).toFixed(1)}</text></g>`;
+  return `<svg class="A-podium" viewBox="0 0 420 250">${mk(b, 20, 110, 2, '#8a8f96', 150)}${mk(a, 150, 150, 1, '#b08a3e', 0)}${mk(c, 280, 80, 3, '#a8643a', 300)}<line x1="0" y1="230" x2="420" y2="230" stroke="var(--line2)"/></svg>`;
+}
+
+/* =========================================================================
+   B · RED MOLECULAR
+   ========================================================================= */
+function renderB(root) {
+  const s = stats();
+  root.innerHTML = `
+  <div class="dir-intro rv"><p>Dirección B · lo más vivo</p><h2>El grupo como una <em>red molecular</em> que respira</h2><p>Cada residente es un átomo. Los que contestan laten, cada respuesta viaja como una partícula al núcleo del examen y una salida de pantalla rompe el enlace en rojo.</p></div>
+  <section class="sec">${secH('01', 'Preparar', 'Antes de empezar')}
+    <div class="B-wrap rv" style="--d:1"><canvas class="B-pipe" id="B-pipe"></canvas>
+      <div class="B-title"><p>Consola</p><h4>Del Word al examen en vivo</h4></div>
+      <div class="B-float" style="right:18px;top:18px"><b style="color:var(--r2)">En vivo</b><span>${EXAM.g} · ${EXAM.title} · <span id="B-clock">${fmtLeft()}</span></span></div>
+    </div>
+  </section>
+  <section class="sec">${secH('02', 'En vivo', 'Mientras contestan')}
+    <div class="B-wrap rv" style="--d:2"><canvas class="B-net" id="B-net"></canvas>
+      <div class="B-title"><p>Vista panorámica · Vigilancia</p><h4>41 residentes · núcleo ${EXAM.g}</h4></div>
+      <div class="B-float" style="right:18px;top:18px"><b class="num" id="B-ans">${s.answering}</b><span>contestando</span></div>
+      <div class="B-float" style="right:18px;top:104px" id="B-hotF"><b class="num" id="B-exits">${s.exits}</b><span>salidas de pantalla</span></div>
+      <div class="B-float" style="right:18px;top:190px"><b class="num" id="B-conn">${s.conn}<small style="font-size:1rem;color:var(--mut)">/41</small></b><span>conectados</span></div>
+      <div class="B-legend">${G.map((g) => `<span style="--c:${GC[g]}">${g}</span>`).join('')}<span style="--c:#b3263e">fuera de pantalla</span></div>
+      <div class="B-tip" id="B-tip"></div>
+    </div>
+  </section>
+  <section class="sec">${secH('03', 'Resultados', 'Al terminar')}
+    <div class="B-res-row">
+      <div class="B-wrap rv" style="--d:3"><canvas class="B-const" id="B-const"></canvas>
+        <div class="B-title"><p>Estadísticas</p><h4>Constelación de calificaciones</h4></div>
+        <div class="B-legend"><span style="--c:#b08a3e">más cerca del centro = mejor calificación</span></div></div>
+      <div class="B-wrap rv" style="--d:4"><div class="B-title" style="position:static;padding:22px 22px 0"><p>Ranking</p><h4>Los primeros cinco</h4></div>
+        <ol class="B-rank">${PREV.slice(0, 5).map((r, i) => `<li style="--d:${i}"><i>${i + 1}</i><div><b>${r.name}</b><span style="--w:${r.prev}%"></span></div><b>${(r.prev / 10).toFixed(1)}</b></li>`).join('')}</ol></div>
+    </div>
+  </section>`;
+  const stopPipe = pipeB($('#B-pipe'));
+  const net = netB($('#B-net'), $('#B-tip'));
+  const stopConst = constB($('#B-const'));
+  const clockT = setInterval(() => { const c = $('#B-clock'); if (c) c.textContent = fmtLeft(); }, 1000);
+  const off = on((ev) => {
+    const s = stats(); setNum($('#B-ans'), s.answering); setNum($('#B-exits'), s.exits);
+    const cn = $('#B-conn'); if (cn && cn.firstChild.textContent !== String(s.conn)) { cn.firstChild.textContent = s.conn; }
+    $('#B-hotF')?.classList.toggle('hot', s.out > 0);
+    net.event(ev);
+  });
+  return () => { off(); stopPipe(); net.stop(); stopConst(); clearInterval(clockT); };
+}
+function hidpi(c) { const r = c.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; const x = c.getContext('2d'); x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); return { x, W: r.width, H: r.height }; }
+function pipeB(c) {
+  let { x, W, H } = hidpi(c); let raf; const steps = ['Subir Word', 'Elegir grado', 'Lanzar', 'Vigilar', 'Calificar'];
+  const frame = (t) => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H);
+      const y = H * .62; const xs = steps.map((_, i) => 60 + i * ((W - 120) / (steps.length - 1)));
+      x.strokeStyle = 'rgba(90,60,40,.22)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(xs[0], y); x.lineTo(xs[4], y); x.stroke();
+      const g = x.createLinearGradient(xs[0], 0, xs[3], 0); g.addColorStop(0, '#3f7a5c'); g.addColorStop(1, '#b3263e');
+      x.strokeStyle = g; x.lineWidth = 2.4; x.beginPath(); x.moveTo(xs[0], y); x.lineTo(xs[3], y); x.stroke();
+      for (let k = 0; k < 3; k++) { const p = ((t / 2400) + k / 3) % 1; const px = xs[0] + (xs[3] - xs[0]) * p; const rg = x.createRadialGradient(px, y, 0, px, y, 10); rg.addColorStop(0, 'rgba(255,240,220,.95)'); rg.addColorStop(1, 'rgba(255,240,220,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, y, 10, 0, 6.28); x.fill(); }
+      xs.forEach((sx, i) => {
+        const done = i < 3, now = i === 3; const r = now ? 11 + Math.sin(t / 300) * 1.5 : 8;
+        if (now) { x.fillStyle = `rgba(179,38,62,${.18 + .1 * Math.sin(t / 300)})`; x.beginPath(); x.arc(sx, y, r + 10, 0, 6.28); x.fill(); }
+        x.fillStyle = done ? '#3f7a5c' : now ? '#b3263e' : '#fffaf2'; x.strokeStyle = done ? '#3f7a5c' : now ? '#b3263e' : 'rgba(90,60,40,.35)'; x.lineWidth = 1.5;
+        x.beginPath(); x.arc(sx, y, r, 0, 6.28); x.fill(); x.stroke();
+        x.fillStyle = i <= 3 ? '#1f1a17' : '#8a7a6c'; x.font = `${now ? 'italic 600' : 'italic 400'} 15px Newsreader`; x.textAlign = 'center'; x.fillText(steps[i], sx, y + 34);
+      });
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
+}
+function netB(c, tip) {
+  let { x, W, H } = hidpi(c); let raf; const parts = []; const flashes = [];
+  const centers = { R1: [W * .17, H * .3], R2: [W * .45, H * .55], R3: [W * .2, H * .78], R4: [W * .7, H * .25] };
+  const hub = { x: W * .45, y: H * .55 };
+  const nodes = RES.map((r) => { const [cx, cy] = centers[r.g]; const a = Math.random() * 6.28; const d = (r.g === EXAM.g ? 70 : 40) + Math.random() * (r.g === EXAM.g ? 120 : 70); return { r, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, hx: cx + Math.cos(a) * d, hy: cy + Math.sin(a) * d, ph: Math.random() * 6.28, vx: 0, vy: 0 }; });
+  const edges = [];
+  for (const g of G) { const L = nodes.filter((n) => n.r.g === g); L.forEach((n) => { L.map((m) => [m, Math.hypot(m.hx - n.hx, m.hy - n.hy)]).filter(([m]) => m !== n).sort((a, b) => a[1] - b[1]).slice(0, 2).forEach(([m]) => edges.push([n, m])); }); }
+  let hover = null;
+  const move = (e) => { const b = c.getBoundingClientRect(); const mx = e.clientX - b.left, my = e.clientY - b.top; hover = nodes.find((n) => Math.hypot(n.x - mx, n.y - my) < 12) || null;
+    if (hover) { tip.innerHTML = `<b>${hover.r.name}</b> · ${hover.r.g}<br><em>${hover.r.st === 'sin' ? 'sin entrar' : hover.r.st === 'fuera' ? 'fuera de la pantalla' : hover.r.st === 'entregado' ? `entregó · ${hover.r.score}%` : `pregunta ${hover.r.q + 1} de ${TOTAL_Q}`}</em>`; tip.style.left = hover.x + 'px'; tip.style.top = hover.y + 'px'; tip.classList.add('on'); c.style.cursor = 'pointer'; } else { tip.classList.remove('on'); c.style.cursor = ''; } };
+  c.addEventListener('pointermove', move);
+  const frame = (t) => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H);
+      // halos de grupo
+      for (const g of G) { const [cx, cy] = centers[g]; const rg = x.createRadialGradient(cx, cy, 0, cx, cy, g === EXAM.g ? 230 : 130); rg.addColorStop(0, g === EXAM.g ? 'rgba(63,122,92,.10)' : 'rgba(90,60,40,.04)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, 240, 0, 6.28); x.fill();
+        x.fillStyle = 'rgba(90,60,40,.45)'; x.font = 'italic 14px Newsreader'; x.textAlign = 'center'; if (g !== EXAM.g) x.fillText(g, cx, cy - 92); }
+      for (const n of nodes) { n.ph += .02; const out = n.r.st === 'fuera'; const tx = n.hx + Math.cos(n.ph) * 3 + (out ? 36 : 0), ty = n.hy + Math.sin(n.ph * 1.3) * 3 + (out ? -20 : 0); n.x += (tx - n.x) * .06; n.y += (ty - n.y) * .06; }
+      // enlaces
+      for (const [a, b] of edges) { const on = a.r.st !== 'sin' && b.r.st !== 'sin'; const br = a.r.st === 'fuera' || b.r.st === 'fuera'; x.strokeStyle = br ? 'rgba(179,38,62,.35)' : on ? hexA(GC[a.r.g], .45) : 'rgba(90,60,40,.12)'; x.lineWidth = on ? 1.2 : .8; x.setLineDash(br ? [3, 5] : []); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); }
+      x.setLineDash([]);
+      // núcleo del examen y radios a los que contestan
+      for (const n of nodes) if (n.r.g === EXAM.g && (n.r.st === 'contestando' || n.r.st === 'entregado')) { x.strokeStyle = n.r.st === 'entregado' ? 'rgba(176,138,62,.5)' : 'rgba(63,122,92,.28)'; x.lineWidth = 1; x.beginPath(); x.moveTo(hub.x, hub.y); x.lineTo(n.x, n.y); x.stroke(); }
+      const hr = 26 + Math.sin(t / 500) * 2; const hg = x.createRadialGradient(hub.x - 8, hub.y - 8, 2, hub.x, hub.y, hr * 2.2); hg.addColorStop(0, '#fff8ee'); hg.addColorStop(.35, 'rgba(63,122,92,.85)'); hg.addColorStop(1, 'rgba(63,122,92,0)');
+      x.fillStyle = hg; x.beginPath(); x.arc(hub.x, hub.y, hr * 2.2, 0, 6.28); x.fill();
+      x.fillStyle = '#1f3a2c'; x.font = '600 16px Newsreader'; x.textAlign = 'center'; x.fillText(EXAM.g, hub.x, hub.y + 5);
+      // partículas de respuesta
+      for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += .022; const e = 1 - Math.pow(1 - p.t, 3); const px = p.x0 + (hub.x - p.x0) * e + Math.sin(p.t * 6) * 8 * (1 - p.t), py = p.y0 + (hub.y - p.y0) * e; const rg = x.createRadialGradient(px, py, 0, px, py, 9); rg.addColorStop(0, 'rgba(255,236,200,1)'); rg.addColorStop(.4, 'rgba(176,138,62,.8)'); rg.addColorStop(1, 'rgba(176,138,62,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 9, 0, 6.28); x.fill(); if (p.t >= 1) parts.splice(i, 1); }
+      // nodos
+      for (const n of nodes) {
+        const st = n.r.st; const col = st === 'fuera' ? '#b3263e' : GC[n.r.g]; const r = st === 'sin' ? 4 : st === 'entregado' ? 7 : 6;
+        if (st === 'contestando') { const k = (t / 1400 + n.ph) % 1; x.strokeStyle = hexA(col, .5 * (1 - k)); x.lineWidth = 1.2; x.beginPath(); x.arc(n.x, n.y, r + k * 16, 0, 6.28); x.stroke(); }
+        if (st === 'fuera') { x.fillStyle = `rgba(179,38,62,${.18 + .12 * Math.sin(t / 200)})`; x.beginPath(); x.arc(n.x, n.y, 18, 0, 6.28); x.fill(); }
+        const ng = x.createRadialGradient(n.x - r * .4, n.y - r * .4, 0, n.x, n.y, r); ng.addColorStop(0, st === 'sin' ? '#fffaf2' : '#ffffff'); ng.addColorStop(.35, st === 'sin' ? '#efe4d4' : col); ng.addColorStop(1, st === 'sin' ? '#d8c8b2' : hexA(col, .85));
+        x.fillStyle = ng; x.beginPath(); x.arc(n.x, n.y, r + (n === hover ? 2 : 0), 0, 6.28); x.fill();
+        if (st === 'entregado') { x.strokeStyle = '#b08a3e'; x.lineWidth = 1.4; x.beginPath(); x.arc(n.x, n.y, r + 3, 0, 6.28); x.stroke(); }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.t += .03; x.strokeStyle = `rgba(179,38,62,${1 - f.t})`; x.lineWidth = 2; x.beginPath(); x.arc(f.n.x, f.n.y, 8 + f.t * 60, 0, 6.28); x.stroke(); if (f.t >= 1) flashes.splice(i, 1); }
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return {
+    event(ev) { const n = nodes.find((m) => m.r === ev.r); if (!n) return; if (ev.k === 'answer') parts.push({ x0: n.x, y0: n.y, t: 0 }); if (ev.k === 'exit') flashes.push({ n, t: 0 }); },
+    stop() { cancelAnimationFrame(raf); c.removeEventListener('pointermove', move); },
+  };
+}
+function constB(c) {
+  let { x, W, H } = hidpi(c); let raf; const cx = W / 2, cy = H / 2 + 10; const maxR = Math.min(W, H) * .42;
+  const stars = PREV.map((r, i) => ({ r, a: (i / PREV.length) * 6.28 + .4, d: maxR * (1 - (r.prev - 50) / 55), cur: maxR * 1.3 }));
+  const frame = (t) => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H);
+      for (let k = 1; k <= 4; k++) { x.strokeStyle = 'rgba(176,138,62,.18)'; x.setLineDash([2, 6]); x.beginPath(); x.arc(cx, cy, maxR * k / 4, 0, 6.28); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(138,122,108,.8)'; x.font = 'italic 11px Newsreader'; x.textAlign = 'left'; x.fillText((10 - k * 1.2).toFixed(1), cx + maxR * k / 4 + 4, cy - 4); }
+      const cg = x.createRadialGradient(cx, cy, 0, cx, cy, 40); cg.addColorStop(0, 'rgba(255,230,170,.9)'); cg.addColorStop(1, 'rgba(255,230,170,0)'); x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 40, 0, 6.28); x.fill();
+      stars.forEach((s, i) => { s.cur += (s.d - s.cur) * .04; const a = s.a + t / 40000; const px = cx + Math.cos(a) * s.cur, py = cy + Math.sin(a) * s.cur;
+        if (i > 0) { const p = stars[i - 1]; const pa = p.a + t / 40000; x.strokeStyle = 'rgba(176,138,62,.18)'; x.beginPath(); x.moveTo(cx + Math.cos(pa) * p.cur, cy + Math.sin(pa) * p.cur); x.lineTo(px, py); x.stroke(); }
+        const r = i < 3 ? 6 : 4; const g = x.createRadialGradient(px, py, 0, px, py, r * 3); g.addColorStop(0, i < 3 ? '#fff3d6' : '#ffffff'); g.addColorStop(.3, i < 3 ? '#b08a3e' : '#3f7a5c'); g.addColorStop(1, 'rgba(63,122,92,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r * 3, 0, 6.28); x.fill();
+        if (i < 3) { x.fillStyle = '#1f1a17'; x.font = '500 13px Newsreader'; x.textAlign = 'center'; x.fillText(`${s.r.name.split(' ')[0]} · ${(s.r.prev / 10).toFixed(1)}`, px, py - 14); } });
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
+}
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+/* =========================================================================
+   C · MONITOR CLÍNICO
+   ========================================================================= */
+function renderC(root) {
+  const s = stats();
+  root.innerHTML = `
+  <div class="dir-intro rv"><p>Dirección C · lo más ejecutivo</p><h2>Un <em>monitor de signos</em> del examen</h2><p>Composición asimétrica: una pieza grande que se lee de un vistazo y satélites que la explican. Nada de rejilla de cajas iguales.</p></div>
+  <section class="sec">${secH('01', 'Preparar', 'Antes de empezar')}
+    <div class="C-prep rv" style="--d:1"><span class="live">En vivo · ${EXAM.g}</span>
+      <div class="C-track"><i id="C-track" style="--w:${100 - leftMs() / (EXAM.durMin * 600)}%"></i><span style="left:0">Lanzado</span><span style="left:50%">${EXAM.title} · ${TOTAL_Q} preguntas</span><span style="left:100%" id="C-left">${fmtLeft()} restantes</span></div>
+      <div style="display:flex;gap:8px"><button class="btn">Mensaje</button><button class="btn red">Cerrar ${EXAM.g}</button></div></div>
+  </section>
+  <section class="sec">${secH('02', 'En vivo', 'Mientras contestan')}
+    <div class="C-grid">
+      <div class="C-card C-mon rv" style="--d:2">${monitorC()}</div>
+      <div class="C-card halo rv" id="C-vig" style="--d:3"><h5>Vigilancia <small>pulso en vivo</small></h5><canvas class="C-pulse" id="C-pulse"></canvas><div class="C-big num" id="C-exits">${s.exits}</div><small style="font-style:italic;color:var(--mut)">salidas de pantalla</small></div>
+      <div class="C-card rv" style="--d:4"><h5>Progreso por grado <small>corte transversal</small></h5><svg class="C-rings" id="C-rings" viewBox="0 0 200 200"></svg></div>
+      <div class="C-card rv" style="--d:5;grid-column:span 2"><h5>Bitácora <small>lo último que pasó</small></h5><ul class="C-feed" id="C-feed"><li><b>Alina Zamora</b><span>salió de la pantalla · pregunta 4</span></li><li><b>Dulce Pérez</b><span>contestó la pregunta 7</span></li></ul></div>
+    </div>
+  </section>
+  <section class="sec">${secH('03', 'Resultados', 'Al terminar')}
+    <div class="C-grid" style="grid-template-columns:1.4fr 1fr">
+      <div class="C-card rv" style="--d:6"><h5>Estadísticas <small>examen anterior · R2</small></h5>${bellC()}</div>
+      <div class="C-card rv" style="--d:7"><h5>Ranking <small>top 5</small></h5><ul class="C-list">${PREV.slice(0, 5).map((r, i) => `<li><i>${i + 1}</i><b>${r.name}</b><span>${(r.prev / 10).toFixed(1)}</span></li>`).join('')}</ul></div>
+    </div>
+  </section>`;
+  const paint = () => {
+    const s = stats(); setNum($('#C-mon-n'), s.answering); setNum($('#C-exits'), s.exits);
+    $('#C-vig').classList.toggle('is-hot', s.out > 0);
+    G.forEach((g, i) => { const L = RES.filter((r) => r.g === g); const p = L.reduce((a, r) => a + r.q, 0) / (L.length * TOTAL_Q); const arc = $(`#C-arc-${g}`); if (arc) arc.setAttribute('stroke-dasharray', `${(p * 100).toFixed(1)} 100`); const rr = $(`#C-ring-${g}`); if (rr) rr.setAttribute('stroke-dasharray', `${(p * 100).toFixed(1)} 100`); });
+  };
+  $('#C-rings').innerHTML = G.map((g, i) => `<circle cx="100" cy="100" r="${88 - i * 18}" stroke="rgb(90 60 40 / 9%)" stroke-width="11"/><circle id="C-ring-${g}" cx="100" cy="100" r="${88 - i * 18}" stroke="${GC[g]}" stroke-width="11" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/><text x="92" y="${100 - (88 - i * 18) + 4}" text-anchor="end" style="font:600 10px Newsreader;fill:${GC[g]}">${g}</text>`).join('');
+  // Onda de pulso continua (canvas)
+  const pc = $('#C-pulse'); let { x, W, H } = hidpi(pc); let raf; let off0 = 0; let spikes = [];
+  const pulse = (t) => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H); off0 += 1.6;
+      x.lineWidth = 1.6; x.lineJoin = 'round';
+      const grd = x.createLinearGradient(0, 0, W, 0); grd.addColorStop(0, 'rgba(142,36,64,0)'); grd.addColorStop(.25, 'rgba(142,36,64,.7)'); grd.addColorStop(1, 'rgba(142,36,64,1)'); x.strokeStyle = grd;
+      x.beginPath();
+      for (let i = 0; i <= W; i += 2) { const u = (i + off0) % 140; let y = H * .6 + Math.sin((i + off0) / 9) * 1.4; if (u > 60 && u < 66) y -= (u - 60) * 6; else if (u >= 66 && u < 72) y -= (72 - u) * 6 - 8; for (const s of spikes) { const d = Math.abs(i - (s - off0)); if (d < 10) y = 6 + d * 3; } i ? x.lineTo(i, y) : x.moveTo(i, y); }
+      x.stroke(); spikes = spikes.filter((s) => s - off0 > -20);
+      const hx = W - 2, hy = H * .6; const g = x.createRadialGradient(hx, hy, 0, hx, hy, 10); g.addColorStop(0, 'rgba(255,220,220,1)'); g.addColorStop(1, 'rgba(179,38,62,0)'); x.fillStyle = g; x.beginPath(); x.arc(hx, hy, 10, 0, 6.28); x.fill();
+    }
+    raf = requestAnimationFrame(pulse);
+  };
+  raf = requestAnimationFrame(pulse);
+  const clockT = setInterval(() => { const l = $('#C-left'); if (l) l.textContent = `${fmtLeft()} restantes`; const tr = $('#C-track'); if (tr) tr.style.setProperty('--w', `${100 - leftMs() / (EXAM.durMin * 600)}%`); const ta = $('#C-time'); if (ta) ta.setAttribute('stroke-dasharray', `${(leftMs() / (EXAM.durMin * 600)).toFixed(1)} 100`); const tt = $('#C-mon-t'); if (tt) tt.textContent = fmtLeft(); }, 1000);
+  const off = on((ev) => {
+    if (ev.k === 'exit') spikes.push(off0 + W);
+    if (ev.k === 'answer' || ev.k === 'exit' || ev.k === 'join') {
+      const f = $('#C-feed'); if (f) { const li = document.createElement('li'); li.className = ev.k === 'exit' ? 'hot' : ''; li.innerHTML = `<b>${ev.r.name}</b><span>${ev.k === 'exit' ? `salió de la pantalla · pregunta ${ev.r.q + 1}` : ev.k === 'join' ? 'entró al examen' : ev.r.st === 'entregado' ? `entregó · ${ev.r.score}%` : `contestó la pregunta ${ev.r.q}`}</span>`; f.prepend(li); while (f.children.length > 6) f.lastChild.remove(); }
+    }
+    if (ev.k !== 'tick') paint();
+  });
+  paint();
+  return () => { off(); cancelAnimationFrame(raf); clearInterval(clockT); };
+}
+function monitorC() {
+  const ticks = Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * 6.28 - 1.57; const big = i % 5 === 0; const r1 = 206, r2 = big ? 192 : 198; return `<line class="tick ${big ? 'big' : ''}" x1="${220 + Math.cos(a) * r1}" y1="${220 + Math.sin(a) * r1}" x2="${220 + Math.cos(a) * r2}" y2="${220 + Math.sin(a) * r2}"/>`; }).join('');
+  const arcs = G.map((g, i) => { const r = 170 - i * 18; return `<circle class="arc-bg" cx="220" cy="220" r="${r}" stroke-width="8"/><circle class="arc" id="C-arc-${g}" cx="220" cy="220" r="${r}" stroke="${GC[g]}" stroke-width="8" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 220 220)"/><text class="glab" x="210" y="${220 - r + 4}" text-anchor="end" fill="${GC[g]}">${g}</text>`; }).join('');
+  return `<svg viewBox="0 0 440 440"><defs><radialGradient id="glass" cx="40%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f3e8d8"/></radialGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(63,122,92,0)"/><stop offset="1" stop-color="rgba(63,122,92,.22)"/></linearGradient></defs>
+    <circle cx="220" cy="220" r="214" fill="url(#glass)" stroke="rgb(90 60 40 / 25%)"/>${ticks}
+    <circle cx="220" cy="220" r="186" fill="none" stroke="rgb(179 38 62 / 12%)" stroke-width="3"/><circle id="C-time" cx="220" cy="220" r="186" fill="none" stroke="#b3263e" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 220 220)"/>
+    <path class="sweep" d="M220 220 L220 42 A178 178 0 0 1 340 88 Z" fill="url(#sw)"/>
+    ${arcs}
+    <circle cx="220" cy="220" r="98" fill="#fffaf2" stroke="rgb(90 60 40 / 14%)"/>
+    <text class="center-t" x="220" y="168">${EXAM.g} · EN VIVO</text>
+    <text class="center-n" x="220" y="246" id="C-mon-n">${stats().answering}</text>
+    <text class="center-l" x="220" y="274">contestando ahora</text>
+    <text class="center-l" x="220" y="298" id="C-mon-t" style="font-style:normal;fill:#b3263e">${fmtLeft()}</text></svg>`;
+}
+function bellC() {
+  const pts = Array.from({ length: 80 }, (_, i) => { const x = 10 + i * (460 / 79); const z = (i / 79 - .6) / .2; return [x, 130 - Math.exp(-z * z / 2) * 110]; });
+  const d = `M${pts.map((p) => p.join(',')).join(' L')}`;
+  const marks = PREV.map((r) => { const x = 10 + ((r.prev - 50) / 50) * 460; return `<circle cx="${x}" cy="138" r="3.4" fill="${r === PREV[0] ? '#b08a3e' : '#3f7a5c'}" opacity=".8"><title>${r.name} · ${(r.prev / 10).toFixed(1)}</title></circle>`; }).join('');
+  return `<svg class="C-bell" viewBox="0 0 480 150"><defs><linearGradient id="bellFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(142,36,64,.18)"/><stop offset="1" stop-color="rgba(142,36,64,0)"/></linearGradient></defs><path class="curve" pathLength="1" d="${d} L470,130 L10,130 Z"/><line x1="10" y1="130" x2="470" y2="130" stroke="var(--line2)"/>${marks}<text x="10" y="148" style="font:italic 11px Newsreader;fill:var(--mut)">5.0</text><text x="470" y="148" text-anchor="end" style="font:italic 11px Newsreader;fill:var(--mut)">10</text></svg>
+    <p style="margin:10px 0 0;color:var(--mut);font-style:italic">Promedio <b style="color:var(--r4);font-style:normal">${(PREV.reduce((a, r) => a + r.prev, 0) / PREV.length / 10).toFixed(1)}</b> · cada punto es un residente</p>`;
+}
+
+/* ======================= Cambio de dirección (hoja que se voltea) ======================= */
+const stage = $('#stage');
+let cleanup = null;
+const notes = `<aside class="mk-notes rv"><h3>Catálogo de movimiento (igual para A, B y C)</h3><ul>
+  <li><b>Entrada en tinta:</b> cada pieza se revela de izquierda a derecha con un ligero desenfoque, escalonada 70 ms.</li>
+  <li><b>Números de imprenta:</b> cuentan al entrar y «ruedan» cuando cambian.</li>
+  <li><b>Polvo dorado:</b> 40–60 partículas con profundidad de campo; se pausa si la pestaña no se ve.</li>
+  <li><b>Moléculas:</b> red que respira; cada respuesta viaja como partícula al núcleo del examen.</li>
+  <li><b>Hover:</b> la lámina se levanta y el grabado se mueve en parallax con el mouse.</li>
+  <li><b>Cambio de sección:</b> la hoja se voltea (pruebe el selector A · B · C arriba).</li>
+  <li><b>Alertas:</b> solo late en rojo la pieza afectada (pruebe «Simular salida»).</li></ul></aside>`;
+function show(dir) {
+  const run = () => {
+    cleanup?.();
+    const wrap = document.createElement('div');
+    stage.replaceChildren(wrap);
+    cleanup = { A: renderA, B: renderB, C: renderC }[dir](wrap);
+    wrap.insertAdjacentHTML('beforeend', notes);
+    document.querySelectorAll('.mk-seg button').forEach((b) => b.classList.toggle('on', b.dataset.dir === dir));
+    history.replaceState(null, '', `#${dir}`);
+  };
+  if (document.startViewTransition && stage.children.length) document.startViewTransition(run); else run();
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('.mk-seg button').forEach((b) => b.addEventListener('click', () => show(b.dataset.dir)));
+show((location.hash || '#A').slice(1).toUpperCase().replace(/[^ABC]/g, '') || 'A');
+</script>
+</body>
+</html>

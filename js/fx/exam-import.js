@@ -65,7 +65,8 @@ function blocksFromHtml(html) {
           const clone = li.cloneNode(true);
           clone.querySelectorAll('ol, ul').forEach((x) => x.remove());
           const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
-          if (text) blocks.push({ text, strong: emphasisRatio(clone), depth: depth + 1, listIndex: i, ordered: tag === 'ol' });
+          const img = clone.querySelector('img[src^="data:image"]')?.getAttribute('src') || '';
+          if (text || img) blocks.push({ text, img, strong: emphasisRatio(clone), depth: depth + 1, listIndex: i, ordered: tag === 'ol' });
           i += 1;
           walk(li, depth + 1);
         }
@@ -81,7 +82,9 @@ function blocksFromHtml(html) {
           const frag = doc.createElement('div');
           frag.innerHTML = part;
           const text = (frag.textContent || '').replace(/\s+/g, ' ').trim();
-          if (text) blocks.push({ text, strong: emphasisRatio(frag), depth });
+          // Imágenes del Word (radiografías, fotos clínicas): mammoth las entrega en línea
+          const img = frag.querySelector('img[src^="data:image"]')?.getAttribute('src') || '';
+          if (text || img) blocks.push({ text, img, strong: emphasisRatio(frag), depth });
         }
       }
     }
@@ -118,8 +121,10 @@ function parseBlocks(blocks) {
   let inKey = false;
   let globalKey = -1;
 
+  let pendingImg = '';
   const startQuestion = (stem) => {
-    cur = { stem: stem.trim(), options: [], strong: [], marked: [], answer: -1, answerFrom: '' };
+    cur = { stem: stem.trim(), options: [], strong: [], marked: [], answer: -1, answerFrom: '', imgData: pendingImg };
+    pendingImg = '';
     questions.push(cur);
   };
 
@@ -128,6 +133,12 @@ function parseBlocks(blocks) {
 
   for (const b of blocks) {
     const t = b.text;
+    // Imagen: va con el enunciado que se está leyendo; si ya hubo incisos, es de la siguiente pregunta
+    if (b.img) {
+      if (cur && cur.options.length < 2 && !cur.imgData) cur.imgData = b.img;
+      else pendingImg = b.img;
+      if (!t) continue;
+    }
     if (KEY_HEADER_RE.test(t)) { inKey = true; continue; }
 
     const km = t.match(KEY_LINE_RE);
@@ -215,7 +226,7 @@ function parseBlocks(blocks) {
     if (answerKey.has(keyN)) { answer = answerKey.get(keyN); from = 'hoja de respuestas'; }
     if (answer < 0 && globalKey >= 0 && globalKey < q.options.length) { answer = globalKey; from = 'clave global'; }
     if (!(answer >= 0 && answer < q.options.length)) { answer = -1; from = ''; }
-    out.push({ stem: q.stem, options: q.options, answer, answerFrom: from });
+    out.push({ stem: q.stem, options: q.options, answer, answerFrom: from, ...(q.imgData ? { imgData: q.imgData } : {}) });
   });
   return { questions: out, warnings, globalKey: globalKey >= 0 ? String.fromCharCode(65 + globalKey) : null };
 }

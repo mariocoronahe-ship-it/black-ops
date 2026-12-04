@@ -1,10 +1,12 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208c';
-import { esc, toast } from '../ui.js?v=20261208c';
-import { organ, inkRing } from '../fx/atlas.js?v=20261208c';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208c';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261209a';
+import { esc, toast } from '../ui.js?v=20261209a';
+import { organ, inkRing } from '../fx/atlas.js?v=20261209a';
+import { boSfx } from '../fx/bo-sfx.js?v=20261209a';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261209a';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261209a';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -34,6 +36,7 @@ export const TABS = [
   { id: 'programa', title: 'Programa académico', organ: 'estomago' },
   { id: 'guardias', title: 'Rol de guardias', organ: 'pulmones' },
   { id: 'directorio', title: 'Directorio de residentes', organ: 'rinon' },
+  { id: 'registro', title: 'Registro global', organ: 'pancreas' },
 ];
 
 /* ---------------- Fechas ---------------- */
@@ -332,14 +335,16 @@ function directorioHTML() {
       <div class="bx-seg" role="group" aria-label="Filtrar por grado">${['ALL', ...GRADES].map((x) => `<button type="button" class="${x === g ? 'is-on' : ''}" data-bx-grade="${x}" style="--g:${G_INK[x] || '#1f1a17'}">${x === 'ALL' ? 'Todos' : x}</button>`).join('')}</div>
     </div>
     <div class="bx-cards">${list.map((r, i) => { const s = statusOf(r); const nt = nextTalkOf(r); return `
-      <article class="bx-card s-${s}" data-bx-name="${esc(r.name.toLowerCase())}" style="--g:${G_INK[r.grade]};--i:${i}">
+      <article class="bx-card s-${s} is-link" data-bx-name="${esc(r.name.toLowerCase())}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i}">
         <header>${avatar(r)}<div><b>${esc(r.short)}</b><small>${esc(r.name)}</small></div></header>
+        ${(() => { const x = residentSummary(r.id); return `<div class="bx-card-nums"><span><b>${fmt1(x.unam)}</b>UNAM</span><span><b>${fmt1(x.evalAvg)}</b>hojas</span><span><b>${x.tesisPct}%</b>tesis</span></div>`; })()}
         <dl>
           <div><dt>Grado</dt><dd>${r.grade} · #${esc(r.num)}</dd></div>
           <div><dt>Guardia</dt><dd>Grupo ${esc(r.guardia)}</dd></div>
           <div><dt>Hoy</dt><dd class="bx-st">${ST_TXT[s]}</dd></div>
           <div><dt>Expone</dt><dd>${nt ? `${esc(fmt(nt.fecha))} · ${esc(nt.tema)}` : 'Sin sesión asignada'}</dd></div>
         </dl>
+        <span class="bx-card-go">Abrir ficha →</span>
       </article>`; }).join('')}</div>
   </section>`;
 }
@@ -347,8 +352,17 @@ function directorioHTML() {
 export function baseHTML() {
   load();
   const tab = getTab();
-  const body = { resumen: resumenHTML, calendario: calendarioHTML, programa: programaHTML, guardias: guardiasHTML, directorio: directorioHTML }[tab]();
-  return `<div class="ads-view bo-panel bx-view is-tab-${tab}">${headHTML(tab)}${body}</div>`;
+  const ficha = getFicha();
+  const body = ficha ? fichaHTML() : { resumen: resumenHTML, calendario: calendarioHTML, programa: programaHTML, guardias: guardiasHTML, directorio: directorioHTML, registro: registroHTML }[tab]();
+  return `<div class="ads-view bo-panel bx-view is-tab-${tab}${ficha ? ' is-ficha' : ''}">${headHTML(tab)}${body}</div>`;
+}
+
+/* Sesión agregada desde la ficha del residente (su próxima exposición) */
+export function addSession({ fecha, tema, ponente }) {
+  const st = load();
+  if (st.sessions.some((x) => x.fecha === fecha && x.ponente === ponente)) return;
+  st.sessions.push({ id: uid(), fecha, hora: '07:00', tema, ponente });
+  save();
 }
 
 /* Tarjeta resumen para el selector de módulos */
@@ -362,12 +376,28 @@ export function baseTeaser() {
 }
 
 /* ---------------- Eventos ---------------- */
+let expOff = null;
 export function bindBase(root, go) {
   const redraw = () => go();
+  bindFicha(root, go, { addSession });
+  // Al llegar datos del servidor (o confirmarse el guardado) se refresca, salvo que la Dra. esté escribiendo
+  expOff?.();
+  expOff = onExp(() => {
+    if (!root.isConnected || !root.querySelector('.bx-view')) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.bx-view')) {
+      root.querySelectorAll('.fx-sync').forEach((el) => { el.className = 'fx-sync is-saved'; el.textContent = 'Guardado y sincronizado (cifrado)'; });
+      return;
+    }
+    go();
+  });
+  root.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-bx-ficha][role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
   root.addEventListener('click', (e) => {
     if (!root.querySelector('.bx-view')) return;
     const tab = e.target.closest('[data-bx-tab]');
-    if (tab) { boSfx('tab'); setTab(tab.dataset.bxTab); go({ keepScroll: false, transition: true }); return; }
+    if (tab) { boSfx('tab'); closeFicha(); setTab(tab.dataset.bxTab); go({ keepScroll: false, transition: true }); return; }
     const day = e.target.closest('[data-bx-day]');
     if (day) { boSfx('pick'); ui.day = day.dataset.bxDay; ui.month = ui.day.slice(0, 7); if (getTab() !== 'calendario') { setTab('calendario'); go({ keepScroll: false, transition: true }); } else redraw(); return; }
     const mo = e.target.closest('[data-bx-month]');

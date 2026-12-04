@@ -18,7 +18,8 @@ const tube = (d, w, base, dark, hi, extra = '') => `
   <path class="ln" pathLength="1" d="${d}" stroke="${INK}" stroke-width=".9"/>`;
 const body = (i, d) => `
   <path class="vol" d="${d}" fill="url(#ax-sh${i})"/>
-  <path class="vol" d="${d}" fill="url(#ax-ht${i})" mask="url(#ax-mk${i})"/>
+  <path class="vol ax-sss" d="${d}" fill="url(#ax-ss${i})"/>
+  <path class="vol ax-hatch" d="${d}" fill="url(#ax-ht${i})" mask="url(#ax-mk${i})"/>
   <path class="ln" pathLength="1" d="${d}" stroke="${INK}" stroke-width="1.1"/>`;
 const lab = (x1, y1, x2, y2, l) => `<g class="lab"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width=".6"/><circle cx="${x1}" cy="${y1}" r="1.6" fill="${INK}"/><text x="${x2 + (x2 >= x1 ? 3 : -3)}" y="${y2 + 4}" text-anchor="${x2 >= x1 ? 'start' : 'end'}">${l}</text></g>`;
 
@@ -79,15 +80,29 @@ export function organ(key, { size = 140, cap = true, cls = '', label = true } = 
   const i = ++uid;
   const fresh = !drawn.has(`${key}:${cls}`);
   drawn.add(`${key}:${cls}`);
+  // Volumen realista: degradado de tejido, dispersión bajo la superficie y una luz con
+  // relieve (ruido fractal → mapa de alturas → luz difusa + brillo especular húmedo).
   const defs = `<defs>
-    <radialGradient id="ax-sh${i}" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fbe9e2"/><stop offset=".38" stop-color="${o.c}"/><stop offset="1" stop-color="#4a1a1e"/></radialGradient>
-    <pattern id="ax-ht${i}" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="#2a1210" stroke-width=".7"/></pattern>
-    <linearGradient id="ax-mg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <radialGradient id="ax-sh${i}" cx="34%" cy="28%" r="85%"><stop offset="0" stop-color="#fff1ea"/><stop offset=".16" stop-color="${o.c}" stop-opacity=".92"/><stop offset=".55" stop-color="${o.c}"/><stop offset=".86" stop-color="#5a1c22"/><stop offset="1" stop-color="#2a0c10"/></radialGradient>
+    <radialGradient id="ax-ss${i}" cx="70%" cy="78%" r="55%"><stop offset="0" stop-color="#ff9a8a" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a8a" stop-opacity="0"/></radialGradient>
+    <pattern id="ax-ht${i}" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="#2a1210" stroke-width=".6"/></pattern>
+    <linearGradient id="ax-mg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#555"/></linearGradient>
     <mask id="ax-mk${i}"><rect width="200" height="200" fill="url(#ax-mg${i})"/></mask>
+    <filter id="ax-fx${i}" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".055 .07" numOctaves="3" seed="${7 + (i % 5)}" result="tex"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="dome"/>
+      <feComposite in="tex" in2="dome" operator="arithmetic" k1=".3" k2="0" k3="1" k4="0" result="relief"/>
+      <feDiffuseLighting in="relief" surfaceScale="9" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="1.18" k2="0" k3="0" k4="0" result="lit"/>
+      <feSpecularLighting in="relief" surfaceScale="10" specularConstant="1.1" specularExponent="26" lighting-color="#fff6f0" result="spec"><fePointLight x="40" y="20" z="140"/></feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="wet"/>
+      <feComposite in="wet" in2="lit" operator="arithmetic" k1="0" k2=".65" k3="1" k4="0" result="shine"/>
+      <feComposite in="shine" in2="SourceAlpha" operator="in"/>
+    </filter>
   </defs>`;
   return `<figure class="ax-org ${fresh ? 'is-fresh' : ''} ax-${o.a} ${label ? '' : 'no-lab'} ${cls}" style="--s:${size}px" aria-hidden="true">
     <div class="ax-tilt"><div class="ax-spin" style="animation-delay:${phase(9000)}">
-      <svg viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false">${defs}<g class="ax-body" style="animation-delay:${phase(o.a === 'beat' ? 1150 : 4600)}">${o.draw(i)}</g></svg>
+      <svg viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false">${defs}<g class="ax-body" style="animation-delay:${phase(o.a === 'beat' ? 1150 : 4600)}"><g class="ax-real" filter="url(#ax-fx${i})">${o.draw(i)}</g></g></svg>
     </div><i class="ax-shadow" style="animation-delay:${phase(9000)}"></i></div>
     ${cap ? `<figcaption><em>Lám. ${o.n}</em> ${o.t}</figcaption>` : ''}
   </figure>`;
