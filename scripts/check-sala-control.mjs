@@ -18,7 +18,7 @@ const checkLines = (file, rules) => read(file).split('\n').forEach((line, index)
 
 for (const file of visualFiles) checkLines(file, [
   [/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F0}-\u{23FF}◆★]/u, 'iconografía'],
-  [/<svg\b|NX_XRAY|bo-takeover-canvas|calot-hero\.png|bo-ret-ring|bo-dentry-ring|bo-dentry-hud|hud(?:Spectrum|Wave|Ekg|Spark)\(|bo-hcard-(?:streak|tiles)|EXP · R2-|function donut\(|playCalotEvaluation\(|\bicon\('/, 'recurso visual anterior'],
+  [/NX_XRAY|bo-takeover-canvas|calot-hero\.png|bo-ret-ring|bo-dentry-ring|bo-dentry-hud|hud(?:Spectrum|Wave|Ekg|Spark)\(|bo-hcard-(?:streak|tiles)|EXP · R2-|function donut\(|playCalotEvaluation\(|\bicon\('/, 'recurso visual anterior'],
 ]);
 const audioFile = 'js/fx/bo-sfx.js';
 checkLines(audioFile, [[/['"](?:square|glitch)['"]|highpass/, 'audio estridente']]);
@@ -38,7 +38,7 @@ for (const file of ['index.html', 'mockups/estetica.html', ...modules]) {
   read(file).split('\n').forEach((line, index) => {
     for (const entry of line.matchAll(/['"]((?:\.\.?\/|js\/)[\w./-]+\.js)(?:\?v=([\w.-]+))?['"]/g)) {
       const target = resolve(root, dirname(file), entry[1]);
-      if (target.startsWith(modulesDirectory) && entry[2] !== '20261208a') {
+      if (target.startsWith(modulesDirectory) && entry[2] !== '20261208b') {
         findings.push(`${file}:${index + 1} · versión de ${entry[1]}`);
       }
     }

@@ -1,10 +1,11 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208a';
-import { esc, toast } from '../ui.js?v=20261208a';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208a';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208a';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208a';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208a';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208b';
+import { esc, toast } from '../ui.js?v=20261208b';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208b';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208b';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208b';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208b';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208b';
+import { organ, liverPlate } from '../fx/atlas.js?v=20261208b';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -540,6 +541,20 @@ const MENU_HOW = {
   ranking: 'Podio y lugar de cada residente.',
 };
 
+// Trazos SVG de cada sección (línea neón, sin relleno)
+const NAV_GLYPH = {
+  consola: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M12 17v-6m-3 3 3-3 3 3"/>',
+  mensajes: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  panorama: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+  progreso: '<path d="M4 20V14M10 20V9M16 20V12M22 20V4"/><path d="M2 20h21"/>',
+  vigilancia: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  perfiles: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  stats: '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',
+  ranking: '<path d="M8 21V11h8v10M2 21v-6h6M16 21v-8h6M1 21h22"/><path d="m12 3 1 2 2 .3-1.5 1.4.4 2.1L12 7.8 10.1 8.8l.4-2.1L9 5.3l2-.3z"/>',
+};
+const navGlyph = (id) => `<svg class="nx-mglyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_GLYPH[id] || ''}</svg>`;
+const GROUP_TONE = { '01': 'prep', '02': 'live', '03': 'done' };
+
 function menuHTML(rows, ex) {
   const done = rows.filter((r) => r.state === 'entregado').length;
   const joined = rows.filter((r) => r.hasJoined).length;
@@ -565,7 +580,7 @@ function menuHTML(rows, ex) {
     const attention = s.id === 'vigilancia' && alerts;
     const ratio = ratios[s.id];
     return `<button type="button" class="nx-film nx-mcard${attention ? ' needs-attention' : ''}" data-nx-stagger data-bo-sec="${s.id}">
-      <strong>${s.title}</strong>
+      <span class="nx-mcard-top">${navGlyph(s.id)}<strong>${s.title}</strong></span>
       <span class="nx-mcard-value">${esc(value)}</span>
       <span class="nx-lbl">${esc(label)}</span>
       ${ratio != null && rows.length ? `<progress class="nx-progress" max="${rows.length}" value="${ratio}" aria-label="${esc(label)}"></progress>` : ''}
@@ -573,7 +588,7 @@ function menuHTML(rows, ex) {
     </button>`;
   };
   return `<nav class="bo-mgroups" aria-label="Secciones del panel">
-    ${MENU_GROUPS.map((g) => `<section class="bo-mgroup">
+    ${MENU_GROUPS.map((g) => `<section class="bo-mgroup" data-tone="${GROUP_TONE[g.step] || ''}" data-count="${g.ids.length}">
       <header class="bo-mgroup-head"><span class="bo-mgroup-step">${g.step}</span><b>${g.title}</b><small>${g.hint}</small></header>
       <div class="bo-mgroup-grid">${g.ids.map((id) => card(secById(id))).join('')}</div>
     </section>`).join('')}
@@ -618,6 +633,9 @@ function fmtClockTime(ts) {
   try { return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
 
+const SEC_ORGAN = { panorama: 'colon', progreso: 'estomago', vigilancia: 'corazon', perfiles: 'pulmones', mensajes: 'pulmones', consola: 'pancreas', stats: 'rinon', ranking: 'corazon' };
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días,' : h < 19 ? 'Buenas tardes,' : 'Buenas noches,'; };
+
 function docHeadHTML(rows, ex, sec, gradeFilterBar) {
   const compact = sec !== 'inicio';
   const joined = rows.filter((r) => r.isOnline).length;
@@ -634,7 +652,8 @@ function docHeadHTML(rows, ex, sec, gradeFilterBar) {
         <button type="button" class="nx-btn" data-bo-act="logout">Cerrar sesión</button>
       </div>
     </div>
-    <h1>${compact ? esc(secById(sec).title) : 'Sala de Control'}</h1>
+    ${compact ? organ(SEC_ORGAN[sec] || 'corazon', { size: 132, cap: true, cls: 'ax-head' }) : `<div class="ax-hero-art">${liverPlate()}${organ('colon', { size: 150, cap: true, cls: 'ax-hero' })}</div>`}
+    <h1>${compact ? esc(secById(sec).title) : `<span class="ax-hello">${greeting()}</span>${isOwner() ? 'Dr. Mario' : 'Dra. Hernández'}`}</h1>
     <div class="nx-doc-context nx-lbl">
       <span>${isOwner() ? 'Dr. Mario' : 'Dra. Araceli Hernández'}</span>
       <span class="nx-session-state${ex.active ? ' is-live' : ''}">${status}${ex.active && ex.topicLabel ? ` · ${esc(ex.topicLabel)}` : ''}</span>
@@ -645,7 +664,7 @@ function docHeadHTML(rows, ex, sec, gradeFilterBar) {
         ${SECTIONS.map((item) => `<option value="${item.id}" ${item.id === sec ? 'selected' : ''}>${item.title}</option>`).join('')}
       </select></label>
     </nav>` : `<div class="nx-doc-metrics" aria-label="Estado del grupo">
-      ${kpi(joined, 'Conectados', rows.length ? `<progress class="nx-progress" max="${rows.length}" value="${joined}" aria-label="Residentes conectados"></progress>` : '')}
+      ${kpi(joined, 'Conectados', rows.length ? `<svg class="nx-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle class="is-fill" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${Math.round((joined / rows.length) * 100)} 100"/></svg>` : '')}
       ${kpi(rows.length, 'Residentes en filtro')}
       ${kpi(status, 'Estado de sesión')}
       ${kpi(locked, 'Bloqueados', locked ? '<button type="button" class="nx-btn" data-bo-sec="vigilancia">Revisar bloqueos</button>' : '')}
@@ -1006,7 +1025,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261208a');
+        const rv = await import('../fx/exam-review.js?v=20261208b');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

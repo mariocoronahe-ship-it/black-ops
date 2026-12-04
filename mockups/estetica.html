@@ -610,6 +610,212 @@ html,body{height:100%;background:#111;color:#ddd;font-family:Inter,system-ui,san
 @keyframes ekg{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
 .flare{position:absolute;height:2px;left:50%;width:640px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(255,80,100,.6) 35%,#fff 50%,rgba(255,80,100,.6) 65%,transparent);box-shadow:0 0 26px 6px rgba(255,40,70,.4);z-index:6;pointer-events:none}
 .flare.blue{background:linear-gradient(90deg,transparent,rgba(120,210,255,.6) 35%,#fff 50%,rgba(120,210,255,.6) 65%,transparent);box-shadow:0 0 26px 6px rgba(90,190,240,.4)}
+
+/* ======================================================================
+   PANEL COMPLETO · ATLAS ANATÓMICO (estilo 4)
+   ====================================================================== */
+.d4{--acc:#8e2440;--ink:#1f1a17;--mut:#76675a;--line:rgba(90,60,40,.17);--ok:#3f7a5c;--bad:#b3263e;--warn:#a8741a;--soft:rgba(90,60,40,.05)}
+.d4 .shell{grid-template-columns:1fr;position:relative}
+.d4 .rail{display:none}
+.d4 .main{position:relative;z-index:2;padding:0 56px 30px;gap:20px}
+.d4 .plate{position:absolute;right:-60px;bottom:-80px;width:620px;opacity:.13;mix-blend-mode:multiply;pointer-events:none;z-index:1;filter:sepia(.4)}
+.d4 .pick .plate{right:-40px;bottom:-60px;width:560px;opacity:.16}
+.hnav{display:flex;gap:30px;border-bottom:1px solid rgba(90,60,40,.18);padding:14px 0 0;font-size:17px;color:#76675a;overflow-x:auto;scrollbar-width:none;flex:none}
+.hnav::-webkit-scrollbar{display:none}
+.hnav span{padding:0 0 12px;cursor:pointer;position:relative;white-space:nowrap;transition:color .25s}
+.hnav span:hover{color:#1f1a17}
+.hnav span.on{color:#1f1a17}
+.hnav span.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#8e2440}
+.hnav sup{font-size:11px;color:#fff;background:#b3263e;border-radius:8px;padding:1px 6px;margin-left:5px;vertical-align:4px;font-family:Inter,sans-serif}
+.d4 .mhead .h-title{font-size:46px}
+.d4 .mhead p.lbl{font-size:17px;font-style:italic}
+.d4 .main .g4{padding:0;cursor:auto}
+.d4 .main .g4 b{font-size:inherit;color:inherit;line-height:inherit}
+.d4 .main .g4 span{font-size:inherit;color:inherit}
+.d4 .main .g4 .kpi b{display:block;font-size:54px;line-height:1;color:#8e2440;margin-top:6px}
+.d4 .card2{padding:20px 22px}
+.d4 .card2 > span.lbl:first-child{font-size:15px;font-style:italic;color:#5a4c40;border-bottom:1px solid rgba(90,60,40,.14);padding-bottom:8px}
+.d4 .kpi b{font-family:Newsreader;font-size:54px;font-weight:400;color:#8e2440}
+.d4 .kpi small{font-size:15px;font-style:italic}
+.d4 .chip{font-family:Newsreader;font-size:15px;border-radius:2px;background:transparent}
+.d4 .chip.on{background:#8e2440;border-color:#8e2440;color:#fff}
+.d4 .av{background:#fbf6ee;font-family:Newsreader;font-style:italic;font-size:15px;box-shadow:none}
+.d4 .bar-i{border-radius:0;height:4px;background:rgba(90,60,40,.12)}
+.d4 .bar-i i{box-shadow:none;border-radius:0}
+.d4 .state{font-family:Newsreader;font-style:italic;font-size:15px;letter-spacing:0;text-transform:none}
+.d4 .segs i{border-radius:0}
+.d4 .segs i:not(.d):not(.c){background:rgba(90,60,40,.05)}
+.d4 .segs i.d{background:var(--c)}
+.d4 .segs i.c{box-shadow:none}
+.d4 .prow{font-size:16px}
+.d4 .evt{font-size:16px}
+.d4 .evt .dot{box-shadow:none}
+.d4 .evt p{font-size:15px;font-style:italic}
+.d4 .evt.hot{border-radius:0;box-shadow:inset 3px 0 0 #b3263e}
+.d4 .strk i{border-radius:0}
+.d4 .rcard b,.d4 .pcard b{font-size:17px}
+.d4 .rcard .meta2{font-size:14px;font-style:italic}
+.d4 .rcard .sc{font-size:26px;color:#8e2440}
+.d4 .search{border-radius:2px;background:rgba(255,251,245,.7);font-size:16px;font-style:italic}
+.d4 .fhead .av{font-size:34px}
+.d4 .amap i{border-radius:0;font-family:Newsreader;font-size:12px}
+.d4 .amap i.ok{background:color-mix(in srgb,#3f7a5c 35%,#fbf6ee);color:#1f3a2c}
+.d4 .topic,.d4 .err{font-size:16px}
+.d4 .err .mono{font-style:italic;letter-spacing:0;font-size:14px}
+.d4 .field{background:rgba(255,251,245,.8);border-radius:2px;font-size:18px;font-style:italic}
+.d4 .msg p{font-size:17px}
+.d4 .msg .top2{font-size:14px;font-style:italic}
+.d4 .kind div{border-radius:2px;background:transparent;font-size:15px}
+.d4 .kind div.on{background:color-mix(in srgb,var(--c) 9%,#fbf6ee)}
+.d4 .kind b{font-size:17px}
+.d4 .step .n{font-family:Newsreader;font-style:italic;font-size:16px}
+.d4 .step.ok .n{color:#fff}
+.d4 .drop{border-radius:2px;border-color:rgba(90,60,40,.3)}
+.d4 .doc{border-radius:1px;background:linear-gradient(180deg,#3d5f86,#2a4566);box-shadow:none}
+.d4 .cfg div{border-radius:2px;background:transparent}
+.d4 .cfg b{font-size:20px}
+.d4 .tog{background:#3f7a5c}
+.d4 .launch{border-radius:2px;background:#8e2440;border-color:#8e2440;color:#f6efe6}
+.d4 .launch .lbl{color:#f2dfe4}
+.d4 .launch .mono{color:#fff;text-shadow:none;font-size:52px}
+.d4 .hist i{border-radius:0;box-shadow:none;background:var(--c,#3f7a5c)}
+.d4 .hist span{font-family:Newsreader;font-size:13px}
+.d4 .qbars i{border-radius:0}
+.d4 .opdist{font-size:15px}
+.d4 .pod{background:rgba(255,251,245,.6)}
+.d4 .pod .pl{font-family:Newsreader;font-style:italic;font-size:34px}
+.d4 .pod b{font-size:19px}
+.d4 .pod .sc{font-size:44px;color:#8e2440}
+.d4 .pod.p1{border-color:#a8741a;box-shadow:inset 0 3px 0 #a8741a}
+.d4 .rrow{font-size:16px}
+.d4 .pcard{background:rgba(255,251,245,.6)}
+.d4 .pcard small{font-family:Newsreader;font-style:italic;font-size:14px;letter-spacing:0}
+.d4 .pcard.sel{box-shadow:inset 3px 0 0 var(--g)}
+.d4 .pcard.sel .go{font-family:Newsreader;font-style:italic;font-size:15px;letter-spacing:0}
+.d4 .pick{position:relative;padding:26px 56px 36px}
+.d4 .pick > *:not(.plate){position:relative;z-index:2}
+.d4 .pick .h-title{font-size:60px}
+.d4 .pin i{border-radius:2px;background:rgba(255,251,245,.7)}
+.d4 .pin i::after{background:#8e2440;box-shadow:none}
+/* Inicio de la Dra. (como la referencia) */
+.hero4{display:grid;grid-template-columns:1fr 430px;align-items:center;gap:20px;padding-top:6px}
+.hero4 .h-title{font-size:66px;line-height:1}
+.hero4 .engr{width:430px;margin:-20px 0 -40px}
+.topic4{font-size:30px;color:#1f1a17;margin-bottom:6px}
+.nums4{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #8e2440;border-bottom:1px solid rgba(90,60,40,.18);position:relative;z-index:2;background:rgba(246,239,230,.7)}
+.nums4 div{padding:14px 0 16px;border-left:1px solid rgba(90,60,40,.14);padding-left:22px}
+.nums4 div:first-child{border-left:0;padding-left:0}
+.nums4 b{display:block;font-size:58px;font-weight:400;line-height:1;color:#8e2440}
+.nums4 span{font-size:19px;color:#2a2420}
+.nums4 em{display:block;font-size:15px;color:#b3263e;margin-top:4px;cursor:pointer}
+.idx4{gap:34px}
+.idx4 .mgrp header .mono{font-style:italic;color:#8e2440;font-size:16px}
+.idx4 .mgrp header b{font-size:20px;font-weight:500}
+.idx4 .mrow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(90,60,40,.12);cursor:pointer;transition:padding .3s}
+.idx4 .mrow:hover{padding-left:6px}
+.idx4 .mrow:hover b{font-style:italic;color:var(--c)}
+.idx4 .mrow .ic{color:var(--c)}
+.idx4 .mrow .ic svg{width:19px;height:19px}
+.idx4 .mrow b{font-size:18px;font-weight:400;color:#1f1a17}
+.idx4 .mrow .big{font-size:24px;color:var(--c)}
+/* Acceso de la Dra. */
+.acc4{flex:1;display:grid;grid-template-columns:560px 1fr;align-items:center;gap:40px;padding:0 70px}
+.acc4 .engr{width:560px}
+.acc4 .h-title{font-size:72px;line-height:1}
+.acc4 .pin{justify-content:flex-start;margin:18px 0 22px}
+.granted4{font-size:20px;font-style:italic;color:#3f7a5c}
+.granted4::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#3f7a5c;margin-right:10px;vertical-align:2px;animation:pulse 2s infinite}
+/* Celular */
+.d4.mob .main{padding:0 18px 14px}
+.d4.mob .tabbar{background:rgba(246,239,230,.94);border-top:1px solid #8e2440;z-index:3;position:relative}
+.d4 .tabbar span{font-family:Newsreader;font-size:12px}
+.d4 .tabbar span.on::before{box-shadow:none}
+.d4.mob .hnav{gap:20px;font-size:15px}
+.d4.mob .plate{width:360px;right:-90px;bottom:-30px}
+.d4.mob .mhead .h-title{font-size:34px}
+.d4.mob .hero4{grid-template-columns:1fr;gap:0}
+.d4.mob .hero4 .engr{width:240px;margin:-10px auto -10px;order:-1}
+.d4.mob .hero4 .h-title{font-size:44px}
+.d4.mob .topic4{font-size:24px}
+.d4.mob .nums4{grid-template-columns:1fr 1fr}
+.d4.mob .nums4 div:nth-child(3){border-left:0;padding-left:0}
+.d4.mob .nums4 div:nth-child(n+3){border-top:1px solid rgba(90,60,40,.14)}
+.d4.mob .nums4 b{font-size:44px}
+.d4.mob .acc4{grid-template-columns:1fr;padding:10px 24px;gap:6px;align-content:start}
+.d4.mob .acc4 .engr{width:250px;margin:0 auto}
+.d4.mob .acc4 .h-title{font-size:44px}
+.d4.mob .pick{padding:14px 18px 20px}
+.d4.mob .pick .h-title{font-size:40px}
+
+/* Láminas 3D de órganos */
+.org{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;perspective:700px;flex:none}
+.org-tilt{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(calc(var(--my,0) * -12deg)) rotateY(calc(var(--mx,0) * 18deg));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.org-spin{width:100%;height:100%;transform-style:preserve-3d;animation:orgTurn 9s ease-in-out infinite}
+.org:nth-child(2n) .org-spin{animation-delay:-4s}
+@keyframes orgTurn{0%,100%{transform:rotateY(-18deg) rotateZ(-1deg) translateY(0)}50%{transform:rotateY(18deg) rotateZ(1deg) translateY(-7px)}}
+.org svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(9px 16px 12px rgba(70,35,25,.3))}
+.org-shadow{position:absolute;left:20%;right:20%;bottom:-10px;height:12px;border-radius:50%;background:radial-gradient(rgba(70,40,30,.38),transparent 70%);animation:shad 9s ease-in-out infinite}
+@keyframes shad{50%{transform:scaleX(.78);opacity:.55}}
+.d4 svg .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.2s cubic-bezier(.4,0,.2,1) forwards .3s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.org .vol{opacity:0;animation:volIn 1.4s ease forwards 1s}
+@keyframes volIn{to{opacity:1}}
+.org .lab{opacity:0;animation:volIn .8s ease forwards 2.3s}
+.org .lab text{font:italic 12px Newsreader,serif;fill:#3a1c18;stroke:none}
+.org figcaption{font-size:13.5px;color:#5a4c40;white-space:nowrap}
+.org figcaption em{color:#8e2440;margin-right:5px}
+.a-beat .org-body{transform-origin:100px 120px;animation:beat 1.15s ease-in-out infinite 2.2s}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.06)}28%{transform:scale(.99)}42%{transform:scale(1.035)}60%{transform:scale(1)}}
+.a-breathe .org-body{transform-origin:100px 110px;animation:brth 4.6s ease-in-out infinite 2.2s}
+@keyframes brth{50%{transform:scale(1.03)}}
+.haus{animation:peri 2.6s linear infinite}
+@keyframes peri{to{stroke-dashoffset:-21.2}}
+.d4 .mhead{align-items:center}
+.org-head{margin:-36px 22px -30px auto}
+.org-head figcaption{font-size:12.5px}
+.hero-art{position:relative}
+.hero-art .org{position:absolute;z-index:3}
+.hero4 .hero-art .ha1{left:-150px;bottom:-46px}
+.hero4 .hero-art .ha2{right:-6px;top:-26px}
+.acc4 .hero-art .ha1{right:10px;top:-60px}
+.acc4 .hero-art .ha2{left:-30px;bottom:-40px}
+.lams4{display:flex;justify-content:space-around;align-items:flex-end;margin-top:auto;padding-top:18px;border-top:1px solid rgba(90,60,40,.18)}
+.d4.mob .lams4{display:none}
+.d4.mob .org-head{position:absolute;right:10px;top:46px;margin:0;z-index:3}
+.d4.mob .hero4 .hero-art .ha1{left:0;bottom:-10px}
+.d4.mob .hero4 .hero-art .ha2{right:0;top:0}
+.d4.mob .acc4 .hero-art .ha1{right:10px;bottom:-10px}
+.d4.mob .acc4 .hero-art .ha2{left:10px;top:-6px}
+/* Gráficas del Atlas */
+.spark{display:block;width:100%;max-width:190px;height:30px;margin-top:8px;overflow:visible}
+.sp-dot{animation:pulse 1.6s infinite}
+.area{width:100%;height:160px;overflow:visible}
+.area-fill{animation:fadeIn 1.4s ease backwards 1.1s}
+@keyframes fadeIn{from{opacity:0}}
+.ax{font:italic 11.5px Newsreader,serif;fill:#76675a}
+.pt{opacity:0;animation:volIn .5s forwards;animation-delay:calc(1.4s + var(--i) * 30ms)}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 1.9s ease-out infinite}
+@keyframes ping{from{transform:scale(.4);opacity:1}to{transform:scale(1.7);opacity:0}}
+.radar{width:100%;max-height:230px;display:block;margin:0 auto}
+.rd-me,.rd-avg{transform-origin:110px 100px;animation:rdIn 1.5s cubic-bezier(.2,.8,.2,1) backwards .6s}
+.rd-avg{animation-delay:.3s}
+@keyframes rdIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rd-dot{opacity:0;animation:volIn .4s forwards;animation-delay:calc(1.6s + var(--i) * 90ms)}
+.kd{display:inline-block;width:14px;height:3px;vertical-align:3px;margin-right:5px}
+.kd.dash{background:repeating-linear-gradient(90deg,#76675a 0 3px,transparent 3px 6px)}
+.rings4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.ring4{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ring4 svg{width:78px;height:78px}
+.ring4 b{position:absolute;top:25px;font-size:22px;font-weight:400}
+.ring4 b small{font-size:12px}
+.ring4 span{font-size:15px;font-style:italic;color:#5a4c40}
+.ring-v{animation:ringIn 1.8s cubic-bezier(.2,.8,.2,1) backwards .5s}
+@keyframes ringIn{from{stroke-dasharray:0 100}}
+.d4 .hnav span.on::after{animation:navIn .7s cubic-bezier(.2,.8,.2,1) backwards .2s;transform-origin:left}
+@keyframes navIn{from{transform:scaleX(0)}}
+.d4 .card2,.d4 .rcard,.d4 .pcard,.d4 .pod{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.d4 .card2:hover,.d4 .pod:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px rgba(90,50,30,.45)}
+.d4 .hero-art .engr{transform:rotateY(calc(var(--mx,0) * 6deg)) rotateX(calc(var(--my,0) * -4deg));transition:transform .8s}
 </style>
 </head>
 <body>
@@ -621,13 +827,13 @@ html,body{height:100%;background:#111;color:#ddd;font-family:Inter,system-ui,san
   <div class="seg" id="scrs"><button data-s="portada">Portada</button><button data-s="elegir">Elegir residente</button><button data-s="espera">Sala de espera</button><button data-s="examen">Examen</button><button data-s="panel">Panel Dra.</button></div>
   <div class="seg" id="devs"><button data-v="desk">Escritorio</button><button data-v="mob">Celular</button></div>
 </div>
-<div class="bar2"><span>Panel Dra. Hernández <small style="opacity:.6">(estilos 1 y 5)</small></span>
+<div class="bar2"><span>Panel Dra. Hernández <small style="opacity:.6">(estilos 1, 4 y 5)</small></span>
   <div class="seg" id="dra"><button data-s="acceso">Acceso</button><button data-s="menu">Menú</button><button data-s="panel">Panorámica</button><button data-s="progreso">Progreso</button><button data-s="vigilancia">Vigilancia</button><button data-s="perfiles">Residentes</button><button data-s="ficha">Ficha</button><button data-s="mensajes">Mensajes</button><button data-s="consola">Consola</button><button data-s="stats">Estadísticas</button><button data-s="ranking">Ranking</button></div>
 </div>
 <div class="stage"><div class="frame" id="frame"></div></div>
 
 <script type="module">
-import { RESIDENTS_BY_GRADE, ALL_RESIDENTS } from '../js/perfil.js?v=20261208a';
+import { RESIDENTS_BY_GRADE, ALL_RESIDENTS } from '../js/perfil.js?v=20261208b';
 
 const G0 = { R1:'#5aa2ff', R2:'#2fd39a', R3:'#f5b631', R4:'#ff3d55' };
 const INK = { R1:'#3d5f86', R2:'#3f7a5c', R3:'#a8741a', R4:'#8e2440' };
@@ -757,7 +963,7 @@ function panel() {
     </div>`;
   }).join('');
   const title = D === '2' ? 'Operación <em>en curso</em>' : D === '3' ? 'Vista <em>panorámica</em>' : D === '4' ? '<span class="it">Buenas noches,</span>Dra. <em>Hernández</em>' : D === '5' ? 'Sala de <em>lectura</em>' : 'Monitoreo <em>en vivo</em>';
-  if (D === '1' || D === '5') return shell('panel', 'Vista <em>panorámica</em>', 'Todos los residentes en una sola pantalla', `<div class="stats">
+  if (D === '1' || D === '4' || D === '5') return shell('panel', 'Vista <em>panorámica</em>', 'Todos los residentes en una sola pantalla', `<div class="stats">
         <div class="stat"><b data-count="33">33</b><span class="lbl">En examen</span></div>
         <div class="stat"><b data-count="3">3</b><span class="lbl">Finalizados</span></div>
         <div class="stat"><b data-count="2" style="color:var(--bad)">2</b><span class="lbl">Alertas</span></div></div>`, `<div class="tiles" style="grid-template-columns:repeat(${V === 'mob' ? 2 : 6},1fr)">${tiles}</div>`);
@@ -809,8 +1015,114 @@ const nmOf = (r) => (r.short || r.name).replace(/^Dra?\.\s*/, '');
 const stOf = (i) => { if ([6, 25, 36].includes(i)) return 'done'; if (i === 13) return 'lock'; if (i === 27) return 'out'; if (i % 9 === 8) return 'idle'; return 'exam'; };
 const ansOf = (i) => { const s = stOf(i); return s === 'done' ? 40 : s === 'idle' ? 0 : (i * 7) % 38 + 1; };
 const scoreOf = (i) => 58 + ((i * 37) % 39);
-const COLS = () => ({ exam: 'var(--ok)', done: D === '5' ? '#cfe6ff' : '#6fd6ef', out: 'var(--warn)', lock: 'var(--bad)', idle: '#6b7280' });
+const COLS = () => ({ exam: 'var(--ok)', done: D === '5' ? '#cfe6ff' : D === '4' ? '#3d5f86' : '#6fd6ef', out: 'var(--warn)', lock: 'var(--bad)', idle: D === '4' ? '#a89a8c' : '#6b7280' });
 const LABS = { exam: 'Contestando', done: 'Entregado', out: 'Fuera de foco', lock: 'Bloqueado', idle: 'Sin entrar' };
+
+
+/* ====== Láminas de órganos (Atlas) ====== */
+let ORGN = 0;
+const TUBE = (d, w, base, dark, hi, extra = '') => `
+  <path class="vol" d="${d}" stroke="${dark}" stroke-width="${w + 4}" />
+  <path class="vol" d="${d}" stroke="${base}" stroke-width="${w}" />
+  <path class="vol" d="${d}" stroke="${hi}" stroke-width="${Math.max(2, w * 0.28)}" opacity=".55" transform="translate(-${w * 0.14},-${w * 0.14})" />
+  ${extra}
+  <path class="ln" pathLength="1" d="${d}" stroke="#3a1c18" stroke-width=".9" />`;
+const BODY = (id, d, base) => `
+  <path class="vol" d="${d}" fill="url(#sh${id})" />
+  <path class="vol" d="${d}" fill="url(#ht${id})" mask="url(#mk${id})" />
+  <path class="ln" pathLength="1" d="${d}" fill="none" stroke="#3a1c18" stroke-width="1.1" />`;
+const ORGANS = {
+  estomago: { t: 'Estómago', n: 'IV', c: '#c98a7f', anim: 'breathe', draw: (i) => `
+    ${TUBE('M66 34 C66 22 70 12 74 2', 13, '#c98a7f', '#6d3330', '#f2d4cb')}
+    ${BODY(i, 'M70 30 C60 30 56 42 60 54 C64 68 58 86 54 106 C48 138 66 170 104 174 C136 177 162 160 170 138 C176 120 166 106 152 110 C140 114 134 130 116 132 C98 134 90 118 92 100 C94 80 98 62 92 46 C88 36 80 30 70 30 Z')}
+    ${TUBE('M168 128 C180 130 188 142 188 158', 12, '#c98a7f', '#6d3330', '#f2d4cb')}
+    <g class="ln-g" stroke="#7a3a35" stroke-width=".8" fill="none" opacity=".7"><path class="ln" pathLength="1" d="M72 70 C70 100 78 140 104 156"/><path class="ln" pathLength="1" d="M80 64 C80 96 88 128 112 144"/><path class="ln" pathLength="1" d="M66 96 C64 124 80 156 112 164"/></g>
+    ${LAB(94, 40, 120, 18, 'a')}${LAB(150, 150, 176, 176, 'b')}` },
+  colon: { t: 'Colon y apéndice', n: 'VII', c: '#c07a6c', anim: 'breathe', draw: () => `
+    <path class="vol" d="M84 92 C96 80 112 96 104 106 C96 116 112 128 120 118 C128 108 114 98 124 90" stroke="#e7c2b5" stroke-width="9" opacity=".55"/>
+    ${TUBE('M52 158 L50 72 C50 52 60 46 78 50 C98 56 110 58 128 52 C144 46 154 50 154 68 L154 138 C154 158 138 158 122 160 C106 162 102 172 100 188', 22, '#c07a6c', '#6a2a2c', '#f0cfc4',
+      `<path class="haus" d="M52 158 L50 72 C50 52 60 46 78 50 C98 56 110 58 128 52 C144 46 154 50 154 68 L154 138 C154 158 138 158 122 160 C106 162 102 172 100 188" stroke="#5e2228" stroke-width="22" stroke-dasharray="1.6 9" opacity=".4"/>`)}
+    ${TUBE('M52 166 C50 178 42 184 34 178', 6, '#b8665a', '#5e2228', '#f0cfc4')}
+    ${LAB(36, 180, 14, 196, 'a')}${LAB(100, 52, 102, 22, 'b')}${LAB(154, 100, 184, 96, 'c')}` },
+  corazon: { t: 'Corazón', n: 'II', c: '#b5525a', anim: 'beat', draw: (i) => `
+    ${TUBE('M70 70 L66 26', 14, '#5f6f93', '#2c3550', '#c9d2e6')}
+    ${TUBE('M94 66 C90 40 100 22 120 22 C140 22 148 36 148 54', 16, '#b5525a', '#5a1a24', '#f2c7c9')}
+    ${TUBE('M112 68 C114 52 122 46 134 44', 12, '#6a7aa3', '#2c3550', '#c9d2e6')}
+    ${BODY(i, 'M100 184 C70 162 36 132 38 96 C40 70 60 56 82 60 C92 62 98 70 100 78 C104 64 116 56 132 58 C158 62 168 88 162 112 C156 138 128 162 100 184 Z')}
+    <g fill="none" stroke="#7a1f2b" stroke-width="2.2" stroke-linecap="round" opacity=".8"><path class="ln" pathLength="1" d="M98 82 C94 110 98 140 102 172"/><path class="ln" pathLength="1" d="M98 104 C84 112 70 116 58 112"/><path class="ln" pathLength="1" d="M100 128 C116 132 130 128 144 118"/></g>
+    ${LAB(148, 40, 176, 26, 'a')}${LAB(56, 120, 22, 140, 'b')}` },
+  pulmones: { t: 'Pulmones', n: 'III', c: '#c98d8c', anim: 'breathe', draw: (i) => `
+    ${TUBE('M100 4 L100 50', 12, '#e2c7b7', '#7a5a4a', '#ffffff', '<path d="M100 6 L100 48" stroke="#7a5a4a" stroke-width="12" stroke-dasharray="1.4 5" opacity=".45"/>')}
+    ${TUBE('M100 50 C94 60 88 64 80 72', 8, '#e2c7b7', '#7a5a4a', '#ffffff')}${TUBE('M100 50 C106 60 112 64 120 72', 8, '#e2c7b7', '#7a5a4a', '#ffffff')}
+    ${BODY(i, 'M88 40 C68 30 38 50 30 92 C22 132 28 168 50 172 C68 174 82 162 88 142 C92 112 94 70 88 40 Z')}
+    ${BODY(i, 'M112 40 C132 30 162 50 170 92 C178 132 172 168 150 172 C132 174 116 162 112 146 C116 134 118 124 112 116 C110 90 106 64 112 40 Z')}
+    <g fill="none" stroke="#6d3a3a" stroke-width=".9" opacity=".7"><path class="ln" pathLength="1" d="M36 112 C54 104 70 96 86 78"/><path class="ln" pathLength="1" d="M44 140 C58 132 72 126 88 118"/><path class="ln" pathLength="1" d="M168 118 C150 112 132 100 116 80"/></g>
+    ${LAB(30, 92, 8, 70, 'a')}${LAB(100, 20, 130, 10, 'b')}` },
+  pancreas: { t: 'Páncreas y duodeno', n: 'IX', c: '#d9a77a', anim: 'breathe', draw: (i) => `
+    ${TUBE('M66 46 C44 54 34 90 40 122 C46 152 70 162 92 152', 18, '#c98a7f', '#6d3330', '#f2d4cb')}
+    ${BODY(i, 'M64 98 C70 82 90 78 110 82 C130 86 150 78 170 70 C182 66 188 74 182 82 C170 98 142 104 120 106 C98 108 82 118 66 114 C58 110 60 102 64 98 Z')}
+    <g fill="#a8741a" opacity=".35">${Array.from({ length: 22 }, (_, k) => `<circle cx="${72 + k * 5}" cy="${96 - k * 0.9 + (k % 3)}" r="1.4"/>`).join('')}</g>
+    ${TUBE('M100 60 C104 74 104 86 100 96', 4, '#6f9a6a', '#2f4d2c', '#d8ecd2')}
+    ${LAB(176, 74, 192, 50, 'a')}${LAB(40, 120, 12, 136, 'b')}` },
+  rinon: { t: 'Riñón', n: 'XI', c: '#a8524e', anim: 'breathe', draw: (i) => `
+    ${BODY(i, 'M118 28 C78 24 54 60 56 100 C58 142 82 178 118 174 C146 170 152 150 140 136 C130 124 128 112 132 100 C136 88 136 76 144 66 C156 50 146 30 118 28 Z')}
+    <path class="ln" pathLength="1" d="M112 44 C84 46 72 74 72 100 C72 130 88 158 114 158" fill="none" stroke="#5e1f22" stroke-width=".9" opacity=".6"/>
+    ${TUBE('M136 92 C152 88 168 84 186 84', 7, '#b5525a', '#5a1a24', '#f2c7c9')}
+    ${TUBE('M134 108 C152 110 168 112 186 114', 8, '#5f6f93', '#2c3550', '#c9d2e6')}
+    ${TUBE('M132 122 C142 142 146 168 148 198', 5, '#e2c7b7', '#7a5a4a', '#ffffff')}
+    ${LAB(186, 84, 192, 60, 'a')}${LAB(148, 190, 176, 196, 'b')}` },
+};
+function LAB(x1, y1, x2, y2, l) {
+  return `<g class="lab"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a1c18" stroke-width=".6"/><circle cx="${x1}" cy="${y1}" r="1.6" fill="#3a1c18"/><text x="${x2 + (x2 >= x1 ? 3 : -3)}" y="${y2 + 4}" text-anchor="${x2 >= x1 ? 'start' : 'end'}">${l}</text></g>`;
+}
+function organ(k, { size = 160, cap = true, cls = '' } = {}) {
+  const o = ORGANS[k]; const i = ++ORGN;
+  const defs = `<defs>
+    <radialGradient id="sh${i}" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fbe9e2"/><stop offset=".38" stop-color="${o.c}"/><stop offset="1" stop-color="#4a1a1e"/></radialGradient>
+    <pattern id="ht${i}" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="#2a1210" stroke-width=".7"/></pattern>
+    <linearGradient id="mg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <mask id="mk${i}"><rect width="200" height="200" fill="url(#mg${i})"/></mask>
+  </defs>`;
+  return `<figure class="org ${cls} a-${o.anim}" style="--s:${size}px"><div class="org-tilt"><div class="org-spin"><svg viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${defs}<g class="org-body">${o.draw(i)}</g></svg></div><i class="org-shadow"></i></div>${cap ? `<figcaption><em>Lám. ${o.n}</em> ${o.t}</figcaption>` : ''}</figure>`;
+}
+const SEC_ORGAN = { panel: 'colon', progreso: 'estomago', vigilancia: 'corazon', perfiles: 'pulmones', ficha: 'colon', mensajes: 'pulmones', consola: 'pancreas', stats: 'rinon', ranking: 'corazon' };
+
+/* ====== Gráficas del Atlas ====== */
+function spark(vals, c = '#8e2440', w = 150, h = 34) {
+  const mx = Math.max(...vals), mn = Math.min(...vals);
+  const pts = vals.map((v, k) => [k / (vals.length - 1) * w, h - 3 - (v - mn) / (mx - mn || 1) * (h - 8)]);
+  const d = pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d} L${w} ${h} L0 ${h} Z" fill="${c}" opacity=".08"/><path class="ln" pathLength="1" d="${d}" stroke="${c}" stroke-width="1.4" fill="none"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.6" fill="${c}" class="sp-dot"/></svg>`;
+}
+function areaChart(vals) {
+  const w = 600, h = 170, n = vals.length;
+  const x = (k) => 8 + k / (n - 1) * (w - 16), y = (v) => h - 14 - v / 100 * (h - 24);
+  let d = `M${x(0)} ${y(vals[0])}`;
+  for (let k = 1; k < n; k++) { const cx = (x(k - 1) + x(k)) / 2; d += ` C${cx} ${y(vals[k - 1])} ${cx} ${y(vals[k])} ${x(k)} ${y(vals[k])}`; }
+  return `<svg class="area" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7a5c" stop-opacity=".35"/><stop offset="1" stop-color="#3f7a5c" stop-opacity="0"/></linearGradient></defs>
+    ${[25, 50, 75].map(v => `<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(90,60,40,${v === 50 ? .45 : .15})" stroke-dasharray="${v === 50 ? '4 4' : '0'}" />`).join('')}
+    <text x="${w - 4}" y="${y(50) - 4}" text-anchor="end" class="ax">50 %</text>
+    <path class="area-fill" d="${d} L${x(n - 1)} ${h} L${x(0)} ${h} Z" fill="url(#ag)"/>
+    <path class="ln" pathLength="1" d="${d}" stroke="#3f7a5c" stroke-width="2" fill="none"/>
+    ${vals.map((v, k) => v < 50 ? `<g class="pt" style="--i:${k}"><circle cx="${x(k)}" cy="${y(v)}" r="5" fill="#b3263e"/><circle cx="${x(k)}" cy="${y(v)}" r="10" fill="none" stroke="#b3263e" class="ping"/></g>` : '').join('')}
+  </svg>`;
+}
+function radar(items, avg) {
+  const R = 78, cx = 110, cy = 100, n = items.length;
+  const pt = (k, v) => { const a = -Math.PI / 2 + k / n * Math.PI * 2; return [cx + Math.cos(a) * R * v / 100, cy + Math.sin(a) * R * v / 100]; };
+  const poly = (vs) => vs.map((v, k) => pt(k, v).map(z => z.toFixed(1)).join(',')).join(' ');
+  return `<svg class="radar" viewBox="-24 -6 268 222">
+    ${[25, 50, 75, 100].map(l => `<polygon points="${poly(items.map(() => l))}" fill="none" stroke="rgba(90,60,40,.16)"/>`).join('')}
+    ${items.map((_, k) => { const [x2, y2] = pt(k, 100); return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(90,60,40,.14)"/>`; }).join('')}
+    <polygon class="rd-avg" points="${poly(avg)}" fill="none" stroke="#76675a" stroke-dasharray="3 3"/>
+    <polygon class="rd-me" points="${poly(items.map(i => i[1]))}" fill="rgba(61,95,134,.18)" stroke="#3d5f86" stroke-width="1.6"/>
+    ${items.map(([t, v], k) => { const [x, y] = pt(k, v); const [lx, ly] = pt(k, 122); return `<circle cx="${x}" cy="${y}" r="3" fill="${v < 65 ? '#b3263e' : '#3d5f86'}" class="rd-dot" style="--i:${k}"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" class="ax">${t.split(' ')[0]}</text>`; }).join('')}
+  </svg>`;
+}
+function ring(v, c, label) {
+  return `<div class="ring4"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" stroke="rgba(90,60,40,.12)" stroke-width="5" fill="none"/><circle class="ring-v" cx="32" cy="32" r="26" stroke="${c}" stroke-width="5" fill="none" pathLength="100" stroke-dasharray="${v} 100" transform="rotate(-90 32 32)" stroke-linecap="round"/></svg><b style="color:${c}">${v}<small>%</small></b><span>${label}</span></div>`;
+}
 
 function shell(sec, title, sub, acts, body) {
   const on = sec === 'ficha' ? 'perfiles' : sec;
@@ -822,6 +1134,16 @@ function shell(sec, title, sub, acts, body) {
   </aside>`;
   const tabs = [['menu','Inicio'],['panel','En vivo'],['vigilancia','Alertas'],['perfiles','Residentes'],['mas','Más']];
   const tabbar = `<nav class="tabbar">${tabs.map(([id, t]) => `<span class="${on === id || (id === 'mas' && ['consola','mensajes','stats','ranking','progreso'].includes(on)) ? 'on' : ''}" data-go="${id === 'mas' ? 'consola' : id}">${ico(id)}${t}${id === 'vigilancia' ? '<i class="bd"></i>' : ''}</span>`).join('')}</nav>`;
+  const HN = [['menu', 'Inicio'], ['panel', 'Panorámica'], ['progreso', 'Progreso'], ['vigilancia', 'Vigilancia'], ['perfiles', 'Residentes'], ['mensajes', 'Mensajes'], ['consola', 'Consola'], ['stats', 'Estadísticas'], ['ranking', 'Ranking']];
+  const hnav = D === '4' ? `<nav class="hnav">${HN.map(([id, t]) => `<span class="${on === id ? 'on' : ''}" data-go="${id}">${t}${id === 'vigilancia' ? '<sup>2</sup>' : ''}</span>`).join('')}</nav>` : '';
+  const plate = D === '4' && sec !== 'menu' ? '<img class="plate" src="atlas-higado.png" alt="">' : '';
+  if (D === '4') return `${topBar('', V === 'mob' ? 'R2 · en curso' : 'Panel docente')}
+  <div class="shell">${plate}
+    <main class="main">${hnav}
+      ${title ? `<div class="mhead"><div><h1 class="h-title">${title}</h1>${sub ? `<p class="lbl">${sub}</p>` : ''}</div>${SEC_ORGAN[sec] ? organ(SEC_ORGAN[sec], { size: V === 'mob' ? 84 : 130, cls: 'org-head', cap: false }) : ''}<div class="acts">${acts || ''}</div></div>` : ''}
+      ${body}
+    </main>${tabbar}
+  </div>`;
   return `${topBar('Centro de mando · HGR 72', V === 'mob' ? 'R2 · 01:24:18' : 'Evaluación global R1–R4 · 04 dic 2026')}
   <div class="shell">${rail}
     <main class="main">
@@ -834,7 +1156,7 @@ function shell(sec, title, sub, acts, body) {
 function elegir() {
   const p = P(D), g = ME.grade, list = RESIDENTS_BY_GRADE[g];
   return `<div style="--g:${G[g]};display:contents">${topBar('Portada · elegir residente', 'Ciclo 2026–2027')}
-  <div class="pick">
+  <div class="pick">${D === '4' ? '<img class="plate" src="atlas-higado.png" alt="">' : ''}
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
       <div><span class="btn" style="font-size:12.5px;padding:7px 14px">← Cambiar grado</span>
         <h1 class="h-title" style="margin-top:18px">¿Quién <em>eres</em>?</h1>
@@ -843,10 +1165,24 @@ function elegir() {
     </div>
     <div class="pgrid">${list.map((r, i) => `<div class="${p} pcard ${r.id === ME.id ? 'sel' : ''} ${i === 3 ? 'taken' : ''}" style="--g:${G[g]}">
       <span class="av">${r.ini}</span><div><b>${nmOf(r)}</b><small>#${r.num} · GUARDIA ${r.guardia}${i === 3 ? ' · YA CONECTADO' : ''}</small></div>${r.id === ME.id ? '<span class="go">ENTRAR →</span>' : ''}</div>`).join('')}</div>
+    ${D === '4' ? `<div class="lams4">${['corazon', 'pulmones', 'estomago', 'pancreas', 'colon', 'rinon'].map(k => organ(k, { size: 118 })).join('')}</div>` : ''}
   </div></div>`;
 }
 
 function acceso() {
+  if (D === '4') return `${topBar('', 'Acceso restringido')}
+  <div class="acc4">
+    <div class="hero-art"><img class="engr float" src="atlas-higado.png" alt="">${organ('corazon', { size: V === 'mob' ? 90 : 150, cap: false, cls: 'ha1' })}${organ('pulmones', { size: V === 'mob' ? 80 : 128, cap: false, cls: 'ha2' })}</div>
+    <div>
+      <p class="lbl" style="font-size:17px;font-style:italic">Coordinación docente · HGR 72</p>
+      <h1 class="h-title"><span class="it">Bienvenida,</span>Dra. Araceli <em>Hernández</em></h1>
+      <div class="rule"></div>
+      <p class="granted4" data-scr>Acceso concedido</p>
+      <div class="pin">${[0,1,2,3].map(i => `<i style="--i:${i}"></i>`).join('')}</div>
+      <p style="font-size:19px;color:#3a322c;line-height:1.5;max-width:460px">41 residentes de R1 a R4. Control total del examen, la vigilancia y los resultados.</p>
+      <div style="margin-top:26px"><span class="btn pri" data-go="menu" style="cursor:pointer">Entrar al panel →</span></div>
+    </div>
+  </div>`;
   return `${topBar('Acceso restringido · Coordinación', 'HGR 72 · Cirugía General')}
   <div class="acc"><div>
     <div class="bigseal"><i></i><i></i><i></i>AH</div>
@@ -865,6 +1201,24 @@ function menu() {
   const HOW = { consola: 'Suba el examen en Word, elija el grado y lance.', mensajes: 'Mande un aviso o una alerta a todos o a uno.', panel: 'Todos los residentes en una sola pantalla.', progreso: 'En qué pregunta va cada residente.', vigilancia: 'Quién salió de la pantalla y a quién desbloquear.', perfiles: 'Ficha de cada residente: respuestas y temas.', stats: 'Promedio del grupo y cada pregunta.', ranking: 'Podio y lugar de cada residente.' };
   const BIG = { consola: ['EN VIVO', 'examen R2'], mensajes: ['4', 'enviados'], panel: ['38/41', 'conectados'], progreso: ['33', 'contestando'], vigilancia: ['2', 'alertas'], perfiles: ['41', 'residentes'], stats: ['82%', 'promedio'], ranking: ['3', 'entregados'] };
   const T = Object.fromEntries(NAV.flatMap(g => g.items.map(([id, t]) => [id, t])));
+  if (D === '4') {
+    const SPK = { Residentes: [30, 33, 35, 36, 38, 39, 40, 41, 41, 41], Contestando: [0, 12, 26, 31, 34, 35, 34, 34, 33, 33], Entregados: [0, 0, 0, 0, 0, 1, 1, 2, 3, 3], Alertas: [0, 0, 1, 0, 1, 1, 2, 1, 2, 2] };
+    const C4 = { consola: '#8e2440', mensajes: '#6b4a7a', panel: '#3d5f86', progreso: '#3f7a5c', vigilancia: '#8e2440', perfiles: '#3d5f86', stats: '#a8741a', ranking: '#a8741a' };
+    return shell('menu', '', '', '', `
+    <div class="hero4">
+      <div>
+        <h1 class="h-title"><span class="it">Buenas noches,</span>Dra. Hernández</h1>
+        <div class="rule"></div>
+        <p class="topic4">Colon y apéndice</p>
+        <p class="lbl" style="font-size:19px;color:#3a322c">R2 · 40 preguntas · <span class="live"><i></i>En curso</span> · <span data-clock>01:24:18</span></p>
+        <div style="display:flex;gap:12px;margin-top:22px"><span class="btn pri" data-go="progreso" style="cursor:pointer">Ver progreso</span><span class="btn" data-go="panel" style="cursor:pointer">Vista panorámica</span></div>
+      </div>
+      <div class="hero-art"><img class="engr float" src="atlas-higado.png" alt="">${organ('colon', { size: V === 'mob' ? 110 : 178, cls: 'ha1' })}</div>
+    </div>
+    <div class="nums4">${[['41', 'Residentes', ''], ['33', 'Contestando', ''], ['3', 'Entregados', ''], ['2', 'Alertas', 'Revisar bloqueos →']].map(([n, l, x]) => `<div><b data-count="${n}">${n}</b><span>${l}</span>${spark(SPK[l], l === 'Alertas' ? '#b3263e' : l === 'Entregados' ? '#3d5f86' : l === 'Contestando' ? '#3f7a5c' : '#8e2440')}${x ? `<em data-go="vigilancia">${x}</em>` : ''}</div>`).join('')}</div>
+    <div class="g3 idx4">${NAV.map(g => `<section class="mgrp"><header><span class="mono">${g.t.slice(0, 2)}</span><b>${g.t.slice(5)}</b></header>
+      ${g.items.map(([id]) => `<div class="mrow" style="--c:${C4[id]}" data-go="${id}"><span class="ic">${ico(id)}</span><b>${T[id]}</b><span class="big">${BIG[id][0]}</span></div>`).join('')}</section>`).join('')}</div>`);
+  }
   return shell('menu', `Buenas noches, <em>Dra. Hernández</em>`, 'Jueves 4 de diciembre · 23:42', '<span class="btn">Silenciar voz</span><span class="btn pri">Terminar examen</span>', `
     <div class="${p} estrip">
       <span class="lbl live"><i></i>En curso</span><div class="sep"></div>
@@ -917,12 +1271,12 @@ function perfiles() {
   const p = P(D), C = COLS();
   const list = ALL_RESIDENTS.map((r, i) => ({ r, i, s: stOf(i) })).slice(0, V === 'mob' ? 10 : 28);
   return shell('perfiles', 'Residentes', '41 residentes · toca uno para ver su ficha', '<span class="search">⌕&nbsp; Buscar residente…</span>', `
-    <div class="chips"><span class="chip on">Todos · 41</span>${['R1','R2','R3','R4'].map(x => `<span class="chip" style="--c:${G0[x]}"><i></i>${x} · ${RESIDENTS_BY_GRADE[x].length}</span>`).join('')}</div>
-    <div class="rgrid scroll">${list.map(({ r, i, s }) => `<div class="${p} rcard" style="--g:${G0[r.grade]};--c:${C[s]}" data-go="ficha"><span class="av">${r.ini}</span><div style="min-width:0"><b>${nmOf(r)}</b><span class="meta2"><span style="color:${G0[r.grade]}">${r.grade}</span><span class="state">${LABS[s]}</span></span></div><span class="sc">${s === 'done' ? scoreOf(i) + '%' : s === 'idle' ? '—' : ansOf(i) + '/40'}</span></div>`).join('')}</div>`);
+    <div class="chips"><span class="chip on">Todos · 41</span>${['R1','R2','R3','R4'].map(x => `<span class="chip" style="--c:${G[x]}"><i></i>${x} · ${RESIDENTS_BY_GRADE[x].length}</span>`).join('')}</div>
+    <div class="rgrid scroll">${list.map(({ r, i, s }) => `<div class="${p} rcard" style="--g:${G[r.grade]};--c:${C[s]}" data-go="ficha"><span class="av">${r.ini}</span><div style="min-width:0"><b>${nmOf(r)}</b><span class="meta2"><span style="color:${G[r.grade]}">${r.grade}</span><span class="state">${LABS[s]}</span></span></div><span class="sc">${s === 'done' ? scoreOf(i) + '%' : s === 'idle' ? '—' : ansOf(i) + '/40'}</span></div>`).join('')}</div>`);
 }
 
 function ficha() {
-  const p = P(D), r = ME, g = G0[r.grade];
+  const p = P(D), r = ME, g = G[r.grade];
   const wrong = new Set([3, 8, 11, 17, 22, 29, 33]);
   const TOP = [['Colon y recto', 88], ['Apéndice', 92], ['Vía biliar', 61], ['Hernias', 75], ['Trauma abdominal', 54]];
   return shell('ficha', `${nmOf(r)}`, `${r.grade} · #${r.num} · Guardia ${r.guardia}`, '<span class="btn" data-go="perfiles" style="cursor:pointer">← Residentes</span><span class="btn">Mandar mensaje</span>', `
@@ -938,9 +1292,9 @@ function ficha() {
       </div>
       <div class="${p} card2"><span class="lbl">Dominio por tema</span>
         ${TOP.map(([t, v], k) => `<div class="topic" style="--i:${k}"><span style="color:var(--ink)">${t}</span><span class="bar-i" style="--c:${v < 65 ? 'var(--bad)' : v < 80 ? 'var(--warn)' : 'var(--ok)'};--i:${k}"><i style="width:${v}%"></i></span><span class="mono" style="text-align:right">${v}%</span></div>`).join('')}
-        <span class="lbl" style="margin-top:10px">Comparado con su grupo</span>
+        ${D === '4' ? `<span class="lbl" style="margin-top:4px;display:flex;justify-content:space-between">Comparado con su grupo <span><i class="kd" style="background:#3d5f86"></i>${nmOf(r)} &nbsp; <i class="kd dash"></i>Promedio R2</span></span>${radar(TOP, [84, 86, 72, 78, 70])}` : `<span class="lbl" style="margin-top:10px">Comparado con su grupo</span>
         <div class="topic"><span style="color:var(--ink)">Promedio R2</span><span class="bar-i" style="--c:var(--mut)"><i style="width:79%"></i></span><span class="mono" style="text-align:right">79%</span></div>
-        <div class="topic"><span style="color:var(--ink)">${nmOf(r)}</span><span class="bar-i" style="--c:${g}"><i style="width:82%"></i></span><span class="mono" style="text-align:right">82%</span></div>
+        <div class="topic"><span style="color:var(--ink)">${nmOf(r)}</span><span class="bar-i" style="--c:${g}"><i style="width:82%"></i></span><span class="mono" style="text-align:right">82%</span></div>`}
       </div>
     </div>`);
 }
@@ -992,7 +1346,7 @@ function stats() {
     <div class="g4 k2">${[['Promedio', 82, '%'], ['Más alta', 96, '%'], ['Más baja', 58, '%'], ['Entregados', 33, '/41']].map(([a, b, u]) => `<div class="${p} card2 kpi"><span class="lbl">${a}</span><b><span data-count="${b}">${b}</span><span style="font-size:20px;color:var(--mut)">${u}</span></b></div>`).join('')}</div>
     <div class="g2">
       <div class="${p} card2"><span class="lbl">Aciertos por pregunta <span>rojo &lt; 50 %</span></span>
-        <div class="qbars">${Array.from({ length: 40 }, (_, q) => { const v = 35 + ((q * 53) % 63); return `<i style="--i:${q};height:${v}%;--c:${v < 50 ? 'var(--bad)' : v < 70 ? 'var(--warn)' : 'var(--ok)'}"></i>`; }).join('')}</div>
+        ${D === '4' ? areaChart([72, 85, 64, 91, 58, 77, 43, 88, 69, 95, 81, 52, 74, 90, 66, 31, 47, 84, 79, 93, 61, 70, 86, 55, 92, 68, 76, 49, 83, 71, 89, 63, 57, 94, 80, 67, 73, 87, 60, 78]) : ''}<div class="qbars" ${D === '4' ? 'style="display:none"' : ''}>${Array.from({ length: 40 }, (_, q) => { const v = 35 + ((q * 53) % 63); return `<i style="--i:${q};height:${v}%;--c:${v < 50 ? 'var(--bad)' : v < 70 ? 'var(--warn)' : 'var(--ok)'}"></i>`; }).join('')}</div>
         <span class="lbl" style="margin-top:8px">Pregunta más fallada · P 17 · 31 % de aciertos</span>
         <p style="font-size:14px;color:var(--ink);line-height:1.45">Manejo inicial de la colangitis aguda grado II según Tokio 2018.</p>
         ${[['A', 18], ['B', 31, 1], ['C', 44], ['D', 7]].map(([l, v, ok]) => `<div class="opdist"><b class="mono" style="color:${ok ? 'var(--ok)' : 'var(--mut)'}">${l}</b><span class="bar-i" style="--c:${ok ? 'var(--ok)' : 'var(--mut)'}"><i style="width:${v * 2}%"></i></span><span class="mono" style="text-align:right">${v}%</span></div>`).join('')}
@@ -1000,7 +1354,7 @@ function stats() {
       <div class="${p} card2"><span class="lbl">Distribución de calificaciones</span>
         <div class="hist">${H.map(([r, n], k) => `<div><span class="mono" style="color:var(--ink)">${n}</span><i style="--i:${k};height:${n / mx * 100}%;--c:${k < 2 ? 'var(--bad)' : k < 3 ? 'var(--warn)' : 'var(--ok)'}"></i><span>${r}</span></div>`).join('')}</div>
         <span class="lbl" style="margin-top:8px">Promedio por grado</span>
-        ${['R1', 'R2', 'R3', 'R4'].map((x, k) => `<div class="topic"><span style="color:${G0[x]}">${x}</span><span class="bar-i" style="--c:${G0[x]};--i:${k}"><i style="width:${[76, 82, 85, 88][k]}%"></i></span><span class="mono" style="text-align:right">${[76, 82, 85, 88][k]}%</span></div>`).join('')}
+        ${D === '4' ? `<div class="rings4">${['R1', 'R2', 'R3', 'R4'].map((x, k) => ring([76, 82, 85, 88][k], G[x], x)).join('')}</div>` : ['R1', 'R2', 'R3', 'R4'].map((x, k) => `<div class="topic"><span style="color:${G[x]}">${x}</span><span class="bar-i" style="--c:${G[x]};--i:${k}"><i style="width:${[76, 82, 85, 88][k]}%"></i></span><span class="mono" style="text-align:right">${[76, 82, 85, 88][k]}%</span></div>`).join('')}
       </div>
     </div>`);
 }
@@ -1011,8 +1365,8 @@ function ranking() {
   const pod = [R[1], R[0], R[2]];
   const PC = ['#c9d3dc', '#f5c542', '#d08a4e'];
   return shell('ranking', 'Ranking', 'Podio y lugar de cada residente', '<div class="chips"><span class="chip on">Global</span><span class="chip">R1</span><span class="chip">R2</span><span class="chip">R3</span><span class="chip">R4</span></div>', `
-    <div class="podium">${pod.map((x, k) => { const pl = [2, 1, 3][k]; return `<div class="${p} pod ${pl === 1 ? 'p1' : ''}" style="--g:${G0[x.r.grade]};--c:${PC[k]}"><span class="pl">${pl}°</span><span class="av">${x.r.ini}</span><b>${nmOf(x.r)}</b><span class="lbl" style="color:${G0[x.r.grade]}">${x.r.grade}</span><span class="sc">${x.sc}%</span></div>`; }).join('')}</div>
-    <div class="${p} card2 scroll" style="flex:1">${R.slice(3, V === 'mob' ? 11 : 13).map((x, k) => `<div class="rrow"><span class="mono" style="color:var(--mut)">${k + 4}°</span><span class="av" style="--g:${G0[x.r.grade]};width:32px;height:32px;font-size:11px">${x.r.ini}</span><span style="color:var(--ink)">${nmOf(x.r)}</span><span class="lbl hm" style="color:${G0[x.r.grade]}">${x.r.grade}</span><span class="bar-i hm" style="--c:${G0[x.r.grade]};--i:${k}"><i style="width:${x.sc}%"></i></span><span class="mono" style="text-align:right;color:var(--ink)">${x.sc}%</span></div>`).join('')}</div>`);
+    <div class="podium">${pod.map((x, k) => { const pl = [2, 1, 3][k]; return `<div class="${p} pod ${pl === 1 ? 'p1' : ''}" style="--g:${G[x.r.grade]};--c:${PC[k]}"><span class="pl">${pl}°</span><span class="av">${x.r.ini}</span><b>${nmOf(x.r)}</b><span class="lbl" style="color:${G[x.r.grade]}">${x.r.grade}</span><span class="sc">${x.sc}%</span></div>`; }).join('')}</div>
+    <div class="${p} card2 scroll" style="flex:1">${R.slice(3, V === 'mob' ? 11 : 13).map((x, k) => `<div class="rrow"><span class="mono" style="color:var(--mut)">${k + 4}°</span><span class="av" style="--g:${G[x.r.grade]};width:32px;height:32px;font-size:11px">${x.r.ini}</span><span style="color:var(--ink)">${nmOf(x.r)}</span><span class="lbl hm" style="color:${G[x.r.grade]}">${x.r.grade}</span><span class="bar-i hm" style="--c:${G[x.r.grade]};--i:${k}"><i style="width:${x.sc}%"></i></span><span class="mono" style="text-align:right;color:var(--ink)">${x.sc}%</span></div>`).join('')}</div>`);
 }
 
 const SCREENS = { portada, elegir, espera, examen, panel, acceso, menu, progreso, vigilancia, perfiles, ficha, mensajes, consola, stats, ranking };
@@ -1025,10 +1379,10 @@ function fit() {
 }
 function render() {
   const f = document.getElementById('frame');
-  if (NEW.has(S) && !['1', '5'].includes(D)) D = '1';
+  if (NEW.has(S) && !['1', '4', '5'].includes(D)) D = '1';
   f.className = `frame d${D} ${V}`;
   f.innerHTML = `${layers()}<div class="scr">${SCREENS[S]()}</div>`;
-  document.querySelectorAll('#dirs button').forEach(b => b.classList.toggle('dim', NEW.has(S) && !['1', '5'].includes(b.dataset.d)));
+  document.querySelectorAll('#dirs button').forEach(b => b.classList.toggle('dim', NEW.has(S) && !['1', '4', '5'].includes(b.dataset.d)));
   for (const [id, key, val] of [['dirs', 'd', D], ['scrs', 's', S], ['dra', 's', S], ['devs', 'v', V]]) {
     document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset[key] === val));
   }
@@ -1041,7 +1395,7 @@ function animate(f) {
   timers.forEach(clearInterval); timers = [];
   const every = (ms, fn) => timers.push(setInterval(fn, ms));
   // Entradas escalonadas
-  f.querySelectorAll('.gcard,.g4 > *,.grades4 .g4,.dcta,.tile,.qcard,.side .box,.opt,.stat,.esp .core,.phead > div,.ritem,.mcard,.card2,.estrip,.pcard,.rcard,.prow,.evt,.pod,.rrow,.fhead,.msg,.acc .bigseal,.acc .chips').forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--i', Math.min(i, 40)); });
+  f.querySelectorAll('.gcard,.g4 > *,.grades4 .g4,.dcta,.tile,.qcard,.side .box,.opt,.stat,.esp .core,.phead > div,.ritem,.mcard,.card2,.estrip,.pcard,.rcard,.prow,.evt,.pod,.rrow,.fhead,.msg,.acc .bigseal,.acc .chips,.nums4 > div,.mrow,.lams4 .org,.ring4').forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--i', Math.min(i, 40)); });
   f.querySelectorAll('.h-title').forEach((el) => el.classList.add('rvt'));
   // Números que cuentan
   f.querySelectorAll('[data-count]').forEach((el) => {
@@ -1089,6 +1443,11 @@ document.querySelector('.bar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.d) D = b.dataset.d; if (b.dataset.s) S = b.dataset.s; if (b.dataset.v) V = b.dataset.v;
   render();
+});
+document.getElementById('frame').addEventListener('mousemove', e => {
+  const f = e.currentTarget, r = f.getBoundingClientRect();
+  f.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));
+  f.style.setProperty('--my', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3));
 });
 addEventListener('resize', fit);
 addEventListener('hashchange', () => { const q = new URLSearchParams(location.hash.slice(1)); D = q.get('d') || D; S = q.get('s') || S; V = q.get('v') || V; render(); });

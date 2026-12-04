@@ -1,9 +1,12 @@
-import { store } from '../store.js?v=20261208a';
-import { esc } from '../ui.js?v=20261208a';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208a';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208a';
-import { scrambleText } from './bo-scramble.js?v=20261208a';
-import { playDocenteEntry } from './docente-entry.js?v=20261208a';
+import { store } from '../store.js?v=20261208b';
+import { esc } from '../ui.js?v=20261208b';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208b';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208b';
+import { scrambleText } from './bo-scramble.js?v=20261208b';
+import { playDocenteEntry } from './docente-entry.js?v=20261208b';
+import { organ } from './atlas.js?v=20261208b';
+
+const GRADE_ORGAN = { R1: 'pulmones', R2: 'estomago', R3: 'colon', R4: 'corazon' };
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
@@ -12,7 +15,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261208a';
+} from '../perfil.js?v=20261208b';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -52,9 +55,12 @@ function renderGradeCardsHTML() {
     return `
       <button type="button" class="nx-film nx-gcard" data-nx-stagger style="--i:${i + 2}" data-grade="${g.key}" data-g="${g.key}" data-mark="${g.key}-26" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
 
-        <span class="go" aria-hidden="true">ABRIR →</span>
+        <span class="nx-gtop" aria-hidden="true"><span class="nx-gchip">Módulo · ${i + 1}°</span><span class="go">ABRIR →</span></span>
         <span class="code">${g.key}</span>
+        <span class="nx-grank" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</span>
         <span class="meta"><b>${esc(g.label)}</b><span class="nx-lbl">${count} residentes</span></span>
+        <span class="nx-gbars" aria-hidden="true">${'<i></i>'.repeat(26)}</span>
+        ${organ(GRADE_ORGAN[g.key], { size: 128, cap: false, label: false, cls: 'ax-grade' })}
       </button>
     `;
   }).join('');
@@ -100,6 +106,7 @@ function renderRevealCardHTML(prof) {
         </header>
         <div class="art">
           <span class="nx-mono nx-halo">${esc(prof.ini || '')}</span>
+          ${organ(GRADE_ORGAN[prof.grade] || 'corazon', { size: 112, cap: false, label: false, cls: 'ax-id' })}
         </div>
         <h2 class="nx-card-name">${esc(prof.short || prof.name)}</h2>
         <p class="full">${esc(prof.name)}</p>

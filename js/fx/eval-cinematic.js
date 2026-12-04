@@ -2,9 +2,9 @@
 //  · Taunts aleatorios de espera mientras el residente contesta juegos o casos clínicos.
 //  · Pantalla negra con código rojo rápido, flashes robóticos, voz «Calculando» + riser oscuro de 30 s.
 //  · Impacto sincronizado al PUM (23.45 s) → calificación gigante en pantalla → ambiente de terror en loop + voz de burla.
-import { esc } from '../ui.js?v=20261208a';
-import { isVoiceOn, stopVoice } from './voice.js?v=20261208a';
-import { unlockPortalAudio } from './portal-audio.js?v=20261208a';
+import { esc } from '../ui.js?v=20261208b';
+import { isVoiceOn, stopVoice } from './voice.js?v=20261208b';
+import { unlockPortalAudio } from './portal-audio.js?v=20261208b';
 
 const BASE = new URL('../../assets/voz/', import.meta.url);
 

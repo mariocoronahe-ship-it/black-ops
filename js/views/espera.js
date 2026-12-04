@@ -1,6 +1,6 @@
-import * as S from '../scroll.js?v=20261208a';
-import { esc } from '../ui.js?v=20261208a';
-import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261208a';
+import * as S from '../scroll.js?v=20261208b';
+import { esc } from '../ui.js?v=20261208b';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261208b';
 
 export const section = 'espera';
 
@@ -17,7 +17,16 @@ export function render() {
       </div>
 
       <div class="nx-film nx-wait-stage">
-        <div class="nx-mono nx-halo nx-wait-mono" aria-hidden="true">${esc(ini)}</div>
+        <div class="nx-radar" aria-hidden="true">
+          <svg class="nx-radar-svg" viewBox="0 0 200 200">
+            <circle class="r-ring" cx="100" cy="100" r="96"/>
+            <circle class="r-ring is-dash" cx="100" cy="100" r="84"/>
+            <g class="r-spin"><circle class="r-arc" cx="100" cy="100" r="96" pathLength="100"/></g>
+            <g class="r-spin is-rev"><circle class="r-arc is-thin" cx="100" cy="100" r="84" pathLength="100"/></g>
+            <g class="r-sweep"><path d="M100 100 L100 4 A96 96 0 0 1 168 32 Z"/></g>
+          </svg>
+          <div class="nx-mono nx-halo nx-wait-mono">${esc(ini)}</div>
+        </div>
         <p class="nx-lbl">${esc(grade)} · #${esc(me.num || '')} · HGR 72 Cirugía General</p>
         <h1 class="nx-wait-name">${esc(name)}</h1>
         <p id="bo-wait-title" class="nx-wait-state" data-wait-title aria-live="polite">En espera del examen</p>
