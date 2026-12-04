@@ -4,6 +4,7 @@
 // Respeta el silencio de los portales y tiene su propio interruptor (calot:voz).
 
 import { getEngine, isPortalAudioMuted, duck, unlockPortalAudio } from './portal-audio.js?v=20261122l';
+import { isAdscrito } from '../perfil.js?v=20261122l';
 
 const BASE = new URL('../../assets/voz/', import.meta.url);
 const VOICE_KEY = 'calot:voz';
@@ -16,7 +17,9 @@ const live = new Set();
 const liveHtml = new Set();
 const recent = new Map(); // grupo → último clip (para no repetir)
 
+// La voz de CALOT queda apagada para residentes; solo se mantiene para el panel explicativo de la Dra. Hernández.
 export function isVoiceOn() {
+  if (!isAdscrito()) return false;
   try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; }
 }
 

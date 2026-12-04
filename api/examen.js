@@ -15,16 +15,24 @@ const KEY_QS = 'blackops:examen:qs:v1';
 const CLOUD_QS_CODE = 'BLACKOPS-EXAM-QS-R2-HGR72-2026-V1';
 const MAX_QUESTIONS = 120;
 
-/* MODO DE PRUEBA (temporal): la correcta siempre en A para estos residentes.
-   Para apagarlo deja vacío este Set y TEST_ALWAYS_A en js/fx/exam-lockdown.js. */
-const TEST_ALWAYS_A = new Set(['r2_mario']);
-/* MODO DE PRUEBA (temporal): acepta navegadores de escritorio para probar con varias pestañas.
-   Apágalo antes del examen real (y TEST_MULTI_TAB en js/fx/exam-lockdown.js). */
-const TEST_MULTI_TAB = true;
-const ADMIN_CODES = new Set(['he', '12']);
+/* MODO DE PRUEBA (apagado para examen real). */
+const TEST_ALWAYS_A = new Set([]);
+const TEST_MULTI_TAB = false;
+const ADMIN_CODES = new Set(['1234', 'he', '12']);
 const VALID_R2 = new Set([
+  // R1 (8)
+  'r1_sandra', 'r1_alan', 'r1_yanireth', 'r1_angel',
+  'r1_claudia', 'r1_luis', 'r1_brenda', 'r1_jessica',
+  // R2 (13)
   'jesus', 'alina', 'angel_g', 'diana', 'alejandro', 'luis',
   'isahy', 'ulises', 'delia', 'dulce', 'tiffany', 'marco', 'r2_mario',
+  // R3 (12)
+  'r3_aisha', 'r3_enrique', 'r3_nelson', 'r3_edgar',
+  'r3_valeria', 'r3_andrea', 'r3_lizbeth', 'r3_daniela',
+  'r3_ricardo', 'r3_giselle', 'r3_raul', 'r3_alejandra',
+  // R4 (8)
+  'r4_valeria', 'r4_alejandra', 'r4_maresa', 'r4_brenda',
+  'r4_porfirio', 'r4_oswaldo', 'r4_chantal', 'r4_sergio',
 ]);
 
 let memExam = null;
@@ -65,11 +73,20 @@ async function redis(cfg, ...cmd) {
   return data.result;
 }
 
+function gradeOfResidentId(id) {
+  const s = String(id || '');
+  if (s.startsWith('r1_')) return 'R1';
+  if (s.startsWith('r3_')) return 'R3';
+  if (s.startsWith('r4_')) return 'R4';
+  return 'R2';
+}
+
 function defaultExam() {
   return {
     active: false,
     ended: false,
     sessionId: 'lobby-inicial',
+    targetGrade: 'ALL', // 'ALL' | 'R1' | 'R2' | 'R3' | 'R4'
     topic: 'colon',
     topicLabel: 'Colon y apéndice (R2)',
     questionCount: 15,
@@ -481,10 +498,12 @@ export default async function handler(req, res) {
           }
           const qCount = useCustom ? customContent.questions.length : Math.max(5, Math.min(40, Number(body.questionCount) || 15));
           const durMin = Math.max(5, Math.min(90, Number(body.durationMin) || 20));
+          const targetGrade = ['R1', 'R2', 'R3', 'R4', 'ALL'].includes(body.targetGrade) ? body.targetGrade : 'ALL';
           const newExam = {
             active: true,
             ended: false,
             sessionId,
+            targetGrade,
             topic: useCustom ? 'custom' : String(body.topic || 'colon').slice(0, 32),
             topicLabel: useCustom ? customContent.title : String(body.topicLabel || 'Colon y apéndice (R2)').slice(0, 80),
             source: useCustom ? 'custom' : 'banco',
@@ -499,6 +518,8 @@ export default async function handler(req, res) {
             msgs: Array.isArray(exam.msgs) ? exam.msgs.slice(-25) : [],
           };
           for (const r of Object.values(residents)) {
+            const inTarget = targetGrade === 'ALL' || gradeOfResidentId(r.id) === targetGrade;
+            if (!inTarget) continue;
             const online = now - (r.lastSeen || 0) < 120000;
             resetResidentForSession(r, newExam, online);
             if (!online) r.state = 'navegando';

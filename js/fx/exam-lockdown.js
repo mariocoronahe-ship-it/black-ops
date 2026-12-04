@@ -6,8 +6,8 @@
    ========================================================================== */
 
 import { store, questions, loadStoreData } from '../store.js?v=20261122l';
-import { perfil, perfilId, isAdscrito, isDocenteSilentDevice, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, R2_RESIDENTS } from '../perfil.js?v=20261122l';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261122l';
+import { perfil, perfilId, isAdscrito, isDocenteSilentDevice, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261203c';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261203a';
 import { esc, toast } from '../ui.js';
 import { playUiSfx } from './audio.js?v=20261122l';
 import { unlockPortalAudio, getEngine } from './portal-audio.js?v=20261122l';
@@ -17,7 +17,9 @@ import { detectCurrentBrowser } from './browser-check.js?v=20261122l';
 const ENDPOINT = '/api/examen';
 
 const SECTION_LABELS = {
-  inicio: 'Inicio (Órbita)',
+  espera: 'En espera de examen',
+  portada: 'Selección de perfil',
+  inicio: 'En espera de examen',
   resumenes: 'Resúmenes PUEM',
   aprende: 'Lectura de tema',
   repasa: 'Tarjetas SM-2',
@@ -97,7 +99,7 @@ export async function fetchExamBoard() {
 }
 
 export async function adminExamAction(action, extra = {}) {
-  const code = perfilId() === 'mario' ? '12' : 'he';
+  const code = perfilId() === 'mario' ? '12' : '1234';
   return apiPost({ action, code, ...extra });
 }
 
@@ -348,8 +350,8 @@ export function initExamLockdownMonitor() {
 
   const effectiveResident = () => {
     const p = perfil();
-    if (R2_RESIDENTS.some((r) => r.id === p.id)) return p;
-    return R2_RESIDENTS.find((r) => r.id === 'r2_mario') || R2_RESIDENTS[0];
+    if (ALL_RESIDENTS.some((r) => r.id === p.id)) return p;
+    return ALL_RESIDENTS.find((r) => r.id === 'r2_mario') || ALL_RESIDENTS[0];
   };
 
   // Si algo intenta mover el hash detrás del examen, se regresa al instante
@@ -391,7 +393,7 @@ export function initExamLockdownMonitor() {
           if (!code) return;
           const prof = profileByCode(code);
           if (!prof || prof.role !== 'adscrito') {
-            toast('Clave inválida (usa HE)');
+            toast('Contraseña inválida');
             return;
           }
           setPerfil(prof.id);
@@ -472,20 +474,23 @@ export function initExamLockdownMonitor() {
       });
       const exam = res?.exam;
       const me = res?.me;
+      const myGrade = p?.grade || p?.ciclo || 'R2';
+      const examTarget = exam?.targetGrade || 'ALL';
+      const examForMe = Boolean(exam?.active) && (examTarget === 'ALL' || examTarget === myGrade);
       showDocenteMessages(exam?.msgs, p.id, Number(res?.serverNow) || Date.now());
       // Ya entregó en otro dispositivo (o en éste): el servidor lo sabe → sesión cerrada
-      if (!isAdscrito() && exam && me?.state === 'entregado' && exam.sessionId && exam.sessionId !== 'lobby-inicial'
+      if (!isAdscrito() && examForMe && me?.state === 'entregado' && exam.sessionId && exam.sessionId !== 'lobby-inicial'
         && !exam.released?.[p.id] && !lockdownRoot && !document.querySelector('.eval-overlay')) {
         const f = { sessionId: exam.sessionId, id: p.id, name: p.name, at: Number(me.submittedAt) || Date.now(), topic: exam.topicLabel || '', released: null };
         writeClosed(f);
         showClosedScreen(f);
         return;
       }
-      ensureExplorePill(Boolean(exam?.active));
+      ensureExplorePill(examForMe);
       updateSoundChip();
 
-      const localDone = exam?.active && loadLocal(exam.sessionId, p.id)?.submitted;
-      if (exam?.active && me?.state !== 'entregado' && !localDone) {
+      const localDone = examForMe && loadLocal(exam.sessionId, p.id)?.submitted;
+      if (examForMe && me?.state !== 'entregado' && !localDone) {
         if (!BROWSER.allowed) {
           activeSessionId = exam.sessionId;
           if (!blockedRoot) launchBlockedScreen(exam, p);
@@ -824,7 +829,6 @@ function loadExamBuffers() {
     return Promise.resolve();
   }
   examBuf.loading = Promise.all([
-    examBuf.voice ? null : decodeBuf(ctx, EXAM_VOICE_SRC).then((b) => { examBuf.voice = b; }, () => { examBuf.voiceFailed = true; }),
     examBuf.bed ? null : decodeBuf(ctx, EXAM_BED_SRC).then((b) => { examBuf.bed = b; }, () => { examBuf.bedFailed = true; }),
   ]);
   return examBuf.loading;
@@ -977,35 +981,12 @@ function speakExamTts(restore) {
   } catch {}
 }
 
-/** Voz de CALOT como BufferSource; la música baja mientras habla. */
+/** Voz de CALOT desactivada para residentes. */
 function speakExamWarning() {
-  const gen = examAudioGen;
-  const duck = () => setBedLevel(EXAM_BED_VOL * 0.4, 0.4);
-  const restore = () => { examVoiceSrc = null; if (gen === examAudioGen) setBedLevel(EXAM_BED_VOL, 1.2); };
-  const play = () => {
-    if (gen !== examAudioGen) return;
-    const ctx = examCtx();
-    if (!examBuf.voice || !ctx) {
-      if (examBuf.voiceFailed || !ctx) { duck(); speakExamTts(restore); }
-      return;
-    }
-    try {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const src = ctx.createBufferSource();
-      src.buffer = examBuf.voice;
-      const g = ctx.createGain();
-      g.gain.value = 1;
-      src.connect(g); g.connect(ctx.destination);
-      src.onended = restore;
-      examVoiceSrc = src;
-      duck();
-      src.start();
-    } catch { duck(); speakExamTts(restore); }
-  };
-  if (examBuf.voice || examBuf.voiceFailed) play(); else loadExamBuffers().then(play);
+  return;
 }
 
-/** Fase 1 arranca con: aviso suave → música baja (900 ms) → voz de CALOT (1600 ms). */
+/** Fase 1 arranca con aviso suave y música de fondo (sin voz de CALOT para residentes). */
 function startExamAudioSequence(timers) {
   if (silentLock || isAdscrito()) return; // nunca en el panel/dispositivo de la docente
   const ctx = examCtx();
@@ -1014,7 +995,6 @@ function startExamAudioSequence(timers) {
   if (soundChipEl) soundChipEl.hidden = true;
   playSoftExamAlarm();
   timers.push(setTimeout(startExamBed, 900));
-  timers.push(setTimeout(speakExamWarning, 1600));
 }
 
 function stopExamAudio() {
