@@ -6,10 +6,13 @@
    ========================================================================== */
 
 import { icon } from '../icons.js?v=20261122l';
-import { R2_RESIDENTS, isOwner, setPerfil, markBody } from '../perfil.js?v=20261122l';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261203a';
 import { esc, toast } from '../ui.js';
 import { playUiSfx } from '../fx/audio.js?v=20261122l';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261122l';
+import { boSfx } from '../fx/bo-sfx.js?v=20261204a';
+import { mountNeural } from '../fx/bo-neural.js?v=20261204b';
+import { scrambleText } from '../fx/bo-scramble.js?v=20261204a';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261203b';
 import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261122l';
 import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261122l';
 import { say, setMuted as setVoiceMuted, isMuted as isVoiceMuted, isUnlocked as voiceUnlocked, unlockDocenteVoice, welcomeOnce, replayWelcome, onVoiceChange, stopAll as stopVoice } from '../fx/docente-voice.js?v=20261122l';
@@ -59,6 +62,7 @@ let clockTimer = null;
 let pullCount = 0;
 
 let formDraft = {
+  targetGrade: 'ALL', // 'ALL' | 'R1' | 'R2' | 'R3' | 'R4'
   topic: 'colon',
   questionCount: 15,
   durationMin: 20,
@@ -68,6 +72,7 @@ let formDraft = {
 let pollTimer = null;
 let lastSig = '';
 let firstPullDone = false;
+let gradeFilter = 'ALL'; // 'ALL' | 'R1' | 'R2' | 'R3' | 'R4'
 
 function boardSig(b) {
   try {
@@ -89,9 +94,12 @@ function formatAgo(ts) {
   return `hace ${Math.round(min / 60)} h`;
 }
 
-function buildRows() {
+function buildRows(ignoreFilter = false) {
   const now = Date.now();
-  return R2_RESIDENTS.map((meta) => {
+  const list = (!ignoreFilter && gradeFilter !== 'ALL' && RESIDENTS_BY_GRADE[gradeFilter])
+    ? RESIDENTS_BY_GRADE[gradeFilter]
+    : ALL_RESIDENTS;
+  return list.map((meta) => {
     const r = board.residents?.[meta.id] || null;
     const lastSeen = Number(r?.lastSeen) || 0;
     const isOnline = lastSeen > 0 && (now - lastSeen) < 90000;
@@ -108,7 +116,7 @@ function buildRows() {
       lastSeen,
       lastSeenLabel: formatAgo(lastSeen),
       state,
-      section: r?.section || 'Inicio',
+      section: r?.section || 'En espera',
       qIndex: r?.qIndex || 0,
       qTotal: r?.qTotal || board.exam?.questionCount || 15,
       answered: r?.answered || 0,
@@ -127,10 +135,10 @@ function buildRows() {
 }
 
 export function cohort() {
-  return buildRows().map((r) => ({
+  return buildRows(true).map((r) => ({
     id: r.id,
     name: r.name,
-    grade: 'R2',
+    grade: r.grade || 'R2',
     avance: r.scorePct ?? 0,
     weeks: [0, 0, 0, 0, 0, 0, 0, 0],
     topics: {},
@@ -449,15 +457,98 @@ function controlRoomHTML(rows, ex) {
 }
 
 /* ------------------------------------------------------------------
+   Vista panorámica global · todos los residentes en una sola pantalla
+   ------------------------------------------------------------------ */
+let panoAlertsOnly = false;
+const PANO_LABEL = { idle: 'SIN ENTRAR', nav: 'EN SALA', exam: 'ACTIVO', out: 'FUERA', locked: 'BLOQUEADO', done: 'FINALIZADO' };
+const fmtHMS = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((n) => String(n).padStart(2, '0')).join(':');
+};
+function panoClockText(ex) {
+  if (ex.active && ex.startedAt) return fmtHMS(Date.now() - ex.startedAt);
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+}
+function panoSignal(r) {
+  if (!r.lastSeen) return 0;
+  const age = Date.now() - r.lastSeen;
+  return age < 15000 ? 4 : age < 40000 ? 3 : age < 90000 ? 2 : 1;
+}
+const panoRing = (pct, label, cls = '') => `<span class="bo-pano-ring ${cls}" style="--p:${Math.max(0, Math.min(100, pct))}"><b class="mono">${pct}%</b><small class="mono">${label}</small></span>`;
+
+function panoTileHTML(r, ex, idx) {
+  const { st, exits, pct } = rosterState(r, ex);
+  const alert = st === 'locked' ? 'red' : st === 'out' ? 'amber' : (st === 'exam' && exits) ? 'warn' : '';
+  const sig = panoSignal(r);
+  const first = String(r.short || r.name || '').replace(/^(Dra?\.)\s*/i, '').split(/\s+/);
+  const shortName = `${first[0] || ''} ${first[1] ? `${first[1][0]}.` : ''}`.trim();
+  const resp = st === 'idle' ? '— / —' : `${r.answered}/${r.qTotal}`;
+  let alertTxt = '';
+  if (st === 'locked') alertTxt = `ALERTA: BLOQUEADO · ${exits} ${exits === 1 ? 'SALIDA' : 'SALIDAS'}`;
+  else if (st === 'out') alertTxt = 'ALERTA: PANTALLA FUERA DE FOCO';
+  return `<button type="button" class="bo-pano-tile s-${st} ${alert ? `is-alert is-${alert}` : ''}" style="--i:${idx};--p:${pct}" data-bo-pano="${esc(r.id)}" aria-label="${esc(r.name)} · ${PANO_LABEL[st]}${alertTxt ? ` · ${alertTxt}` : ''}">
+    <span class="bo-pano-top"><b class="mono">${String(idx + 1).padStart(2, '0')}</b> <span class="bo-pano-ini">${esc(r.ini)}</span> · <span class="bo-pano-name">${esc(shortName)}</span><i class="bo-pano-led" aria-hidden="true"></i></span>
+    ${alertTxt ? `<span class="bo-pano-alert mono"><span class="bo-pano-scan" aria-hidden="true"><i></i></span>${alertTxt}</span>` : `
+    <span class="bo-pano-mid"><span class="mono">${esc(r.grade || '')} · RESP ${resp}</span>
+      <span class="bo-pano-sig" aria-hidden="true">${[1, 2, 3, 4].map((n) => `<i class="${n <= sig ? 'on' : ''}"></i>`).join('')}</span>
+      ${st === 'done' ? '<span class="bo-pano-ok" aria-hidden="true">✓</span>' : `<span class="bo-pano-spin" aria-hidden="true"></span>`}</span>
+    <span class="bo-pano-bar" aria-hidden="true"><i></i><em class="mono">${st === 'done' && r.scorePct != null ? `${r.scorePct}%` : `${pct}%`}</em></span>`}
+    <span class="bo-pano-foot"><span class="bo-pano-eq" aria-hidden="true">${hudSpectrum(`p${r.id}`, 12, 'is-mini')}</span><span class="bo-pano-st mono">${st === 'done' ? 'FINALIZADO ✓' : PANO_LABEL[st]}</span></span>
+  </button>`;
+}
+
+function panoramaHTML(rows, ex) {
+  const states = rows.map((r) => ({ r, s: rosterState(r, ex) }));
+  const total = rows.length || 1;
+  const joined = states.filter((x) => x.s.st !== 'idle').length;
+  const inExam = states.filter((x) => x.s.st === 'exam' || x.s.st === 'out').length;
+  const done = states.filter((x) => x.s.st === 'done').length;
+  const alerts = states.filter((x) => x.s.st === 'out' || x.s.st === 'locked').length;
+  const shown = panoAlertsOnly ? states.filter((x) => ['out', 'locked'].includes(x.s.st) || (x.s.st === 'exam' && x.s.exits)) : states;
+  const group = gradeFilter === 'ALL' ? 'GRUPO R1–R4' : `GRUPO ${gradeFilter}`;
+  return `<section class="bo-pano ${ex.active ? 'is-live' : ''}">
+    <header class="bo-pano-head">
+      <div class="bo-pano-title">
+        <button type="button" class="bo-bracket-btn bo-pano-back" data-bo-sec="inicio">← Inicio</button>
+        <h2><i class="bo-pano-rec" aria-hidden="true"></i>MONITOREO EN VIVO · EVALUACIÓN GLOBAL · ${group}</h2>
+      </div>
+      <div class="bo-pano-sum">
+        <b>${ex.active ? 'EXAMEN EN CURSO' : 'SALA DE ESPERA'}</b>
+        <span class="mono">${ex.active ? 'EN EXAMEN' : 'CONECTADOS'}: <em>${ex.active ? inExam : joined}</em> RESIDENTES / ALERTAS ACTIVAS <em class="${alerts ? 'is-red' : ''}">[${String(alerts).padStart(2, '0')}]</em></span>
+      </div>
+      <div class="bo-pano-clockbox">
+        <span class="bo-pano-clock mono" data-pano-clock>${panoClockText(ex)}</span>
+        <small class="mono">${ex.active && ex.startedAt ? 'TIEMPO TRANSCURRIDO' : 'HORA LOCAL'}</small>
+      </div>
+      <div class="bo-pano-rings">
+        ${panoRing(Math.round((joined / total) * 100), 'CONEX')}
+        ${panoRing(Math.round((done / total) * 100), 'ENTREG', 'is-teal')}
+        ${panoRing(alerts ? Math.round((alerts / total) * 100) : 0, 'ALERT', alerts ? 'is-red' : '')}
+      </div>
+    </header>
+    <div class="bo-pano-grid" role="list">
+      ${shown.length ? shown.map((x) => panoTileHTML(x.r, ex, rows.indexOf(x.r))).join('') : '<p class="bo-pano-empty mono">SIN ALERTAS ACTIVAS · TODO EN ORDEN</p>'}
+    </div>
+    <footer class="bo-pano-foot-bar mono">
+      <span class="bo-pano-legend"><i class="l-exam"></i>ACTIVO <i class="l-done"></i>FINALIZADO <i class="l-out"></i>FUERA DE FOCO <i class="l-locked"></i>BLOQUEADO <i class="l-idle"></i>SIN ENTRAR</span>
+      <button type="button" class="bo-bracket-btn ${panoAlertsOnly ? 'is-on' : ''}" data-bo-pano-filter>⚑ ${panoAlertsOnly ? 'VER TODOS' : 'FILTRAR ALERTAS'} <em>[${String(alerts).padStart(2, '0')}]</em></button>
+      <span class="bo-pano-conn"><i></i>CONEXIÓN ESTABLE [HUD v4.1]</span>
+    </footer>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------
    Menú grande del panel docente · secciones
    ------------------------------------------------------------------ */
 const SEC_KEY = 'bo:panel-sec';
 const SECTIONS = [
+  { id: 'panorama', ico: '🛰', title: 'Vista panorámica', sub: 'Todos los residentes en una sola pantalla', c: '#6fe3e0' },
   { id: 'stats', ico: '📊', title: 'Estadísticas', sub: 'Promedio del grupo y qué contestó cada pregunta', c: 'var(--cyan)' },
   { id: 'progreso', ico: '⏱', title: 'Progreso', sub: 'En qué pregunta va cada residente, en vivo', c: '#3ccf8e' },
   { id: 'ranking', ico: '🏆', title: 'Ranking', sub: 'Podio y clasificación del grupo', c: '#ffc857' },
-  { id: 'perfiles', ico: '🩺', title: 'Perfiles R2', sub: 'Detalle, respuestas y temas de cada residente', c: '#8ab4ff' },
-  { id: 'vigilancia', ico: '🛰', title: 'Vigilancia en vivo', sub: 'Salidas de pantalla, interrupciones y bloqueos', c: 'var(--crimson)' },
+  { id: 'perfiles', ico: '🩺', title: 'Residentes', sub: 'Detalle, respuestas y temas de cada residente', c: '#8ab4ff' },
+  { id: 'vigilancia', ico: '🚨', title: 'Vigilancia en vivo', sub: 'Salidas de pantalla, interrupciones y bloqueos', c: 'var(--crimson)' },
   { id: 'mensajes', ico: '✉️', title: 'Mensajes y alertas', sub: 'Escriba a todos o a un residente', c: '#c38bff' },
   { id: 'consola', ico: '🎛', title: 'Consola de examen', sub: 'Subir examen (Word), configurar y lanzar', c: '#ff8a5c' },
 ];
@@ -498,28 +589,102 @@ function voiceBarHTML() {
   </div>`;
 }
 
+/* ---------- Piezas del HUD (mini gráficas estables entre actualizaciones) ---------- */
+const seeded = (key) => {
+  let h = 2166136261;
+  for (const ch of String(key)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
+};
+const hudMeter = (ratio, tone = 'red', segs = 24) => {
+  const on = Math.round(Math.max(0, Math.min(1, ratio)) * segs);
+  return `<span class="bo-hud-meter is-${tone}" aria-hidden="true">${Array.from({ length: segs }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>`;
+};
+const hudSpark = (key, cls = '') => {
+  const rnd = seeded(key);
+  let d = 'M0 30';
+  for (let x = 6; x <= 120; x += 6) {
+    const spike = rnd() > 0.82 ? rnd() * 22 : rnd() * 8;
+    d += ` L${x} ${(30 - spike).toFixed(1)}`;
+  }
+  return `<svg class="bo-hud-spark ${cls}" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="${d}"/><path class="run" d="${d}"/></svg>`;
+};
+const HUD_EKG = 'M0 22 H22 L27 22 L31 12 L35 32 L39 4 L44 36 L48 22 H70 L74 18 L78 22 H100 L104 22 L108 12 L112 32 L116 4 L121 36 L125 22 H150';
+const hudEkg = () => `<svg class="bo-hud-spark is-ekg" viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="${HUD_EKG}"/><path class="run" d="${HUD_EKG}"/></svg>`;
+const hudWave = () => {
+  let d = 'M0 16';
+  for (let x = 0; x <= 100; x += 2) {
+    const env = Math.exp(-(((x - 50) / 22) ** 2));
+    d += ` L${x} ${(16 + Math.sin(x * 1.3) * 13 * env).toFixed(1)}`;
+  }
+  return `<svg class="bo-hud-wave" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+};
+const hudSpectrum = (key, n = 34, cls = '') => {
+  const rnd = seeded(key);
+  return `<span class="bo-hud-spec ${cls}" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+    const env = Math.exp(-(((i - n * 0.45) / (n * 0.3)) ** 2));
+    const h = Math.round(12 + env * 78 + rnd() * 18);
+    return `<i style="--h:${Math.min(100, h)}%;--d:${(rnd() * 1.4).toFixed(2)}s"></i>`;
+  }).join('')}</span>`;
+};
+
+const MENU_GROUPS = [
+  { step: '01', title: 'Preparar', hint: 'Antes de empezar', ids: ['consola', 'mensajes'] },
+  { step: '02', title: 'En vivo', hint: 'Mientras contestan', ids: ['panorama', 'progreso', 'vigilancia', 'perfiles'] },
+  { step: '03', title: 'Resultados', hint: 'Al terminar', ids: ['stats', 'ranking'] },
+];
+// Qué hace cada sección, en palabras simples
+const MENU_HOW = {
+  consola: 'Suba el examen en Word, elija el grado y lance el examen.',
+  mensajes: 'Mande un aviso o una alerta a todos o a un residente.',
+  panorama: 'Todos los residentes en una sola pantalla, con alertas en vivo.',
+  progreso: 'Vea en qué pregunta va cada residente, en tiempo real.',
+  vigilancia: 'Quién salió de la pantalla y a quién hay que desbloquear.',
+  perfiles: 'Abra la ficha de cada residente: respuestas y temas.',
+  stats: 'Promedio del grupo y cómo contestaron cada pregunta.',
+  ranking: 'Podio y lugar de cada residente.',
+};
+
 function menuHTML(rows, ex) {
   const done = rows.filter((r) => r.state === 'entregado').length;
   const joined = rows.filter((r) => r.hasJoined).length;
+  const answering = rows.filter((r) => r.state === 'en_examen').length;
   const alerts = rows.filter((r) => r.state === 'bloqueado_trampa').length;
   const exits = rows.reduce((a, r) => a + r.strikes, 0);
   const prom = done ? Math.round(rows.filter((r) => r.state === 'entregado').reduce((a, r) => a + (r.scorePct || 0), 0) / done) : null;
   const msgs = Array.isArray(ex.msgs) ? ex.msgs.length : 0;
-  const meta = {
-    stats: prom != null ? `Promedio ${prom}%` : ex.startedAt ? 'En curso' : 'Sin examen aún',
-    progreso: ex.active ? `${rows.filter((r) => r.state === 'en_examen').length} contestando` : `${done} entregados`,
-    ranking: done ? `${done} calificados` : '—',
-    perfiles: `${joined}/${rows.length} conectados`,
-    vigilancia: alerts ? `⚠ ${alerts} bloqueado${alerts === 1 ? '' : 's'}` : `${exits} salida${exits === 1 ? '' : 's'}`,
-    mensajes: msgs ? `${msgs} enviado${msgs === 1 ? '' : 's'}` : 'Ninguno aún',
-    consola: ex.active ? '🔴 Examen en curso' : ex.custom ? `📄 ${ex.custom.count} preguntas listas` : 'Sin examen cargado',
+  // Dato grande + etiqueta de cada tarjeta
+  const stat = {
+    consola: ex.active ? ['EN VIVO', 'examen en curso'] : ex.custom ? [String(ex.custom.count), 'preguntas listas'] : ['—', 'sin examen cargado'],
+    mensajes: [String(msgs), msgs === 1 ? 'mensaje enviado' : 'mensajes enviados'],
+    panorama: [`${joined}/${rows.length}`, alerts ? `${alerts} alertas activas` : 'vista global'],
+    progreso: ex.active ? [String(answering), 'contestando ahora'] : [String(done), 'entregados'],
+    vigilancia: alerts ? [String(alerts), alerts === 1 ? 'bloqueado · requiere acción' : 'bloqueados · requieren acción'] : [String(exits), exits === 1 ? 'salida de pantalla' : 'salidas de pantalla'],
+    perfiles: [`${joined}/${rows.length}`, 'conectados'],
+    stats: prom != null ? [`${prom}%`, 'promedio del grupo'] : ['—', 'aún sin calificaciones'],
+    ranking: done ? [String(done), 'calificados'] : ['—', 'aún sin podio'],
   };
-  return `<nav class="bo-menu" aria-label="Secciones del panel">
-    ${SECTIONS.map((s) => `<button type="button" class="bo-menu-card ${s.id === 'vigilancia' && alerts ? 'is-hot' : ''}" style="--c:${s.c}" data-bo-sec="${s.id}">
-      <span class="bo-menu-ico" aria-hidden="true">${s.ico}</span>
-      <span class="bo-menu-txt"><b>${s.title}</b><small>${s.sub}</small></span>
-      <span class="bo-menu-meta mono">${esc(meta[s.id] || '')}</span>
-    </button>`).join('')}
+  const card = (s, idx) => {
+    const [big, label] = stat[s.id] || ['', ''];
+    const hot = ((s.id === 'vigilancia' || s.id === 'panorama') && alerts) || (s.id === 'consola' && ex.active);
+    const viz = s.id === 'panorama'
+      ? `<span class="bo-hcard-tiles">${Array.from({ length: 21 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</span>`
+      : s.id === 'consola' || s.id === 'vigilancia'
+      ? `<span class="bo-hcard-streak"><i></i><i></i><i></i></span>`
+      : hudSpectrum(s.id, 30);
+    return `<button type="button" class="bo-hcard ${hot ? 'is-hot' : ''}" style="--c:${s.c};--i:${idx}" data-bo-sec="${s.id}">
+      <span class="bo-hcard-head">
+        <span class="bo-hcard-ico" aria-hidden="true">${s.ico}<i></i></span>
+        <span class="bo-hcard-txt"><b>${s.title}</b><small>( ${esc(big)} · ${esc(label)} )</small></span>
+      </span>
+      <span class="bo-hcard-how">${MENU_HOW[s.id] || s.sub}</span>
+      <span class="bo-hcard-viz">${viz}<em class="bo-hcard-go">ABRIR →</em></span>
+    </button>`;
+  };
+  return `<nav class="bo-mgroups" aria-label="Secciones del panel">
+    ${MENU_GROUPS.map((g) => `<section class="bo-mgroup">
+      <header class="bo-mgroup-head"><span class="bo-mgroup-step">${g.step}</span><b>${g.title}</b><small>${g.hint}</small><i aria-hidden="true"></i></header>
+      <div class="bo-mgroup-grid">${g.ids.map((id, i) => card(secById(id), i)).join('')}</div>
+    </section>`).join('')}
   </nav>`;
 }
 
@@ -534,15 +699,15 @@ function secHeadHTML(sec) {
 
 function messagesHTML(ex) {
   const list = (Array.isArray(ex.msgs) ? ex.msgs : []).slice().reverse();
-  const nameOf = (id) => (id === 'all' ? 'Todos' : R2_RESIDENTS.find((r) => r.id === id)?.name || id);
+  const nameOf = (id) => (id === 'all' ? 'Todos' : ALL_RESIDENTS.find((r) => r.id === id)?.name || id);
   const left = 280 - (msgDraft.text || '').length;
   return `<section class="card bo-msg-card" data-wing-enter data-bo-msgform>
     <p class="mono ads-kicker">ENVIAR</p>
     <div class="bo-msg-grid">
       <label class="bo-field"><span class="mono">PARA</span>
         <select class="input" data-bo-msg="to">
-          <option value="all" ${msgDraft.to === 'all' ? 'selected' : ''}>Todos los R2</option>
-          ${R2_RESIDENTS.map((r) => `<option value="${r.id}" ${msgDraft.to === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
+          <option value="all" ${msgDraft.to === 'all' ? 'selected' : ''}>Todos los residentes (R1–R4)</option>
+          ${ALL_RESIDENTS.map((r) => `<option value="${r.id}" ${msgDraft.to === r.id ? 'selected' : ''}>[${esc(r.grade)}] ${esc(r.name)}</option>`).join('')}
         </select>
       </label>
       <div class="bo-field"><span class="mono">TIPO</span>
@@ -570,8 +735,55 @@ function fmtClockTime(ts) {
   try { return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
 
+function hudHeroHTML(rows, ex, gradeFilterBar) {
+  const joined = rows.filter((r) => r.hasJoined).length;
+  const blocked = rows.filter((r) => r.state === 'bloqueado_trampa').length;
+  const total = rows.length;
+  const owner = isOwner();
+  return `<header class="bo-hud" data-wing-enter>
+    <div class="bo-hud-top">
+      <p class="bo-hud-kicker"><i aria-hidden="true"></i>CENTRO DE MANDO · COORDINACIÓN DOCENTE</p>
+      <span class="bo-hud-id" aria-hidden="true"><i></i>USER: ACTIVE // ID-72<i></i></span>
+      <div class="bo-hud-actions">
+        ${owner ? `<button type="button" class="bo-bracket-btn" data-bo-act="switch-card">← Ver grupos</button>` : ''}
+        <span class="bo-hud-tag" aria-hidden="true">MANDO // COR. DOCENTE</span>
+        <button type="button" class="bo-logout" data-bo-act="logout" aria-label="Cerrar sesión del panel"><span aria-hidden="true">⏻</span> Salir</button>
+      </div>
+    </div>
+    <h1 class="bo-hud-title">${owner
+      ? '<span class="bo-chrome">Bienvenido, Dr.</span> <em><span data-hud-name>Mario</span><i class="bo-hud-flare" aria-hidden="true"></i></em>'
+      : '<span class="bo-chrome">Bienvenida, Dra. Araceli</span> <em><span data-hud-name>Hernández</span><i class="bo-hud-flare" aria-hidden="true"></i></em>'}</h1>
+    <div class="bo-hud-stats" role="list" aria-label="Estado en vivo">
+      <div class="bo-hud-stat" role="listitem">
+        <div class="bo-hud-num"><b>${joined}</b><small>CONECTADOS</small></div>
+        <div class="bo-hud-viz">${hudMeter(total ? joined / total : 0, 'red')}<span class="bo-hud-micro">LINK ${String(joined).padStart(2, '0')}/${total} · SYNC</span></div>
+      </div>
+      <div class="bo-hud-stat" role="listitem">
+        <div class="bo-hud-num"><b>${total}</b><small>RESIDENTES ${gradeFilter === 'ALL' ? 'R1–R4' : gradeFilter}</small></div>
+        <div class="bo-hud-viz">${hudMeter(1, 'white')}<span class="bo-hud-micro">ROSTER · ${gradeFilter === 'ALL' ? '4 GRADOS' : gradeFilter}</span></div>
+      </div>
+      <div class="bo-hud-stat ${ex.active ? 'is-live' : ''}" role="listitem">
+        <div class="bo-hud-num"><b>${ex.active ? 'EN VIVO' : 'LISTO'}</b><small>${ex.active ? esc(ex.topicLabel || 'EXAMEN') : 'SALA DE ESPERA'}</small></div>
+        <div class="bo-hud-viz">${hudSpark('estado', 'is-teal')}</div>
+      </div>
+      <div class="bo-hud-stat ${blocked ? 'is-hot' : ''}" role="listitem">
+        <div class="bo-hud-num"><b>${blocked}</b><small>BLOQUEADOS</small></div>
+        <div class="bo-hud-viz">${hudEkg()}</div>
+      </div>
+    </div>
+    <p class="bo-hud-lead">Elija una sección. Los residentes esperan en sala hasta que lance el examen desde la <b>Consola de examen</b>.</p>
+    <div class="bo-hud-row">${gradeFilterBar}${hudWave()}</div>
+    <div class="bo-hud-row">${voiceBarHTML()}${hudSpectrum('voz', 40, 'is-voice')}</div>
+    <span class="bo-hud-ruler" aria-hidden="true"></span>
+  </header>`;
+}
+
+let lastPaintSec = null;
 export function render() {
   const rows = buildRows();
+  // Las animaciones de entrada solo corren al llegar a una sección, no en cada actualización del tablero
+  const introPaint = lastPaintSec !== getSec();
+  lastPaintSec = getSec();
   const ex = board.exam || {};
   const conectados = rows.filter((r) => r.hasJoined).length;
   const navegando = rows.filter((r) => r.hasJoined && r.state === 'navegando').length;
@@ -591,18 +803,18 @@ export function render() {
   const kpisHTML = () => `
   <div class="ads-kpis" data-wing-enter>
     <article class="card lamp" style="--c:var(--cyan)">
-      <p class="mono">R2 conectados</p>
-      <div class="big"><span>${conectados}<small>/${R2_RESIDENTS.length}</small></span></div>
-      <p class="muted"><b>${navegando}</b> explorando la app · <b>${enExamen}</b> contestando</p>
+      <p class="mono">${gradeFilter === 'ALL' ? 'Residentes conectados' : `${gradeFilter} conectados`}</p>
+      <div class="big"><span>${conectados}<small>/${rows.length}</small></span></div>
+      <p class="muted"><b>${navegando}</b> en sala de espera · <b>${enExamen}</b> contestando</p>
     </article>
     <article class="card lamp" style="--c:var(--crimson)">
-      <p class="mono">Estado del bloqueo</p>
+      <p class="mono">Estado del examen</p>
       <div class="big"><span>${ex.active ? 'ACTIVO' : 'EN ESPERA'}</span></div>
-      <p class="muted">${ex.active ? `${esc(ex.topicLabel)} · ${ex.questionCount} preg.` : 'Los R2 están navegando libremente'}</p>
+      <p class="muted">${ex.active ? `${esc(ex.topicLabel)} · ${ex.questionCount} preg.` : 'Los residentes están en sala de espera'}</p>
     </article>
     <article class="card lamp" style="--c:var(--repaso)">
       <p class="mono">Exámenes entregados</p>
-      <div class="big"><span>${entregadosList.length}<small>/${conectados || R2_RESIDENTS.length}</small></span></div>
+      <div class="big"><span>${entregadosList.length}<small>/${conectados || rows.length}</small></span></div>
       <p class="muted">Promedio actual: <b>${prom}%</b></p>
     </article>
     <article class="card lamp ads-kpi-alert" style="--c:var(--crimson)">
@@ -616,12 +828,15 @@ export function render() {
       <p class="muted bo-browser-summary">${okBrowsers} en Safari/Chrome · <b class="${badBrowsers ? 'is-bad' : ''}">${badBrowsers} ${badBrowsers === 1 ? 'navegador no permitido' : 'navegadores no permitidos'}</b></p>
     </article>
   </div>`;
+  const targetGrade = formDraft.targetGrade || gradeFilter || 'ALL';
+  const targetLabel = targetGrade === 'ALL' ? 'TODOS (R1–R4)' : `SOLO ${targetGrade}`;
+  const activeTargetLabel = (ex.targetGrade && ex.targetGrade !== 'ALL') ? ex.targetGrade : 'R1–R4';
   const consoleHTML = () => `
   <section class="card bo-control-card" data-wing-enter>
     <div class="ads-sec-head">
       <div>
-        <p class="mono ads-kicker">CONFIGURACIÓN Y DISPARO SIMULTÁNEO</p>
-        <h2>Consola de Mando · Examen R2</h2>
+        <p class="mono ads-kicker">CONFIGURACIÓN Y DISPARO POR GRADO</p>
+        <h2>Consola de Mando · Evaluación ${targetGrade === 'ALL' ? 'R1–R4' : targetGrade}</h2>
       </div>
       <div class="bo-control-actions">
         <button type="button" class="btn btn-sm btn-ghost" data-bo-act="csv">${icon('clipboard')} Descargar Excel (CSV)</button>
@@ -631,6 +846,16 @@ export function render() {
 
     <div class="bo-config-grid">
       <label class="bo-field">
+        <span class="mono">GRADO A EVALUAR</span>
+        <select class="input" data-bo-cfg="targetGrade">
+          <option value="ALL" ${targetGrade === 'ALL' ? 'selected' : ''}>Todos los grados (R1–R4 · ${ALL_RESIDENTS.length})</option>
+          <option value="R1" ${targetGrade === 'R1' ? 'selected' : ''}>Solo R1 · Primer Año (${RESIDENTS_BY_GRADE.R1.length})</option>
+          <option value="R2" ${targetGrade === 'R2' ? 'selected' : ''}>Solo R2 · Segundo Año (${RESIDENTS_BY_GRADE.R2.length})</option>
+          <option value="R3" ${targetGrade === 'R3' ? 'selected' : ''}>Solo R3 · Tercer Año (${RESIDENTS_BY_GRADE.R3.length})</option>
+          <option value="R4" ${targetGrade === 'R4' ? 'selected' : ''}>Solo R4 · Cuarto Año (${RESIDENTS_BY_GRADE.R4.length})</option>
+        </select>
+      </label>
+      <label class="bo-field">
         <span class="mono">PREGUNTAS</span>
         <select class="input" data-bo-cfg="source">
           <option value="banco" ${useCustomSource(ex) ? '' : 'selected'}>Banco CALOT (por tema)</option>
@@ -638,7 +863,7 @@ export function render() {
         </select>
       </label>
       ${useCustomSource(ex) ? '' : `<label class="bo-field">
-        <span class="mono">MÓDULO DEL EXAMEN R2</span>
+        <span class="mono">MÓDULO DEL EXAMEN</span>
         <select class="input" data-bo-cfg="topic">
           ${TOPIC_OPTIONS.map((t) => `<option value="${t.id}" ${formDraft.topic === t.id ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
         </select>
@@ -668,14 +893,14 @@ export function render() {
     <div class="bo-launch-bar">
       ${!ex.active ? `
         <button type="button" class="btn btn-glow lg bo-launch-btn" data-bo-act="launch">
-          🔴 BLOQUEAR PLATAFORMA A TODOS E INICIAR EXAMEN AHORA
+          🔴 INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
         <button type="button" class="btn btn-glow lg bo-launch-btn is-running" data-bo-act="preview-lock">
-          👁 VER BLOQUEO Y EXAMEN EN VIVO (MODO RESIDENTE)
+          👁 VER EXAMEN EN VIVO (${activeTargetLabel})
         </button>
         <button type="button" class="btn btn-metal lg" data-bo-act="reopen">
-          🔓 SUSPENDER BLOQUEO Y DEJARLOS NAVEGAR
+          🔓 SUSPENDER EXAMEN (${activeTargetLabel})
         </button>
         <button type="button" class="btn btn-ghost lg" data-bo-act="stop">
           ⏹ CERRAR EXAMEN DEFINITIVO
@@ -687,6 +912,8 @@ export function render() {
   let body = '';
   if (sec === 'inicio') {
     body = `${menuHTML(rows, ex)}${tratadoCardHTML()}`;
+  } else if (sec === 'panorama') {
+    body = panoramaHTML(rows, ex);
   } else if (sec === 'stats') {
     body = `${secHeadHTML(sec)}${kpisHTML()}${dashboardSectionHTML('stats', rows, ex, liveResults)}`;
   } else if (sec === 'progreso' || sec === 'ranking') {
@@ -701,24 +928,28 @@ export function render() {
     body = `${secHeadHTML(sec)}${customExamCardHTML(ex)}${consoleHTML()}`;
   }
 
+  const gradeFilterBar = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px" role="group" aria-label="Filtrar por grado">
+      ${['ALL', 'R1', 'R2', 'R3', 'R4'].map((g) => {
+        const label = g === 'ALL' ? `Todos (${ALL_RESIDENTS.length})` : `${g} (${(RESIDENTS_BY_GRADE[g] || []).length})`;
+        return `<button type="button" class="btn btn-sm ${gradeFilter === g ? 'btn-glow' : 'btn-ghost'}" data-bo-grade="${g}">${label}</button>`;
+      }).join('')}
+    </div>`;
+
   return `
-<div class="ads-view bo-panel is-sec-${sec}">
-  <header class="page-head wing-hero is-stats ads-hero ${sec === 'inicio' ? '' : 'is-compact'}" data-wing-enter>
+<div class="ads-view bo-panel is-sec-${sec}${introPaint ? ' is-intro' : ''}">
+  ${sec === 'inicio' ? hudHeroHTML(rows, ex, gradeFilterBar) : sec === 'panorama' ? '' : `<header class="page-head wing-hero is-stats ads-hero is-compact" data-wing-enter>
     <div class="wing-top-bar">
-      <span class="mono wing-badge">CENTRO DE CONTROL DE EXAMEN R2 · DRA. ARACELI HERNÁNDEZ VARGAS · HGR 72</span>
+      ${isOwner() ? '<span class="mono wing-badge">PANEL DOCENTE R1–R4 · CONTROL</span>' : ''}
       <div class="wing-top-actions">
-        <span class="mono wing-live-pill ads-private"><i class="wing-dot" aria-hidden="true"></i>${ex.active ? '🔴 EXAMEN EN CURSO' : '🟢 EXPLORACIÓN LIBRE'}</span>
-        <button type="button" class="btn btn-sm btn-ghost" data-bo-act="switch-card">${icon('arrowL')} Ver tarjetas R2</button>
+        <span class="mono wing-live-pill ads-private"><i class="wing-dot" aria-hidden="true"></i>${ex.active ? '🔴 EXAMEN EN CURSO' : '🟢 SALA DE ESPERA'}</span>
+        ${isOwner() ? `<button type="button" class="btn btn-sm btn-ghost" data-bo-act="switch-card">${icon('arrowL')} Ver grupos R1–R4</button>` : ''}
+        <button type="button" class="bo-logout" data-bo-act="logout" aria-label="Cerrar sesión del panel"><span aria-hidden="true">⏻</span> Cerrar sesión</button>
       </div>
     </div>
-    ${sec === 'inicio' ? `<div class="wing-main-row">
-      <div>
-        <h1>Panel docente <em>Generación R2</em></h1>
-        <p class="wing-lead">Elija una sección. Desde cualquier sección vuelve aquí con <b>← Inicio</b>. Los ${R2_RESIDENTS.length} residentes navegan libres hasta que lance el examen desde la <b>Consola de examen</b>.</p>
-      </div>
-    </div>` : ''}
+    ${gradeFilterBar}
     ${voiceBarHTML()}
-  </header>
+  </header>`}
 
   ${body}
 </div>`;
@@ -756,7 +987,7 @@ const fiveMinSaid = new Set();
 function snapOf(b) {
   const ex = b?.exam || {};
   const res = {};
-  for (const r of R2_RESIDENTS) {
+  for (const r of ALL_RESIDENTS) {
     const x = b?.residents?.[r.id];
     const ev = Array.isArray(x?.events) ? x.events : [];
     res[r.id] = {
@@ -777,7 +1008,7 @@ function detectVoiceEvents(b) {
   if (next.active && (!prev.active || !sameSession)) { say('examen-comenzo', { front: true }); return; }
   if (!next.active || !sameSession) return;
   let newlyDone = 0;
-  for (const r of R2_RESIDENTS) {
+  for (const r of ALL_RESIDENTS) {
     const a = prev.res[r.id];
     const z = next.res[r.id];
     if (!a || !z) continue;
@@ -786,12 +1017,50 @@ function detectVoiceEvents(b) {
     if (z.st === 'entregado' && a.st !== 'entregado') { newlyDone += 1; say(`termino-${r.id}`); }
   }
   if (newlyDone) {
-    const inExam = R2_RESIDENTS.filter((r) => next.res[r.id].joined || next.res[r.id].st === 'entregado' || next.res[r.id].st === 'en_examen');
+    const inExam = ALL_RESIDENTS.filter((r) => next.res[r.id].joined || next.res[r.id].st === 'entregado' || next.res[r.id].st === 'en_examen');
     if (inExam.length && inExam.every((r) => next.res[r.id].st === 'entregado')) say('todos-terminaron');
   }
 }
 
+// Fondo de red neuronal persistente: vive fuera de la vista para no reiniciarse
+// en cada actualización del tablero; se retira al salir del panel.
+let panelNeural = null;
+function ensurePanelNeural() {
+  if (panelNeural) return;
+  const space = document.createElement('div');
+  space.className = 'bo-space';
+  space.setAttribute('aria-hidden', 'true');
+  space.innerHTML = '<i class="neb n1"></i><i class="neb n2"></i><i class="neb n3"></i><i class="stars"></i><i class="stars s2"></i>'
+    + Array.from({ length: 9 }, (_, i) => `<i class="bokeh b${i}"></i>`).join('');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'bo-neural-canvas bo-panel-neural';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.prepend(canvas);
+  document.body.prepend(space);
+  const net = mountNeural(canvas, { rgb: '255, 31, 61', density: 0.8, focus: { x: 0.5, y: 0.3 } });
+  const onHash = () => {
+    if (/^#\/adscrito/.test(location.hash)) return;
+    net.stop();
+    canvas.remove();
+    space.remove();
+    window.removeEventListener('hashchange', onHash);
+    panelNeural = null;
+    lastPaintSec = null;
+    heroScrambled = false;
+  };
+  window.addEventListener('hashchange', onHash);
+  panelNeural = net;
+}
+
+let heroScrambled = false;
+
 export function mount(root, rerender) {
+  ensurePanelNeural();
+  if (!heroScrambled) {
+    heroScrambled = true;
+    const em = root.querySelector('[data-hud-name]');
+    if (em) scrambleText(em, em.textContent, { duration: 900, delay: 350 });
+  }
   // Voz guía: se desbloquea con el primer gesto dentro del panel
   if (!voiceWired) {
     voiceWired = true;
@@ -871,6 +1140,8 @@ export function mount(root, rerender) {
         if (voiceSnap && left > 240000) say('cinco-minutos', { front: true });
       }
     }
+    const pc = root.querySelector('[data-pano-clock]');
+    if (pc) pc.textContent = panoClockText(board.exam || {});
     root.querySelectorAll('[data-bo-clock]').forEach((el) => {
       const end = Number(el.dataset.boClock) || 0;
       if (!end || !board.exam?.active) return;
@@ -930,15 +1201,28 @@ export function mount(root, rerender) {
     if (!sel) return;
     const key = sel.dataset.boCfg;
     formDraft[key] = sel.value;
+    if (key === 'targetGrade') {
+      gradeFilter = sel.value;
+      rerenderNow();
+      return;
+    }
     if (key === 'source') rerenderNow();
   });
 
   root.addEventListener('click', async (e) => {
+    const gradeBtn = e.target.closest('[data-bo-grade]');
+    if (gradeBtn) {
+      gradeFilter = gradeBtn.dataset.boGrade || 'ALL';
+      formDraft.targetGrade = gradeFilter;
+      boSfx('hover');
+      rerenderNow();
+      return;
+    }
     const secBtn = e.target.closest('[data-bo-sec]');
     if (secBtn) {
       const v = secBtn.dataset.boSec;
       setSec(v);
-      playUiSfx('click');
+      boSfx(v === 'inicio' ? 'back' : 'grade');
       if (v !== 'inicio') say(`sec-${v}`, { ttl: 6000 });
       rerender({ keepScroll: false });
       requestAnimationFrame(() => { try { window.scrollTo({ top: 0 }); root.closest('main, .main, #app')?.scrollTo?.({ top: 0 }); } catch {} });
@@ -991,6 +1275,22 @@ export function mount(root, rerender) {
       rerenderNow();
       return;
     }
+    const panoBtn = e.target.closest('[data-bo-pano]');
+    if (panoBtn) {
+      openCardId = panoBtn.dataset.boPano;
+      resultsOpenFor = null;
+      setSec('perfiles');
+      boSfx('grade');
+      rerender({ keepScroll: false });
+      requestAnimationFrame(() => document.querySelector('.bo-rc.is-open')?.scrollIntoView({ block: 'center' }));
+      return;
+    }
+    if (e.target.closest('[data-bo-pano-filter]')) {
+      panoAlertsOnly = !panoAlertsOnly;
+      boSfx('hover');
+      rerenderNow();
+      return;
+    }
     const cardBtn = e.target.closest('[data-bo-card]');
     if (cardBtn) {
       const id = cardBtn.dataset.boCard;
@@ -1036,6 +1336,22 @@ export function mount(root, rerender) {
     const act = actBtn.dataset.boAct;
     playUiSfx('click');
 
+    if (act === 'logout') {
+      const live = Boolean(board.exam?.active);
+      const msg = live
+        ? '¿Cerrar sesión del panel?\n\nEl examen seguirá corriendo para los residentes. Podrá volver a entrar con su clave.'
+        : '¿Cerrar sesión del panel?\n\nPodrá volver a entrar con su clave.';
+      if (!window.confirm(msg)) return;
+      boSfx('cancel');
+      try { stopVoice(); } catch {}
+      ['blackops:perfil', 'calot:perfil', 'calot:rol', 'blackops:booted:v4', 'blackops:booted:v3', 'calot:booted'].forEach((k) => {
+        try { sessionStorage.removeItem(k); } catch {}
+        try { localStorage.removeItem(k); } catch {}
+      });
+      location.replace(`${location.pathname}#/`);
+      location.reload();
+      return;
+    }
     if (act === 'switch-card') {
       sessionStorage.removeItem('blackops:booted:v4');
       sessionStorage.removeItem('blackops:booted:v3');
@@ -1149,7 +1465,7 @@ export function mount(root, rerender) {
       try {
         board = await adminExamAction('send_message', { to: msgDraft.to, kind: msgDraft.kind, text });
         lastSig = boardSig(board);
-        const who = msgDraft.to === 'all' ? 'todos los R2' : (R2_RESIDENTS.find((r) => r.id === msgDraft.to)?.name || msgDraft.to);
+        const who = msgDraft.to === 'all' ? 'todos los residentes' : (ALL_RESIDENTS.find((r) => r.id === msgDraft.to)?.name || msgDraft.to);
         toast(`${msgDraft.kind === 'alerta' ? '⚠ Alerta' : '✉ Mensaje'} enviado a ${who}`);
         msgDraft.text = '';
       } catch (err) {
@@ -1179,17 +1495,20 @@ export function mount(root, rerender) {
     if (act === 'launch') {
       const topicObj = TOPIC_OPTIONS.find((t) => t.id === formDraft.topic) || TOPIC_OPTIONS[0];
       const custom = useCustomSource(board.exam || {});
-      if (custom && !window.confirm(`¿Iniciar «${board.exam.custom.title}» (${board.exam.custom.count} preguntas) para todos?`)) return;
+      const tg = formDraft.targetGrade || gradeFilter || 'ALL';
+      const whoLabel = tg === 'ALL' ? 'todos los grados (R1–R4)' : `el grupo ${tg}`;
+      if (custom && !window.confirm(`¿Iniciar «${board.exam.custom.title}» (${board.exam.custom.count} preguntas) para ${whoLabel}?`)) return;
       board = await adminExamAction('launch', {
         source: custom ? 'custom' : 'banco',
+        targetGrade: tg,
         topic: topicObj.id,
-        topicLabel: topicObj.label,
+        topicLabel: custom ? board.exam?.custom?.title : `${topicObj.label}${tg !== 'ALL' ? ` · ${tg}` : ''}`,
         questionCount: Number(formDraft.questionCount) || 15,
         durationMin: Number(formDraft.durationMin) || 20,
         strictMode: formDraft.strictMode || '2strikes',
       });
       lastSig = boardSig(board);
-      toast(`🔴 Bloqueo activado: ${custom ? board.exam?.topicLabel : topicObj.label} lanzado a todos los R2`);
+      toast(`🔴 Examen iniciado para ${whoLabel}: ${custom ? board.exam?.topicLabel : topicObj.label}`);
       keep();
       return;
     }

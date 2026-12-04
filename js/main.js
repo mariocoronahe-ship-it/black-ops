@@ -1,9 +1,9 @@
-import { runAiHackSequence, mountInitialBootGate, playRoleIntro } from './fx/boot.js?v=20261122l';
+import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261205a';
 import { playIntro, prefetchIntro } from './fx/intro.js?v=20261122l';
-import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261122l';
+import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261203a';
 import { icon } from './icons.js?v=20261122l';
-import { INTRO_PENDING } from "./fx/boot.js?v=20261122l";
-import { markBody, isOwner, isAdscrito } from "./perfil.js?v=20261122l";
+import { INTRO_PENDING } from "./fx/boot.js?v=20261205a";
+import { markBody, isOwner, isAdscrito } from "./perfil.js?v=20261203c";
 import * as S from './scroll.js';
 import { esc, toast } from './ui.js';
 import { createOrb } from './fx/orb.js?v=20261119d';
@@ -15,13 +15,15 @@ let lastSubScene = null;
 import { AMBIENT_MODES, SFX_PACKS, getAudioState, setAmbient, setSfxPack, setMuted, setMusicVol, setFxVol, toggleMusic, isMusicPlaying, onAudioChange, playUiSfx } from './fx/audio.js?v=20261122l';
 import { store, loadStoreData } from './store.js?v=20261122l';
 import { initSync, onStatus, getCode, createCode, linkCode, unlink, syncNow } from './sync.js?v=20261122l';
-import * as portada from './views/portada.js?v=20261122l';
+import * as portada from './views/portada.js?v=20261203b';
+import * as espera from './views/espera.js?v=20261204b';
 import * as hgr72 from './views/hgr72.js?v=20261122l';
 import * as pendientes from './views/pendientes.js?v=20261122l';
 
 const VIEWS = {
   '': portada,
   portada,
+  espera,
   hgr72,
   pendientes,
 };
@@ -36,7 +38,7 @@ const LAZY_VIEWS = {
   recursos: () => import('./views/recursos.js?v=20261122l'),
   juegos: () => import('./views/juegos.js?v=20261122l'),
   stats: () => import('./views/stats.js?v=20261122l'),
-  adscrito: () => import('./views/adscrito.js?v=20261122l'),
+  adscrito: () => import('./views/adscrito.js?v=20261205a'),
   biblioteca: () => import("./views/biblioteca.js?v=20261122l"),
   ranking: () => import('./views/ranking.js?v=20261122l'),
 };
@@ -288,18 +290,8 @@ function shell() {
   const orbInstances = [...document.querySelectorAll('canvas.orb')].map((c) => createOrb(c, { reduced: !S.enabled }));
   window.addEventListener('resize', placeFlare);
   wireMagneticHud();
-  // Bandeja de retroalimentación (testers <-> Mario); la adscrita usa Mensajes en su Panel docente.
-  if (!isAdscrito()) import('./mensajes-ui.js?v=20261122l').then((m) => m.mountResidentMessages()).catch(() => {});
-  // Monitor Black Ops de Examen R2 (pulso de exploración y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
-  import('./fx/exam-lockdown.js?v=20261122l').then((m) => m.initExamLockdownMonitor()).catch(() => {});
-  // Liga CALOT: cada tester publica sus métricas al abrir, al estudiar/jugar y cada 60 s; se marca la corona/líder en <body> y HUD.
-  import('./ranking.js?v=20261122l').then((m) => {
-    m.publishSoon(true);
-    m.loadBoard().then(m.markCrown).catch(() => {});
-    store.subscribe((_, origin) => { if (origin === 'local') m.publishSoon(); });
-    setInterval(() => m.publishSoon(), 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) m.publishSoon(true); });
-  }).catch(() => {});
+  // Monitor Black Ops de Examen (pulso en sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
+  import('./fx/exam-lockdown.js?v=20261203c').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 
   const menu = document.getElementById('fab-menu');
   menu.innerHTML = `
@@ -645,8 +637,22 @@ function route(opts = {}) {
   // Con el examen activo no se dibuja ninguna otra vista detrás del bloqueo (salvo el panel docente)
   if (document.body.classList.contains('is-exam-locked') && !(isAdscrito() && parse().path === 'adscrito')) return;
   remoteRenderPending = false; // cualquier redibujo deja la vista al día
-  const { path, params, redirectHash } = parse();
-  if (path === 'adscrito' && !isAdscrito() && !isOwner()) { navigate('#/inicio'); return; }
+  const parsed = parse();
+  let { path, params, redirectHash } = parsed;
+  const residentMode = !isAdscrito() && !isOwner();
+  if (residentMode) {
+    const booted = sessionStorage.getItem(BOOT_KEY) === '1';
+    if (path !== '' && path !== 'portada') {
+      path = booted ? 'espera' : 'portada';
+      redirectHash = `#/${path}`;
+    } else if (booted && path === '') {
+      path = 'espera';
+      redirectHash = '#/espera';
+    }
+  } else if (path === 'adscrito' && !isAdscrito() && !isOwner()) {
+    navigate('#/espera');
+    return;
+  }
   if (redirectHash && location.hash !== redirectHash) {
     try { history.replaceState(null, '', redirectHash); } catch { location.hash = redirectHash; }
   }
@@ -661,8 +667,9 @@ function route(opts = {}) {
 
   document.body.dataset.section = view.section;
   document.body.classList.toggle('is-landing', view === portada);
+  document.body.classList.toggle('is-resident-wait', view === espera || (residentMode && view !== portada));
   const activeNavKey = PATH_TO_NAV[path] || path;
-  currentNavKey = activeNavKey || 'inicio';
+  currentNavKey = activeNavKey || 'espera';
   document.body.dataset.guardia = activeNavKey === 'hgr72' ? '1' : '0';
 
   document.querySelectorAll('[data-to]').forEach((a) => {
@@ -670,7 +677,11 @@ function route(opts = {}) {
   });
   placeFlare();
   const nav = NAV.find((n) => n.to === activeNavKey);
-  document.title = view === portada ? 'CALOT-OS | Donde aprender medicina se vuelve tu mayor obsesión' : `${nav ? nav.label : (path === 'ranking' ? 'Liga CALOT' : path)} · CALOT-OS`;
+  document.title = view === portada
+    ? 'Evaluación de Residentes · Cirugía General HGR 72'
+    : view === espera
+      ? 'En espera de examen · Cirugía General HGR 72'
+      : `${nav ? nav.label : path} · HGR 72`;
   const aiLine = document.getElementById('ai-context-line');
   if (aiLine) {
     const AI_HINTS = {
@@ -856,18 +867,10 @@ shell();
 window.addEventListener('hashchange', () => route());
 route();
 if (!document.body.classList.contains('is-landing')) {
-  if (document.getElementById('boot-gate') || !sessionStorage.getItem('calot:booted')) prefetchIntro();
   mountInitialBootGate(() => {
-    const target = isAdscrito() ? '#/adscrito' : '#/inicio';
+    const target = isAdscrito() ? '#/adscrito' : '#/espera';
     navigate(target);
-    playRoleIntro(playIntro, !S.enabled);
-    import('./ranking.js?v=20261122l').then((m) => m.publishSoon(true)).catch(() => {});
   });
-  // Tras cambiar de perfil la página se recarga: la intro de ese perfil corre aquí.
-  if (sessionStorage.getItem(INTRO_PENDING)) {
-    sessionStorage.removeItem(INTRO_PENDING);
-    playRoleIntro(playIntro, !S.enabled);
-  }
 }
 // Un merge remoto no debe redibujar la vista mientras se escribe: se aplaza mientras haya foco en un campo de texto o texto sin enviar en la vista,
 // y se aplica al soltar el foco (si no quedó texto escrito) o con la siguiente navegación/redibujo.

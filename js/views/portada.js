@@ -1,10 +1,10 @@
 /* ==========================================================================
-   CALOT-OS · Black Ops · Vista Portada (Selector de Tarjetas R2 + Docente)
+   Black Ops · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
    ========================================================================== */
 
 import * as S from '../scroll.js';
-import { renderBootPortadaHTML, wireBootPortada, playRoleIntro, docenteFormRequested } from '../fx/boot.js?v=20261122l';
-import { isAdscrito } from '../perfil.js?v=20261122l';
+import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261205a';
+import { isAdscrito } from '../perfil.js?v=20261203a';
 
 export const section = 'portada';
 
@@ -14,8 +14,7 @@ export function render() {
 
 export function mount(root) {
   const cleanup = wireBootPortada(root, () => {
-    playRoleIntro();
-    const target = isAdscrito() ? '#/adscrito' : '#/inicio';
+    const target = isAdscrito() ? '#/adscrito' : '#/espera';
     if (location.hash !== target) {
       location.hash = target;
     } else {
