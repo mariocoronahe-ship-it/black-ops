@@ -59,9 +59,15 @@ html.nx-panel main#view { padding: clamp(20px, 4vw, 44px) max(16px, env(safe-are
   filter: blur(21px);
   transform: scale(1.08);
 }
-.nx-boxes i { height: clamp(66px, 12vh, 135px); background: linear-gradient(#305266, #16232e); }
-.nx-boxes i:nth-child(5) { background: linear-gradient(#633241, #29191e); }
-.nx-boxes i:nth-child(9) { background: linear-gradient(#2f5249, #192926); }
+.nx-boxes i {
+  height: clamp(66px, 12vh, 135px);
+  background: linear-gradient(#305266, #16232e);
+  animation: nxMonitorBreath 10s ease-in-out infinite;
+}
+.nx-boxes i:nth-child(3n) { animation-delay: -3.4s; animation-duration: 12s; }
+.nx-boxes i:nth-child(5) { background: linear-gradient(#633241, #29191e); animation-duration: 7.5s; }
+.nx-boxes i:nth-child(9) { background: linear-gradient(#2f5249, #192926); animation-delay: -5.2s; }
+@keyframes nxMonitorBreath { 50% { opacity: .72; } }
 .nx-room-floor { background: linear-gradient(transparent 30%, rgb(7 10 13 / 84%) 85%); }
 .nx-grain { background: url('../assets/noise.svg') repeat; opacity: .07; }
 .nx-vig { background: radial-gradient(ellipse, transparent 28%, rgb(4 6 8 / 65%)); }
@@ -117,8 +123,8 @@ body :is(.bo-msg-banner, .bo-msg-modal__card, .bo-myerrors-inner, .bo-reader-bod
   50% { box-shadow: inset 0 1px rgb(245 251 255 / 10%), 0 0 54px -19px var(--halo); }
 }
 .nx-seal { font-size: 1.26rem; min-width: 2.5em; min-height: 2.35em; }
-.nx-rv, .nx-rvt { animation: nxArrive .42s var(--nx-ease) both; }
-@keyframes nxArrive { from { opacity: 0; filter: blur(6px); transform: translateY(8px); } }
+.nx-rv, .nx-rvt { animation: nxArrive .34s var(--nx-ease) both; }
+@keyframes nxArrive { from { opacity: 0; transform: translateY(8px); } }
 
 .nx-sheen::after {
   position: absolute;
@@ -200,6 +206,7 @@ body :is(.bo-msg-banner, .bo-msg-modal__card, .bo-myerrors-inner, .bo-reader-bod
 .nx-dcta { width: min(640px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; cursor: pointer; text-align: left; font: inherit; transition: border-color .3s, box-shadow .3s, transform .35s var(--nx-ease); }
 .nx-dcta:hover { border-color: rgba(255, 110, 125, .55); box-shadow: 0 0 50px rgba(255, 70, 90, .16), inset 0 0 50px rgba(140, 200, 230, .05); transform: translateY(-2px); }
 .nx-dcta-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.nx-dcta .nx-btn { flex: none; white-space: nowrap; }
 .nx-dcta strong { display: block; font-size: 21px; font-weight: 300; margin-top: 4px; }
 .nx-dcta strong em { font-style: normal; color: var(--nx-acc); }
 .nx-dcta small.sub { display: block; font-size: 12.5px; color: var(--nx-mut); margin-top: 3px; }
@@ -377,8 +384,14 @@ body :is(.bo-msg-banner, .bo-msg-modal__card, .bo-myerrors-inner, .bo-reader-bod
 .nx-doc-context .is-live { color: var(--nx-ok); }
 .nx-doc-nav label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .nx-doc-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.nx-stats-kpis { grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); margin: 0 0 18px; }
 .nx-metric, .nx-mcard { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 14px 16px; }
-.nx-metric strong, .nx-mcard-value { font: 500 clamp(1.4rem, 3vw, 2.4rem)/1.1 var(--nx-sans); letter-spacing: -.05em; }
+.nx-metric strong, .nx-mcard-value { font: 500 clamp(1.25rem, 2.4vw, 2.05rem)/1.12 var(--nx-sans); letter-spacing: -.04em; overflow-wrap: break-word; }
+.nx-metric strong small { font-weight: 400; }
+.nx-panel .bo-config-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.nx-panel .bo-config-grid.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nx-panel .bo-field { min-width: 0; }
+.nx-panel .bo-field select, .nx-panel .bo-field .input { width: 100%; min-height: 42px; text-overflow: ellipsis; }
 .nx-mcard-value { color: var(--nx-ink); }
 .nx-mcard {
   text-align: left;
@@ -477,12 +490,13 @@ body :is(.bo-closed-review, .bo-full-review) { width: min(640px, 100%); margin: 
 
 @media (max-width: 720px) {
   .nx-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .nx-doc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nx-doc-metrics, .nx-stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nx-panel .bo-config-grid, .nx-panel .bo-config-grid.is-4 { grid-template-columns: minmax(0, 1fr); }
   .nx-doc-context, .nx-doc-nav { align-items: flex-start; }
   .nx-on .bo-panel .bo-pano-head { display: flex; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nx-on :is(.nx-rv, .nx-rvt, .nx-wait-light, .nx-wait-mono, .nx-entry-content, .nx-lock-sheet, .nx-score, .bo-closed-card),
+  .nx-on :is(.nx-rv, .nx-rvt, .nx-wait-light, .nx-wait-mono, .nx-entry-content, .nx-lock-sheet, .nx-score, .bo-closed-card, .nx-boxes i),
   .nx-sheen::after {
     animation: none;
   }
@@ -493,4 +507,153 @@ body :is(.bo-closed-review, .bo-full-review) { width: min(640px, 100%); margin: 
   color: var(--nx-ok);
   border-color: var(--nx-ok);
   background: rgb(121 215 176 / 12%);
+}
+
+/* ==========================================================================
+   Neón · capa de personalidad
+   Brillo contenido (nunca relleno saturado). El color del grado (--g) viaja
+   por todo el recorrido del residente; el panel de la Dra. usa luz fija
+   para que el refresco de 3 s no reinicie nada.
+   ========================================================================== */
+.nx-on { --nx-glow: 0 0 6px rgb(255 101 119 / 55%), 0 0 22px rgb(255 101 119 / 32%), 0 0 58px rgb(255 101 119 / 16%); }
+
+/* Título de la portada: se enciende como un tubo de neón y luego zumba suave */
+.nx-phead .nx-title em {
+  text-shadow: var(--nx-glow);
+  animation: nxIgnite 1.25s linear .3s both, nxHum 7s ease-in-out 2.2s infinite;
+}
+@keyframes nxIgnite {
+  0% { opacity: .12; text-shadow: none; }
+  7% { opacity: 1; }
+  10% { opacity: .3; text-shadow: none; }
+  15% { opacity: 1; }
+  19% { opacity: .55; }
+  26%, 100% { opacity: 1; text-shadow: var(--nx-glow); }
+}
+@keyframes nxHum {
+  50% { text-shadow: 0 0 5px rgb(255 101 119 / 45%), 0 0 15px rgb(255 101 119 / 22%), 0 0 40px rgb(255 101 119 / 10%); }
+}
+
+/* Lista de residentes: "eres" toma el color del grado elegido */
+.nx-portal [data-g] .nx-title em {
+  color: var(--g);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--g) 45%, transparent);
+  transition: color .3s var(--nx-ease);
+}
+
+/* Tarjetas de grado: tubo de luz en el borde superior */
+.nx-portal .nx-gcard::before {
+  content: '';
+  position: absolute;
+  inset: 0 18% auto;
+  height: 2px;
+  background: var(--g);
+  filter: blur(4px);
+  opacity: .5;
+  transition: opacity .35s var(--nx-ease), inset .35s var(--nx-ease);
+}
+.nx-portal .nx-gcard:is(:hover, :focus-visible)::before { opacity: .95; inset: 0 4% auto; }
+.nx-portal .nx-gcard .code { transition: text-shadow .35s var(--nx-ease), color .35s var(--nx-ease); }
+.nx-portal .nx-gcard:is(:hover, :focus-visible) .code {
+  color: color-mix(in srgb, var(--g) 22%, #f4f9fd);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--g) 50%, transparent);
+}
+
+/* Tarjetas de residente y credencial */
+.nx-pcard .nx-av { transition: box-shadow .3s var(--nx-ease), border-color .3s var(--nx-ease); }
+.nx-pcard:is(:hover, :focus-visible, .is-picked) .nx-av {
+  border-color: color-mix(in srgb, var(--g) 60%, transparent);
+  box-shadow: 0 0 22px -6px var(--g);
+}
+.nx-rstage .nx-idcard {
+  border-color: color-mix(in srgb, var(--g) 32%, var(--nx-line));
+  box-shadow: var(--nx-shadow), 0 0 70px -26px var(--g);
+}
+.nx-rstage .nx-idcard::before {
+  content: '';
+  position: absolute;
+  inset: 0 22% auto;
+  height: 2px;
+  background: var(--g);
+  filter: blur(3px);
+  opacity: .8;
+}
+
+/* Botón principal: el rojo se enciende al pasar */
+.nx-on :is(.nx-btn.pri, .nx-btn.red, .bo-panel .btn-glow, .bo-lockdown .btn-glow) {
+  transition: box-shadow .3s var(--nx-ease), border-color .3s var(--nx-ease), transform .2s var(--nx-ease);
+}
+.nx-on :is(.nx-btn.pri, .nx-btn.red, .bo-panel .btn-glow, .bo-lockdown .btn-glow):is(:hover, :focus-visible) {
+  border-color: rgb(255 101 119 / 70%);
+  box-shadow: 0 0 0 1px rgb(255 101 119 / 35%), 0 0 26px -6px rgb(255 101 119 / 75%);
+}
+
+/* Sala de espera: llega con un fundido, borde y estado en color del grado */
+.nx-wait-stage {
+  border-top-color: color-mix(in srgb, var(--g, var(--nx-ok)) 55%, var(--nx-line));
+  animation: nxArrive .42s var(--nx-ease) both;
+}
+.nx-wait-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 26% auto;
+  height: 2px;
+  background: var(--g, var(--nx-ok));
+  filter: blur(4px);
+  opacity: .75;
+}
+.nx-wait-state { text-shadow: 0 0 16px color-mix(in srgb, var(--g, var(--nx-ok)) 50%, transparent); }
+
+/* Examen: progreso, reloj, opción elegida y pregunta actual en color del grado */
+.bo-lockdown .nx-progress { --fill: var(--g, var(--nx-acc)); }
+.bo-lockdown .bo-exam-progress { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--g, var(--nx-acc)) 55%, transparent)); }
+.bo-lockdown .bo-exam-timer { border-color: color-mix(in srgb, var(--g, var(--nx-acc)) 40%, var(--nx-line)); }
+.bo-lockdown .bo-opt-btn { transition: border-color .2s var(--nx-ease), background-color .2s var(--nx-ease), box-shadow .25s var(--nx-ease); }
+.bo-lockdown .bo-opt-btn.is-chosen {
+  background: color-mix(in srgb, var(--g, var(--nx-ok)) 11%, transparent);
+  border-color: var(--g, var(--nx-ok));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--g, var(--nx-ok)) 35%, transparent), 0 0 24px -10px var(--g, var(--nx-ok));
+}
+.bo-lockdown .bo-opt-btn.is-chosen .bo-opt-letter {
+  color: var(--g, var(--nx-ok));
+  text-shadow: 0 0 10px color-mix(in srgb, var(--g, var(--nx-ok)) 60%, transparent);
+}
+.bo-lockdown .bo-map-btn.is-current {
+  border-color: var(--g, var(--nx-ink));
+  box-shadow: 0 0 14px -5px var(--g, transparent);
+}
+.bo-lockdown .bo-question-card { border-top-color: color-mix(in srgb, var(--g, var(--nx-acc)) 45%, var(--nx-line)); }
+
+/* Panel de la Dra.: luz fija (sin animaciones que el refresco reinicie) */
+.nx-doc-context .is-live { text-shadow: 0 0 10px rgb(121 215 176 / 60%); }
+.nx-metric.needs-attention, .nx-mcard.needs-attention {
+  box-shadow: var(--nx-shadow), 0 -1px 0 var(--nx-acc), 0 -6px 22px -12px var(--nx-acc);
+}
+.nx-metric.needs-attention strong, .nx-mcard.needs-attention .nx-mcard-value { text-shadow: 0 0 14px rgb(255 130 145 / 45%); }
+.nx-mcard { transition: border-color .25s var(--nx-ease), box-shadow .3s var(--nx-ease), transform .25s var(--nx-ease); }
+.nx-mcard:is(:hover, :focus-visible) {
+  border-color: rgb(255 101 119 / 45%);
+  box-shadow: var(--nx-shadow), 0 0 30px -14px rgb(255 101 119 / 70%);
+  transform: translateY(-2px);
+}
+.nx-panel .bo-panel .bo-pano-tile.is-red { box-shadow: inset 2px 0 0 var(--nx-bad), -4px 0 18px -10px var(--nx-bad); }
+.nx-panel .bo-panel em.is-red { color: var(--nx-bad); text-shadow: 0 0 10px rgb(255 130 145 / 55%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-phead .nx-title em, .nx-wait-stage { animation: none; }
+  .nx-portal .nx-gcard::before, .nx-mcard, .bo-lockdown .bo-opt-btn { transition: none; }
+  .nx-mcard:is(:hover, :focus-visible) { transform: none; }
+}
+
+/* Filtros de grado del panel: cada uno con su color */
+[data-bo-grade="R1"] { --g: #83b5ff; }
+[data-bo-grade="R2"] { --g: var(--nx-ok); }
+[data-bo-grade="R3"] { --g: var(--nx-warn); }
+[data-bo-grade="R4"] { --g: var(--nx-acc); }
+.nx-panel .bo-panel .btn[data-bo-grade^="R"] { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--g) 70%, transparent); }
+.nx-panel .bo-panel .btn[data-bo-grade^="R"][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--g) 16%, transparent);
+  border-color: var(--g);
+  color: var(--nx-ink);
+  box-shadow: inset 0 -2px 0 var(--g), 0 0 22px -8px var(--g);
 }

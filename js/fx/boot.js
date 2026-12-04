@@ -127,7 +127,7 @@ export function renderBootPortadaHTML({ showDocente = false } = {}) {
         </div>
 
         <header class="nx-phead" data-portal-head>
-          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black Ops</em></h1>
+          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black&nbsp;Ops</em></h1>
           <p class="nx-lbl" data-portal-sub>Elige tu grado para entrar a tu módulo</p>
         </header>
 

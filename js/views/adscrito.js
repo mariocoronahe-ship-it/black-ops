@@ -673,32 +673,32 @@ export function render() {
 
   const sec = getSec();
   const kpisHTML = () => `
-  <div class="ads-kpis">
-    <article class="card lamp" style="--c:var(--cyan)">
-      <p class="mono">${gradeFilter === 'ALL' ? 'Residentes conectados' : `${gradeFilter} conectados`}</p>
-      <div class="big"><span>${conectados}<small>/${rows.length}</small></span></div>
-      <p class="muted"><b>${navegando}</b> en sala de espera · <b>${enExamen}</b> contestando</p>
-    </article>
-    <article class="card lamp" style="--c:var(--crimson)">
-      <p class="mono">Estado del examen</p>
-      <div class="big"><span>${ex.active ? 'ACTIVO' : 'EN ESPERA'}</span></div>
-      <p class="muted">${ex.active ? `${esc(ex.topicLabel)} · ${ex.questionCount} preg.` : 'Los residentes están en sala de espera'}</p>
-    </article>
-    <article class="card lamp" style="--c:var(--repaso)">
-      <p class="mono">Exámenes entregados</p>
-      <div class="big"><span>${entregadosList.length}<small>/${conectados || rows.length}</small></span></div>
-      <p class="muted">Promedio actual: <b>${prom}%</b></p>
-    </article>
-    <article class="card lamp ads-kpi-alert" style="--c:var(--crimson)">
-      <p class="mono">Vigilancia Anti-Trampa</p>
-      <div class="big"><span>${conSalidas}</span></div>
-      <p class="muted"><b>${bloqueadosList.length}</b> bloqueados esperando su decisión${conInterrupciones ? ` · <b style="color:#e6a700">${conInterrupciones}</b> con interrupciones` : ''}</p>
-    </article>
-    <article class="card lamp" style="--c:${badBrowsers ? 'var(--crimson)' : 'var(--cyan)'}">
-      <p class="mono">Navegadores</p>
-      <div class="big"><span>${okBrowsers}<small>/${withBrowser.length}</small></span></div>
-      <p class="muted bo-browser-summary">${okBrowsers} en Safari/Chrome · <b class="${badBrowsers ? 'is-bad' : ''}">${badBrowsers} ${badBrowsers === 1 ? 'navegador no permitido' : 'navegadores no permitidos'}</b></p>
-    </article>
+  <div class="nx-doc-metrics nx-stats-kpis">
+    <div class="nx-film nx-metric">
+      <span class="nx-lbl">${gradeFilter === 'ALL' ? 'Residentes conectados' : `${gradeFilter} conectados`}</span>
+      <strong>${conectados}<small class="nx-lbl"> / ${rows.length}</small></strong>
+      <small class="muted">${navegando} en espera · ${enExamen} contestando</small>
+    </div>
+    <div class="nx-film nx-metric">
+      <span class="nx-lbl">Estado del examen</span>
+      <strong>${ex.active ? 'En curso' : 'En espera'}</strong>
+      <small class="muted">${ex.active ? `${esc(ex.topicLabel)} · ${ex.questionCount} preg.` : 'Los residentes están en sala de espera'}</small>
+    </div>
+    <div class="nx-film nx-metric">
+      <span class="nx-lbl">Exámenes entregados</span>
+      <strong>${entregadosList.length}<small class="nx-lbl"> / ${conectados || rows.length}</small></strong>
+      <small class="muted">Promedio actual: ${prom}%</small>
+    </div>
+    <div class="nx-film nx-metric${bloqueadosList.length ? ' needs-attention' : ''}">
+      <span class="nx-lbl">Vigilancia anti-trampa</span>
+      <strong>${conSalidas}</strong>
+      <small class="muted">${bloqueadosList.length} bloqueados${conInterrupciones ? ` · ${conInterrupciones} interrupciones` : ''}</small>
+    </div>
+    <div class="nx-film nx-metric${badBrowsers ? ' needs-attention' : ''}">
+      <span class="nx-lbl">Navegadores</span>
+      <strong>${okBrowsers}<small class="nx-lbl"> / ${withBrowser.length}</small></strong>
+      <small class="muted">${okBrowsers} en Safari/Chrome · ${badBrowsers} no ${badBrowsers === 1 ? 'permitido' : 'permitidos'}</small>
+    </div>
   </div>`;
   const targetGrade = formDraft.targetGrade || gradeFilter || 'ALL';
   const targetLabel = targetGrade === 'ALL' ? 'TODOS (R1–R4)' : `SOLO ${targetGrade}`;
@@ -716,7 +716,7 @@ export function render() {
       </div>
     </div>
 
-    <div class="bo-config-grid">
+    <div class="bo-config-grid${useCustomSource(ex) ? ' is-4' : ''}">
       <label class="bo-field">
         <span class="mono">GRADO A EVALUAR</span>
         <select class="input" data-bo-cfg="targetGrade">

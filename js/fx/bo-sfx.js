@@ -127,7 +127,17 @@ export function boSfx(kind, arg) {
   if (muted() || !boSfxAllowed(kind) || !CUES[kind]) return;
   try {
     const audio = engine();
-    if (!audio || audio.state !== 'running') return;
-    CUES[kind](audio.currentTime + 0.012, arg);
+    if (!audio) return;
+    if (audio.state === 'running') {
+      CUES[kind](audio.currentTime + 0.012, arg);
+      return;
+    }
+    if (audio.state === 'suspended' && kind !== 'hover') {
+      audio.resume().then(() => {
+        if (!muted() && boSfxAllowed(kind) && audio.state === 'running') {
+          CUES[kind](audio.currentTime + 0.012, arg);
+        }
+      }).catch(() => {});
+    }
   } catch {}
 }

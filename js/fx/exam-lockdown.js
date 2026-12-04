@@ -280,6 +280,11 @@ function showClosedScreen(f, reviewItems = []) {
   document.body.classList.add('is-exam-locked', 'is-exam-closed');
   closedRoot = root;
   lockedHash = location.hash;
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    root.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], {
+      duration: 280, easing: 'cubic-bezier(.22,.7,.25,1)',
+    });
+  }
 }
 
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
@@ -1457,8 +1462,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   });
 
   const startExam = () => {
-    root.querySelector('[data-bo-intro]')?.remove();
-    examStage.hidden = false;
+    const intro = root.querySelector('[data-bo-intro]');
     examRunning = true;
     base = layoutSize();
     if (!st.started) { st.started = true; persist(); }
@@ -1469,7 +1473,21 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       st.pending = null;
       addEvent({ k: 'recarga', q, d, s: sec, why: 'Recargó o cerró la página del examen' });
     }
-    renderQuestion();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (intro && !reduced) {
+      renderQuestion();
+      nxSwap(intro, examStage, {
+        sound: 'examStep',
+        onSwap: () => {
+          intro.remove();
+          paintAllCanvases(examStage);
+        },
+      });
+    } else {
+      intro?.remove();
+      examStage.hidden = false;
+      renderQuestion();
+    }
     if (isLockedByCheat() || lastCountedEvent()?.ts > Date.now() - 5000) renderCheatWarning();
     syncNow();
 

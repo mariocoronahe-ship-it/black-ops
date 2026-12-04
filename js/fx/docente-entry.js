@@ -14,11 +14,12 @@ export function playDocenteEntry({ onReveal } = {}) {
     <div class="nx-film nx-entry-content">
       <span class="nx-lbl">HGR 72 · Coordinación docente</span>
       <span class="nx-mono nx-halo" aria-hidden="true">AH</span>
-      <h2>Dra. Araceli Hernández</h2>
+      <h2>Bienvenida, Dra. Araceli Hernández</h2>
       <p class="nx-lbl">${ALL_RESIDENTS.length} residentes · R1–R4</p>
       <button class="nx-btn" type="button">Omitir entrada</button>
     </div>`;
   let timer;
+  const openedAt = performance.now();
   const finish = () => {
     clearTimeout(timer);
     if (!entry.isConnected || entry.classList.contains('is-out')) return;
@@ -27,7 +28,9 @@ export function playDocenteEntry({ onReveal } = {}) {
     if (reduced) entry.remove();
     else setTimeout(() => entry.remove(), 420);
   };
-  entry.addEventListener('click', finish);
+  entry.addEventListener('click', (e) => {
+    if (e.target.closest('button') || performance.now() - openedAt > 420) finish();
+  });
   entry.addEventListener('keydown', (e) => { if (e.key === 'Escape') finish(); });
   document.body.appendChild(entry);
   entry.querySelector('button').focus({ preventScroll: true });
