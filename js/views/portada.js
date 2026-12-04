@@ -2,9 +2,9 @@
    Black Ops · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
    ========================================================================== */
 
-import * as S from '../scroll.js';
-import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261207a';
-import { isAdscrito } from '../perfil.js?v=20261203a';
+import * as S from '../scroll.js?v=20261208a';
+import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261208a';
+import { isAdscrito } from '../perfil.js?v=20261208a';
 
 export const section = 'portada';
 

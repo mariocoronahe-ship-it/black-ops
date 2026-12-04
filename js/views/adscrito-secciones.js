@@ -8,12 +8,12 @@
    Lo que decide el adscrito se guarda en este navegador (calot:adscrito).
    ========================================================================== */
 
-import { icon } from '../icons.js?v=20261122l';
-import { store, todayISO } from '../store.js?v=20261122l';
+import { icon } from '../icons.js?v=20261208a';
+import { store, todayISO } from '../store.js?v=20261208a';
 // El panel docente sigue los módulos R2 originales (sus calificaciones y mapas de calor usan esos ids)
-import { TEMARIO_APRENDE_BASE as TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261122l';
-import { esc } from '../ui.js';
-import { threadHTML, deliveryMode, ADSCRITA } from '../mensajes.js?v=20261122l';
+import { TEMARIO_APRENDE_BASE as TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208a';
+import { esc } from '../ui.js?v=20261208a';
+import { threadHTML, deliveryMode, ADSCRITA } from '../mensajes.js?v=20261208a';
 
 const KEY = 'calot:adscrito';
 export function loadState() {

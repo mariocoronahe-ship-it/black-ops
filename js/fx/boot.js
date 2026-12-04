@@ -1,18 +1,9 @@
-/* ==========================================================================
-   Black Ops · Portada Unificada OLED Rojo-Negro + Partículas
-   - Pantalla 1: Grupos R1, R2, R3, R4 en grande + Botón destacado Panel Dra. Hernández
-   - Pantalla 2 (Módulo por grado): Selector circular estilo videojuego con nombres llamativos
-   - Al elegir perfil → directo a "En espera de examen" sin interfaz ni voz de CALOT
-   ========================================================================== */
-
-import { store } from '../store.js?v=20261122l';
-import { esc } from '../ui.js';
-import { playUiSfx } from './audio.js?v=20261122l';
-import { unlockPortalAudio } from './portal-audio.js?v=20261122l';
-import { NX_XRAY } from './nx-room.js?v=20261207a';
-import { boSfx, prefetchBoSfx, unlockBoSfx } from './bo-sfx.js?v=20261204a';
-import { scrambleText } from './bo-scramble.js?v=20261204a';
-import { playDocenteEntry } from './docente-entry.js?v=20261207a';
+import { store } from '../store.js?v=20261208a';
+import { esc } from '../ui.js?v=20261208a';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208a';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208a';
+import { scrambleText } from './bo-scramble.js?v=20261208a';
+import { playDocenteEntry } from './docente-entry.js?v=20261208a';
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
@@ -21,7 +12,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261203c';
+} from '../perfil.js?v=20261208a';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -29,10 +20,10 @@ export const INTRO_PENDING = 'calot:intro-pendiente';
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 const GRADE_META = [
-  { key: 'R1', label: 'Primer Año',  tag: 'MÓDULO · 1°', rarity: 'Común',       gems: '◆' },
-  { key: 'R2', label: 'Segundo Año', tag: 'MÓDULO · 2°', rarity: 'Poco común',  gems: '◆◆' },
-  { key: 'R3', label: 'Tercer Año',  tag: 'MÓDULO · 3°', rarity: 'Rara',        gems: '◆◆◆' },
-  { key: 'R4', label: 'Cuarto Año',  tag: 'MÓDULO · 4°', rarity: 'Ultra rara',  gems: '★' },
+  { key: 'R1', label: 'Primer Año' },
+  { key: 'R2', label: 'Segundo Año' },
+  { key: 'R3', label: 'Tercer Año' },
+  { key: 'R4', label: 'Cuarto Año' },
 ];
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
 
@@ -43,7 +34,7 @@ export function getBootMetrics() {
   return { modulesCount: 0, dueCount: 0, modelsCount: 0, doctorLabel: doctorTitle(rawName) };
 }
 
-export function playBootSound() { playUiSfx('boot'); }
+export function playBootSound() { boSfx('confirm'); }
 
 export function runAiHackSequence(onComplete) {
   sessionStorage.setItem(BOOT_KEY, '1');
@@ -59,8 +50,8 @@ function renderGradeCardsHTML() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
     return `
-      <button type="button" class="nx-film nx-gcard nx-rv" style="--i:${i + 2}" data-grade="${g.key}" data-g="${g.key}" data-mark="${g.key}-26" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
-        <span class="gl" aria-hidden="true"></span>
+      <button type="button" class="nx-film nx-gcard" data-nx-stagger style="--i:${i + 2}" data-grade="${g.key}" data-g="${g.key}" data-mark="${g.key}-26" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
+
         <span class="go" aria-hidden="true">ABRIR →</span>
         <span class="code">${g.key}</span>
         <span class="meta"><b>${esc(g.label)}</b><span class="nx-lbl">${count} residentes</span></span>
@@ -69,7 +60,7 @@ function renderGradeCardsHTML() {
   }).join('');
 }
 
-function renderCircularRosterHTML(grade, query = '', sealedSet = new Set()) {
+function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
   const list = RESIDENTS_BY_GRADE[grade] || [];
   const q = String(query || '').trim().toLowerCase();
   const filtered = q
@@ -83,8 +74,8 @@ function renderCircularRosterHTML(grade, query = '', sealedSet = new Set()) {
   return filtered.map((r, i) => {
     const sealed = sealedSet.has(r.id);
     return `
-      <button type="button" class="nx-film nx-pcard nx-rv${sealed ? ' is-sealed' : ''}" style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
-        <span class="nx-av" aria-hidden="true">${esc(r.ini)}</span>
+      <button type="button" class="nx-film nx-pcard${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
+        <span class="nx-mono nx-av" aria-hidden="true">${esc(r.ini)}</span>
         <span class="tx" aria-hidden="true">
           <b data-scramble>${esc(r.short || r.name)}</b>
           <small>${esc(r.grade)} · #${esc(r.num)}${r.guardia ? ` · GUARDIA ${esc(r.guardia)}` : ''}</small>
@@ -108,9 +99,7 @@ function renderRevealCardHTML(prof) {
           <span class="nx-lbl" style="color:var(--g)">${esc(prof.grade)} · ${esc(g.label)}</span>
         </header>
         <div class="art">
-          ${NX_XRAY}
-          <span class="ring" aria-hidden="true"></span><span class="ring a" aria-hidden="true"></span>
-          <span class="ini" data-card-ini>${esc(prof.ini || '')}</span>
+          <span class="nx-mono nx-halo">${esc(prof.ini || '')}</span>
         </div>
         <h2 class="nx-card-name">${esc(prof.short || prof.name)}</h2>
         <p class="full">${esc(prof.name)}</p>
@@ -133,20 +122,19 @@ export function renderBootPortadaHTML({ showDocente = false } = {}) {
     <section class="nx-portal" aria-labelledby="bo-portal-title">
       <div class="nx-pshell">
         <div class="nx-ptop">
-          <span class="nx-lbl nx-live"><i aria-hidden="true"></i>HGR 72 · Cirugía General</span>
+          <span class="nx-lbl nx-live">HGR 72 · Cirugía General</span>
           <span class="nx-lbl">Evaluación de residentes · R1–R4</span>
         </div>
 
         <header class="nx-phead" data-portal-head>
-          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black Ops</em></h1>
+          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black&nbsp;Ops</em></h1>
           <p class="nx-lbl" data-portal-sub>Elige tu grado para entrar a tu módulo</p>
-          <i class="nx-flare" aria-hidden="true"></i>
         </header>
 
         <div class="nx-stage" data-grades-stage>
           <button type="button" class="nx-film nx-dcta nx-rv" style="--i:1" data-docente-toggle aria-expanded="${showDocente ? 'true' : 'false'}" aria-label="Panel de la Dra. Araceli Hernández Vargas · Acceso docente">
             <span class="nx-dcta-l">
-              <span class="nx-seal" aria-hidden="true">AH</span>
+              <span class="nx-mono nx-halo nx-seal" aria-hidden="true">AH</span>
               <span>
                 <span class="nx-lbl" style="font-size:10px">Acceso restringido · Coordinación</span>
                 <strong>Dra. Araceli <em>Hernández</em></strong>
@@ -198,7 +186,6 @@ export function wireBootPortada(container, onEnter) {
   let activeGrade = null;
   let sealedIds = new Set();
 
-  prefetchBoSfx();
   let scrambleStops = [];
 
   const portalHead = container.querySelector('[data-portal-head]');
@@ -236,39 +223,16 @@ export function wireBootPortada(container, onEnter) {
     timerId = window.setTimeout(go, 100);
   };
 
-  // Foco de cámara: recorre los nombres uno por uno mientras nadie elige
-  let spotTimer = 0;
-  let spotIdx = -1;
-  const stopSpotlight = () => {
-    window.clearInterval(spotTimer);
-    spotTimer = 0;
-    rosterList?.querySelectorAll('.is-spot').forEach((n) => n.classList.remove('is-spot'));
-  };
-  const startSpotlight = () => {
-    stopSpotlight();
-    if (reduced || !rosterList) return;
-    const step = () => {
-      if (rosterList.classList.contains('has-pick') || rosterList.matches(':hover')) return;
-      const nodes = [...rosterList.querySelectorAll('.nx-pcard:not(.is-sealed)')];
-      if (!nodes.length) return;
-      nodes.forEach((n) => n.classList.remove('is-spot'));
-      spotIdx = (spotIdx + 1 + Math.floor(Math.random() * 2)) % nodes.length;
-      nodes[spotIdx].classList.add('is-spot');
-    };
-    spotTimer = window.setInterval(step, 2200);
-    window.setTimeout(step, 900);
-  };
-
   const paintRoster = () => {
     if (!activeGrade || !rosterList) return;
-    rosterList.innerHTML = renderCircularRosterHTML(activeGrade, rosterSearch?.value || '', sealedIds);
-    startSpotlight();
+    rosterList.innerHTML = renderRosterHTML(activeGrade, rosterSearch?.value || '', sealedIds);
     scrambleStops.forEach((stop) => stop());
     scrambleStops = [...rosterList.querySelectorAll('[data-scramble]')].map((el, i) =>
       scrambleText(el, el.textContent, { duration: 520, delay: 120 + i * 45 }));
   };
 
   const openGrade = (grade) => {
+    if (nxTransitioning(gradesStage)) return;
     const meta = GRADE_META.find((g) => g.key === grade);
     const list = RESIDENTS_BY_GRADE[grade] || [];
     if (!meta) return;
@@ -279,22 +243,21 @@ export function wireBootPortada(container, onEnter) {
     if (rosterMeta) rosterMeta.textContent = `${list.length} residentes`;
     if (rosterSearch) rosterSearch.value = '';
     if (rosterStatus) rosterStatus.textContent = 'Toca tu nombre para entrar a la sala de espera';
-    if (portalHead) portalHead.hidden = true;
-    if (gradesStage) gradesStage.hidden = true;
-    if (rosterStage) rosterStage.hidden = false;
-    paintRoster();
-    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
-    try { container.scrollTo?.({ top: 0 }); } catch {}
-    boSfx('grade');
+    nxSwap(gradesStage, rosterStage, { sound: 'grade', onSwap: () => {
+      if (portalHead) portalHead.hidden = true;
+      paintRoster();
+      container.scrollTo?.({ top: 0 });
+      window.scrollTo(0, 0);
+      rosterStage.querySelector('[data-grade-back]')?.focus({ preventScroll: true });
+    } });
   };
 
   const backToGrades = () => {
     activeGrade = null;
-    stopSpotlight();
-    if (rosterStage) rosterStage.hidden = true;
-    if (portalHead) portalHead.hidden = false;
-    if (gradesStage) gradesStage.hidden = false;
-    boSfx('back');
+    nxSwap(rosterStage, gradesStage, { sound: 'back', onSwap: () => {
+      if (portalHead) portalHead.hidden = false;
+      gradesStage.querySelector('[data-grade]')?.focus({ preventScroll: true });
+    } });
   };
 
   const refreshSeals = async () => {
@@ -320,7 +283,7 @@ export function wireBootPortada(container, onEnter) {
   };
   refreshSeals();
 
-  // Paso 1: tocar el orbe → destello circular y se "abre el sobre" con la carta del residente
+  // Seleccionar el perfil abre la credencial para confirmar la identidad.
   const pickResident = (resId, nodeEl) => {
     if (entered || rosterList?.classList.contains('has-pick')) return;
     const prof = profileByCode(resId);
@@ -368,10 +331,8 @@ export function wireBootPortada(container, onEnter) {
     const prof = pendingProf;
     if (entered || !prof) return;
     reveal?.classList.add('is-confirmed');
-    const iniEl = reveal?.querySelector('[data-card-ini]');
-    if (iniEl) iniEl.textContent = '✓';
     const okBtn = reveal?.querySelector('[data-reveal-ok]');
-    if (okBtn) { okBtn.disabled = true; okBtn.textContent = 'Identidad confirmada ✓'; }
+    if (okBtn) { okBtn.disabled = true; okBtn.textContent = 'Identidad confirmada'; }
     try { navigator.vibrate?.(30); } catch {}
 
     setPerfil(prof.id);
@@ -412,7 +373,7 @@ export function wireBootPortada(container, onEnter) {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    unlockPortalAudio();
+    unlockBoSfx();
     if (entered || !form) return;
     const code = form.elements.c.value.trim();
     if (!code) { say('Ingresa la contraseña.', 'is-error'); boSfx('denied'); return; }
@@ -438,6 +399,7 @@ export function wireBootPortada(container, onEnter) {
   };
 
   const onClick = (e) => {
+    unlockBoSfx();
     const gradeBtn = e.target.closest('[data-grade]');
     if (gradeBtn) { e.preventDefault(); openGrade(gradeBtn.dataset.grade); return; }
     if (e.target.closest('[data-grade-back]')) { e.preventDefault(); backToGrades(); return; }
@@ -476,7 +438,6 @@ export function wireBootPortada(container, onEnter) {
 
   return () => {
     window.clearTimeout(revealTimer);
-    stopSpotlight();
     scrambleStops.forEach((stop) => stop());
     container.removeEventListener('mouseover', onHover);
     container.removeEventListener('pointerdown', onFirstGesture);

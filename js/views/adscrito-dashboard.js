@@ -1,17 +1,18 @@
 /* ==========================================================================
-   Black Ops · Tablero gráfico del examen R2 (panel de la Dra. Hernández)
+   Black Ops · Tablero gráfico del examen (panel de la Dra. Hernández)
    · Indicadores: promedio global, avance del grupo, entregados y reloj.
-   · Pregunta en vivo: matriz residente × pregunta (✓/✗, dónde va cada uno, salidas).
+   · Pregunta en vivo: matriz residente × pregunta (/, dónde va cada uno, salidas).
    · Respuestas por pregunta: qué inciso eligió el grupo y % de aciertos.
    · Ranking con podio.
    · Vigilancia: línea de tiempo de salidas/interrupciones y salidas por pregunta.
-   Todo es HTML/SVG plano; los detalles salen al pasar el dedo/ratón (title).
+   Todo es HTML y CSS; los detalles salen al pasar el dedo/ratón (title).
    ========================================================================== */
 
-import { esc } from '../ui.js';
-import { examOrderFor } from '../fx/exam-lockdown.js?v=20261122l';
+import { esc } from '../ui.js?v=20261208a';
+import { examOrderFor } from '../fx/exam-lockdown.js?v=20261208a';
 
 const clip = (s, n = 70) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const STATUS = (pct) => (pct >= 80 ? 'is-good' : pct >= 60 ? 'is-warn' : 'is-bad');
 const STATUS_TXT = (pct) => (pct >= 80 ? 'Bien' : pct >= 60 ? 'Regular' : 'Bajo');
 const fmtS = (s) => (s < 10 ? `${Math.round(s * 10) / 10} s` : s < 90 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
@@ -20,19 +21,13 @@ const fmtClock = (ms) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
-function donut(pct, { label, sub, status = STATUS(pct), size = 112 }) {
-  const r = 44;
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(100, pct));
-  return `
-    <figure class="bo-donut ${status}" title="${esc(label)}: ${v}%">
-      <svg viewBox="0 0 112 112" width="${size}" height="${size}" aria-hidden="true">
-        <circle cx="56" cy="56" r="${r}" class="bo-donut-track" />
-        <circle cx="56" cy="56" r="${r}" class="bo-donut-arc" stroke-dasharray="${(c * v) / 100} ${c}" transform="rotate(-90 56 56)" />
-      </svg>
-      <div class="bo-donut-val"><b>${v}<small>%</small></b></div>
-      <figcaption><span class="mono">${esc(label)}</span>${sub ? `<small>${sub}</small>` : ''}</figcaption>
-    </figure>`;
+function meterCardHTML(pct, { label, sub, status = STATUS(pct) }) {
+  return `<div class="nx-film nx-metric nx-meter ${status}">
+    <span class="nx-lbl">${esc(label)}</span>
+    <strong>${pct == null ? '—' : `${pct}%`}</strong>
+    ${pct == null ? '' : `<progress class="nx-progress" max="100" value="${pct}" aria-label="${esc(label)}"></progress>`}
+    <small class="muted">${esc(sub || '')}</small>
+  </div>`;
 }
 
 /**
@@ -108,8 +103,8 @@ function statsRowHTML(m, exam, now) {
   const cheaters = m.people.filter((p) => p.exits.length).length;
   return `
     <div class="bo-dash-stats">
-      ${donut(m.avg ?? 0, { label: 'Promedio global', sub: m.avg == null ? 'aún sin respuestas' : `${m.people.filter((p) => p.pct != null).length} residentes · ${STATUS_TXT(m.avg)}${m.people.some((p) => p.pct != null && !p.submitted) ? ' · en curso' : ''}`, status: m.avg == null ? 'is-none' : STATUS(m.avg) })}
-      ${donut(m.progress, { label: 'Avance del grupo', sub: `${m.people.reduce((a, p) => a + p.answered, 0)} de ${m.people.length * m.N} respuestas`, status: 'is-info' })}
+      ${meterCardHTML(m.avg, { label: 'Promedio global', sub: m.avg == null ? 'aún sin respuestas' : `${countLabel(m.people.filter((p) => p.pct != null).length, 'residente', 'residentes')} · ${STATUS_TXT(m.avg)}${m.people.some((p) => p.pct != null && !p.submitted) ? ' · en curso' : ''}`, status: m.avg == null ? 'is-none' : STATUS(m.avg) })}
+      ${meterCardHTML(m.people.length ? m.progress : null, { label: 'Avance del grupo', sub: `${m.people.reduce((a, p) => a + p.answered, 0)} de ${m.people.length * m.N} respuestas`, status: 'is-info' })}
       <div class="bo-dash-tile">
         <span class="mono">ENTREGADOS</span>
         <b>${submitted}<small>/${m.people.length || 0}</small></b>
@@ -123,13 +118,13 @@ function statsRowHTML(m, exam, now) {
       <div class="bo-dash-tile ${cheaters ? 'is-alert' : ''}">
         <span class="mono">CON SALIDAS</span>
         <b>${cheaters}<small>/${m.people.length || 0}</small></b>
-        <small class="muted">${m.people.reduce((a, p) => a + p.exits.length, 0)} salidas · ${m.people.reduce((a, p) => a + p.ints.length, 0)} interrupciones</small>
+        <small class="muted">${countLabel(m.people.reduce((a, p) => a + p.exits.length, 0), 'salida', 'salidas')} · ${countLabel(m.people.reduce((a, p) => a + p.ints.length, 0), 'interrupción', 'interrupciones')}</small>
       </div>
     </div>`;
 }
 
 function liveMatrixHTML(m, exam) {
-  if (!m.people.length) return '<p class="muted mono bo-dash-empty">Cuando los R2 entren al examen aparecerán aquí, pregunta por pregunta.</p>';
+  if (!m.people.length) return '<p class="muted mono bo-dash-empty">Cuando los residentes entren al examen aparecerán aquí, pregunta por pregunta.</p>';
   const cols = Array.from({ length: m.N }, (_, i) => i);
   const head = cols.map((i) => {
     const pq = m.perQ[i];
@@ -153,8 +148,8 @@ function liveMatrixHTML(m, exam) {
           const ok = v === m.content.questions[i].answer;
           cls = ok ? 'is-ok' : 'is-bad';
           const qq = m.content.questions[i];
-          txt = ok ? '✓' : '✗';
-          tip += ` · eligió «${clip(qq.options[v])}» ${ok ? '✓ correcta' : `✗ incorrecta (correcta: «${clip(qq.options[qq.answer])}»)`}`;
+          txt = ok ? 'Bien' : 'Mal';
+          tip += ` · eligió «${clip(qq.options[v])}» ${ok ? 'correcta' : `incorrecta (correcta: «${clip(qq.options[qq.answer])}»)`}`;
         } else tip += ' · sin contestar';
       } else if (i < p.answered) {
         cls = 'is-done';
@@ -166,9 +161,9 @@ function liveMatrixHTML(m, exam) {
       if (ev) tip += ` · ${ev.map((e) => `${e.k === 'interrupcion' ? 'interrupción' : e.k === 'recarga' ? 'recargó' : 'salió'} ${fmtS(e.s)}`).join(', ')}`;
       return `<td class="${cls}${here ? ' is-here' : ''}" title="${esc(tip)}">${txt}${ev ? `<i class="bo-cell-flag ${ev.some((e) => e.k !== 'interrupcion') ? 'is-exit' : 'is-int'}"></i>` : ''}</td>`;
     }).join('');
-    const state = p.submitted ? '✅' : p.badBrowser ? '⛔' : p.r.locked ? '🔒' : exam.active ? '✍️' : '·';
+    const state = p.submitted ? 'Entregado' : p.badBrowser ? 'Navegador no admitido' : p.r.locked ? 'Bloqueado' : exam.active ? 'En examen' : '';
     return `<tr>
-      <th scope="row"><span class="bo-mx-state">${state}</span>${esc(p.r.name)}</th>
+      <th scope="row">${esc(p.r.name)}${state ? `<small class="mono bo-mx-state">${state}</small>` : ''}</th>
       ${cells}
       <td class="bo-mx-score ${p.pct == null ? '' : STATUS(p.pct)}">${p.pct == null ? '—' : `${p.pct}%`}</td>
     </tr>`;
@@ -189,7 +184,7 @@ function liveMatrixHTML(m, exam) {
       <span><i class="sw-dot is-exit"></i>Salió en esa pregunta</span>
       <span><i class="sw-dot is-int"></i>Interrupción</span>
     </div>
-    ${m.content ? '' : '<p class="muted mono bo-dash-note">Con el banco CALOT cada residente tiene preguntas distintas: el detalle ✓/✗ por pregunta solo existe con el examen cargado (Word).</p>'}`;
+    ${m.content ? '' : '<p class="muted mono bo-dash-note">Con el banco CALOT cada residente tiene preguntas distintas: el detalle /por pregunta solo existe con el examen cargado (Word).</p>'}`;
 }
 
 function perQuestionHTML(m) {
@@ -208,15 +203,15 @@ function perQuestionHTML(m) {
         <div class="bo-pq-head">
           <b class="mono">P${pq.i + 1}</b>
           <span class="bo-pq-stem" title="${esc(pq.q.stem)}">${esc(pq.q.stem.replace(/\s+/g, ' ').slice(0, 90))}${pq.q.stem.length > 90 ? '…' : ''}</span>
-          ${hardest.has(pq.i) ? '<em class="bo-pq-tag mono">⚠ difícil</em>' : ''}
+          ${hardest.has(pq.i) ? '<em class="bo-pq-tag mono">difícil</em>' : ''}
           <span class="bo-pq-pct ${pq.pct == null ? '' : STATUS(pq.pct)} mono">${pq.pct == null ? '—' : `${pq.pct}%`}</span>
         </div>
         <div class="bo-pq-bar">${pq.n ? segs : '<span class="bo-seg is-none">sin respuestas aún</span>'}</div>
-        <small class="muted bo-pq-foot"><span class="bo-pq-ok">✓ Correcta: ${esc(clip(pq.q.options[pq.q.answer], 110))}</span> · <span class="mono">${pq.ok}/${pq.n} acertaron</span>${pq.distractor >= 0 ? ` · <span class="bo-pq-dis">Distractor más elegido: ${esc(clip(pq.q.options[pq.distractor], 110))}</span>` : ''}</small>
+        <small class="muted bo-pq-foot"><span class="bo-pq-ok">Correcta: ${esc(clip(pq.q.options[pq.q.answer], 110))}</span> · <span class="mono">${pq.ok}/${pq.n} acertaron</span>${pq.distractor >= 0 ? ` · <span class="bo-pq-dis">Distractor más elegido: ${esc(clip(pq.q.options[pq.distractor], 110))}</span>` : ''}</small>
       </li>`;
   }).join('');
   return `
-    <section class="card bo-dash-card" data-wing-enter>
+    <section class="card bo-dash-card">
       <div class="ads-sec-head">
         <div><p class="mono ads-kicker">QUÉ CONTESTÓ EL GRUPO</p><h2>Respuestas por pregunta</h2></div>
         <div class="bo-legend mono"><span><i class="sw is-ok"></i>Correcta</span><span><i class="sw is-distractor"></i>Distractor más elegido</span><span><i class="sw is-wrong"></i>Otra incorrecta</span></div>
@@ -228,7 +223,7 @@ function perQuestionHTML(m) {
 function rankingHTML(m) {
   const list = m.people.filter((p) => p.pct != null).sort((a, b) => (b.pct - a.pct) || ((a.durMs ?? 9e15) - (b.durMs ?? 9e15)) || (a.exits.length - b.exits.length));
   if (!list.length) return '<p class="muted mono bo-dash-empty">El ranking aparece en cuanto haya respuestas calificadas.</p>';
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['', '', ''];
   const podium = list.slice(0, 3);
   const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
   return `
@@ -284,7 +279,7 @@ function cheatTimelineHTML(m, exam, now) {
   return `
     <div class="bo-tl">
       <div class="bo-tl-axis mono"><span>Inicio</span><span>${fmtClock(span / 2)}</span><span>${exam.active ? 'Ahora' : 'Cierre'} · ${fmtClock(span)}</span></div>
-      ${lanesHTML || '<p class="muted mono bo-dash-empty">🟢 Nadie ha salido de la pantalla ni ha tenido interrupciones.</p>'}
+      ${lanesHTML || '<p class="muted mono bo-dash-empty">Nadie ha salido de la pantalla ni ha tenido interrupciones.</p>'}
     </div>
     <div class="bo-legend mono">
       <span><i class="sw is-salida"></i>Salida (ancho = tiempo fuera)</span>
@@ -296,7 +291,7 @@ function cheatTimelineHTML(m, exam, now) {
     <div class="bo-qbars">${bars}</div>`;
 }
 
-const notStarted = (msg) => `<section class="card bo-dash-card" data-wing-enter><p class="muted mono bo-dash-empty">${msg}</p></section>`;
+const notStarted = (msg) => `<section class="card bo-dash-card"><p class="muted mono bo-dash-empty">${msg}</p></section>`;
 const isStarted = (rows, exam) => Boolean(exam.startedAt) && (exam.active || exam.ended || rows.some((r) => r.state === 'entregado'));
 
 /** Una sección del tablero para el menú del panel: stats | progreso | ranking | vigilancia. */
@@ -305,24 +300,24 @@ export function dashboardSectionHTML(sec, rows, exam, results, now = Date.now())
   const m = buildDashboard(rows, exam, results);
   const head = (kicker, title, extra = '') => `<div class="ads-sec-head"><div><p class="mono ads-kicker">${kicker}</p><h2>${title}</h2></div>${extra}</div>`;
   if (sec === 'stats') {
-    return `<section class="card bo-dash-card bo-dash-hero" data-wing-enter>
-      ${head(`${exam.active ? '🔴 EN VIVO' : 'RESULTADOS'} · ${esc(exam.topicLabel || 'Examen R2')}`, 'Tablero del examen', `<span class="mono muted">${m.N} preguntas · ${m.people.length} residentes</span>`)}
+    return `<section class="card bo-dash-card bo-dash-hero">
+      ${head(`${exam.active ? 'EN VIVO' : 'RESULTADOS'} · ${esc(exam.topicLabel || 'Examen')}`, 'Tablero del examen', `<span class="mono muted">${countLabel(m.N, 'pregunta', 'preguntas')} · ${countLabel(m.people.length, 'residente', 'residentes')}</span>`)}
       ${statsRowHTML(m, exam, now)}
     </section>
     ${perQuestionHTML(m)}`;
   }
   if (sec === 'progreso') {
-    return `<section class="card bo-dash-card bo-dash-hero" data-wing-enter>${statsRowHTML(m, exam, now)}</section>
-    <section class="card bo-dash-card" data-wing-enter>
+    return `<section class="card bo-dash-card bo-dash-hero">${statsRowHTML(m, exam, now)}</section>
+    <section class="card bo-dash-card">
       ${head('PREGUNTA EN VIVO', '¿Dónde va cada residente?', '<span class="mono muted">Toque una casilla para ver el detalle</span>')}
       ${liveMatrixHTML(m, exam)}
     </section>`;
   }
   if (sec === 'ranking') {
-    return `<section class="card bo-dash-card" data-wing-enter>${head('CLASIFICACIÓN', 'Ranking')}${rankingHTML(m)}</section>`;
+    return `<section class="card bo-dash-card">${head('CLASIFICACIÓN', 'Ranking')}${rankingHTML(m)}</section>`;
   }
   if (sec === 'vigilancia') {
-    return `<section class="card bo-dash-card" data-wing-enter>${head('VIGILANCIA ANTI-TRAMPA', 'Salidas e interrupciones')}${cheatTimelineHTML(m, exam, now)}</section>`;
+    return `<section class="card bo-dash-card">${head('VIGILANCIA ANTI-TRAMPA', 'Salidas e interrupciones')}${cheatTimelineHTML(m, exam, now)}</section>`;
   }
   return '';
 }
@@ -333,15 +328,15 @@ export function dashboardHTML(rows, exam, results, now = Date.now()) {
   if (!started) return '';
   const m = buildDashboard(rows, exam, results);
   return `
-    <section class="card bo-dash-card bo-dash-hero" data-wing-enter>
+    <section class="card bo-dash-card bo-dash-hero">
       <div class="ads-sec-head">
-        <div><p class="mono ads-kicker">${exam.active ? '🔴 EN VIVO' : 'RESULTADOS'} · ${esc(exam.topicLabel || 'Examen R2')}</p><h2>Tablero del examen</h2></div>
-        <span class="mono muted">${m.N} preguntas · ${m.people.length} residentes</span>
+        <div><p class="mono ads-kicker">${exam.active ? 'EN VIVO' : 'RESULTADOS'} · ${esc(exam.topicLabel || 'Examen')}</p><h2>Tablero del examen</h2></div>
+        <span class="mono muted">${countLabel(m.N, 'pregunta', 'preguntas')} · ${countLabel(m.people.length, 'residente', 'residentes')}</span>
       </div>
       ${statsRowHTML(m, exam, now)}
     </section>
 
-    <section class="card bo-dash-card" data-wing-enter>
+    <section class="card bo-dash-card">
       <div class="ads-sec-head">
         <div><p class="mono ads-kicker">PREGUNTA EN VIVO</p><h2>¿Dónde va cada residente?</h2></div>
         <span class="mono muted">Pase el cursor o toque una casilla para ver el detalle</span>
@@ -352,11 +347,11 @@ export function dashboardHTML(rows, exam, results, now = Date.now()) {
     ${perQuestionHTML(m)}
 
     <div class="bo-dash-split">
-      <section class="card bo-dash-card" data-wing-enter>
+      <section class="card bo-dash-card">
         <div class="ads-sec-head"><div><p class="mono ads-kicker">CLASIFICACIÓN</p><h2>Ranking</h2></div></div>
         ${rankingHTML(m)}
       </section>
-      <section class="card bo-dash-card" data-wing-enter>
+      <section class="card bo-dash-card">
         <div class="ads-sec-head"><div><p class="mono ads-kicker">VIGILANCIA ANTI-TRAMPA</p><h2>Salidas e interrupciones</h2></div></div>
         ${cheatTimelineHTML(m, exam, now)}
       </section>

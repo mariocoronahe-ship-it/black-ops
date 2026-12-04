@@ -6,10 +6,12 @@
    más probable: nunca inventa contenido.
    ========================================================================== */
 
-import { esc, md } from '../ui.js';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261122l';
+import { esc, md } from '../ui.js?v=20261208a';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208a';
 
 const STORE_KEY = 'bo:exam-review'; // + ':<residente>' → [{ sessionId, title, at, items }]
+
+const reviewMarkdown = (value) => md(String(value || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, ''));
 
 const STOP = new Set(`para como cual cuales cuál cuáles este esta estos estas ese esa esos esas aquel aquella entre sobre desde hasta hacia contra durante mediante segun según donde dónde cuando cuándo porque pero tambien también mismo misma mismos mismas otro otra otros otras todo toda todos todas cada mucho mucha muchos muchas poco poca pocos pocas menos mayor menor mejor peor siempre nunca solo sólo puede pueden debe deben tiene tienen tener hace hacen hacer siendo sido será serán está están estar están cuyo cuya cuyos cuyas dicho dicha principal principales caso casos paciente pacientes forma tipo tipos parte partes manera nivel niveles tras ante bajo segun habitualmente generalmente frecuente frecuentes frecuencia comun común comunes indica indicado indicada correcta correcto incorrecta opcion opción respuesta pregunta siguiente siguientes enunciado afirmacion afirmación verdadera falsa excepto excepcion excepción considera considerar recomienda recomendado manejo tratamiento indicacion indicación`.split(/\s+/).map((w) => norm(w)));
 
@@ -171,7 +173,7 @@ export function reviewSectionHTML(rec, { locked = false } = {}) {
   if (!items.length) {
     return `<section class="bo-review" data-bo-review>
       <h2 class="bo-review-title">Tu repaso personalizado</h2>
-      <p class="bo-review-empty">🎯 No fallaste ninguna pregunta: no hay temas pendientes de este examen.</p>
+      <p class="bo-review-empty">No fallaste ninguna pregunta: no hay temas pendientes de este examen.</p>
     </section>`;
   }
   return `<section class="bo-review" data-bo-review>
@@ -179,18 +181,18 @@ export function reviewSectionHTML(rec, { locked = false } = {}) {
     <p class="bo-review-sub mono">${items.length} PREGUNTA${items.length === 1 ? '' : 'S'} A REPASAR · ${esc(rec.title)}</p>
     ${items.map((it, i) => {
       const f = it.frag;
-      return `<article class="bo-review-card">
+      return `<article class="nx-film bo-review-card">
         <p class="bo-review-n mono">ERROR ${i + 1}</p>
         <p class="bo-review-q">${esc(it.stem)}</p>
         <p class="bo-review-ans is-bad"><span class="mono">TU RESPUESTA</span>${esc(it.picked || 'Sin responder')}</p>
         <p class="bo-review-ans is-ok"><span class="mono">CORRECTA</span>${esc(it.right)}</p>
         ${f && f.confident ? `
           <div class="bo-review-frag">
-            <p class="bo-review-src mono">📖 ${esc(f.topicTitle)} › ${esc(f.sbTitle)}${f.heading && f.heading !== f.sbTitle ? ` › ${esc(f.heading)}` : ''}</p>
-            <div class="bo-review-md">${boldRight(md(f.text), it.right)}</div>
+            <p class="bo-review-src mono">${esc(f.topicTitle)} › ${esc(f.sbTitle)}${f.heading && f.heading !== f.sbTitle ? ` › ${esc(f.heading)}` : ''}</p>
+            <div class="bo-review-md">${boldRight(reviewMarkdown(f.text), it.right)}</div>
           </div>` : `
           <p class="bo-review-none mono">No encontré un párrafo exacto en los resúmenes${f ? '; el tema más probable es el de abajo' : ''}.</p>`}
-        ${f ? `<button type="button" class="btn btn-sm btn-ghost bo-review-open" data-bo-review-open="${i}">${locked ? '📖 Leer el tema completo' : '📖 Abrir el tema en la app'} · ${esc(f.sbTitle)}</button>` : ''}
+        ${f ? `<button type="button" class="btn btn-sm btn-ghost bo-review-open" data-bo-review-open="${i}">${locked ? 'Leer el tema completo' : 'Abrir el tema en la app'} · ${esc(f.sbTitle)}</button>` : ''}
       </article>`;
     }).join('')}
   </section>`;
@@ -212,9 +214,9 @@ export function openTopicReader(item, { allowNavigate = false, closeLabel = '←
       <button type="button" class="btn btn-sm btn-ghost" data-bo-reader-close>${esc(closeLabel)}</button>
       ${allowNavigate ? `<a class="btn btn-sm btn-ghost" href="${topicHref(f)}" data-bo-reader-go>Ir al tema en la app →</a>` : ''}
     </div>
-    <article class="bo-reader-body">
+    <article class="nx-film bo-reader-body">
       <p class="bo-reader-kicker mono">${esc(topic.title)}</p>
-      <div class="bo-reader-md">${md(sb.markdown || '')}</div>
+      <div class="bo-reader-md">${reviewMarkdown(sb.markdown)}</div>
     </article>`;
   (document.querySelector('.bo-closed') || document.body).appendChild(el);
   el.addEventListener('click', (e) => {
@@ -241,8 +243,8 @@ export function openMyErrors(residentId) {
   const el = document.createElement('div');
   el.className = 'bo-myerrors';
   el.innerHTML = `
-    <div class="bo-myerrors-inner">
-      <div class="bo-reader-bar"><b class="mono">📕 MIS ERRORES DEL EXAMEN</b><button type="button" class="btn btn-sm btn-ghost" data-bo-myerr-close>Cerrar</button></div>
+    <div class="nx-film bo-myerrors-inner">
+      <div class="bo-reader-bar"><b class="mono">MIS ERRORES DEL EXAMEN</b><button type="button" class="btn btn-sm btn-ghost" data-bo-myerr-close>Cerrar</button></div>
       ${rec ? reviewSectionHTML(rec) : '<p class="bo-review-empty">Aún no tienes un examen calificado en este dispositivo.</p>'}
     </div>`;
   document.body.appendChild(el);
