@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfiteatro · Quirófano cenital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --floor:#1d2a2c; --floor2:#22322f; --wall:#26393b; --lamp:#fff4dc; --text:#e8efe9; --mut:#93a8a3; --line:#ffffff1a;
+    --r1:#7fb3d9; --r2:#7cc6a0; --r3:#c46a7d; --r4:#5a72c9; --alarm:#ff5a52; --ok:#7cc6a0;
+    --x:50vw; --y:40vh;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{min-height:100vh;color:var(--text);font:16px/1.55 Figtree,system-ui,sans-serif;background:var(--floor);overflow-x:hidden}
+  /* Piso de quirófano + luz de la lámpara que sigue al cursor */
+  body::before{content:'';position:fixed;inset:0;z-index:-2;
+    background:
+      linear-gradient(#ffffff06 1px,transparent 1px) 0 0/64px 64px,
+      linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/64px 64px,
+      linear-gradient(180deg,var(--wall),var(--floor) 40%,var(--floor2))}
+  body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(520px 420px at var(--x) var(--y),#fff4dc2e,#fff4dc0d 45%,transparent 70%)}
+  .disp{font-family:Unbounded,sans-serif}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+
+  header.bar{display:flex;align-items:center;gap:18px;padding:18px clamp(16px,4vw,40px);flex-wrap:wrap}
+  .mark{display:flex;align-items:center;gap:12px;font:500 18px Unbounded;letter-spacing:-.01em}
+  .mark svg{width:34px;height:34px}
+  .views{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:999px;background:#0000004d;box-shadow:inset 0 0 0 1px var(--line)}
+  .views button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--mut);font-weight:600;font-size:14px}
+  .views button[aria-pressed=true]{background:var(--lamp);color:#1d2a2c}
+  .other{color:var(--mut);font-size:14px;text-decoration:none}
+  main{padding:0 clamp(16px,4vw,40px) 60px}
+
+  /* ---------- Portada: la mesa con los cuatro puestos ---------- */
+  .cover{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center;min-height:calc(100vh - 120px)}
+  .cover h1{margin:0;font:700 clamp(46px,7.2vw,104px)/.95 Unbounded;letter-spacing:-.045em}
+  .cover p{max-width:40ch;color:var(--mut);font-size:18px}
+  .doc{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:12px;margin-top:10px;padding:14px 22px;border-radius:999px;background:var(--lamp);color:#1d2a2c;font-weight:700}
+  .doc span{width:10px;height:10px;border-radius:50%;background:#1d2a2c;box-shadow:0 0 0 4px #1d2a2c33}
+  .theatre{position:relative;width:100%;max-width:620px;aspect-ratio:1;justify-self:center}
+  .theatre svg{width:100%;height:100%;overflow:visible}
+  .lamp-head{animation:lampOn 1.6s ease-out both}
+  @keyframes lampOn{0%{opacity:0}30%{opacity:.4}40%{opacity:.1}60%,100%{opacity:1}}
+  .station{cursor:pointer}
+  .station circle.cap{transition:transform .35s cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:center}
+  .station:hover circle.cap,.station:focus-visible circle.cap{transform:scale(1.12)}
+  .station text{fill:var(--text);font-family:Figtree}
+  .station .role{fill:var(--mut);font-size:13px}
+
+  /* ---------- En vivo ---------- */
+  .live{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:28px;align-items:start}
+  .live h2{margin:0;font:500 clamp(26px,3.2vw,40px)/1.05 Unbounded;letter-spacing:-.03em}
+  .live .sub{color:var(--mut);margin:6px 0 0}
+  .ring{width:100%;max-width:720px;aspect-ratio:1;margin:0 auto}
+  .ring svg{width:100%;height:100%;overflow:visible}
+  .ring text{fill:var(--text);font-family:Figtree}
+  .seat .arc{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dasharray 1s}
+  .seat .ping{fill:none;stroke:var(--alarm);stroke-width:2;animation:ping 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+  .monitor{border-radius:24px;padding:22px;background:linear-gradient(180deg,#0f1a1bcc,#0b1314e6);box-shadow:inset 0 0 0 1px var(--line),0 30px 60px -30px #000}
+  .monitor .time{font:300 64px/1 Unbounded;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .monitor .time small{display:block;font:500 14px Figtree;color:var(--mut);letter-spacing:0;margin-top:6px}
+  .ecg{width:100%;height:46px;margin:14px 0 6px}
+  .ecg path{fill:none;stroke:var(--ok);stroke-width:2;stroke-dasharray:6 600;animation:trace 2.4s linear infinite}
+  .ecg path.base{stroke:#7cc6a033;stroke-dasharray:none;animation:none}
+  @keyframes trace{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
+  .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0 18px}
+  .counts div{padding:12px 14px;border-radius:14px;background:#ffffff08}
+  .counts b{display:block;font:500 28px Unbounded}
+  .counts span{color:var(--mut);font-size:14px}
+  .counts .hot{background:#ff5a5218} .counts .hot b{color:var(--alarm)}
+  .log{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}
+  .log li{display:grid;grid-template-columns:52px 1fr;gap:10px}
+  .log time{color:var(--mut);font-variant-numeric:tabular-nums}
+  .log .al{color:var(--alarm);font-weight:600}
+  .send{all:unset;cursor:pointer;display:block;text-align:center;margin-top:18px;padding:12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+  .send:hover{background:#ffffff0d}
+
+  /* ---------- Parte quirúrgico ---------- */
+  .report{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:start}
+  .report h2{margin:0 0 6px;font:500 clamp(28px,3.6vw,46px)/1 Unbounded;letter-spacing:-.03em}
+  .report .sub{color:var(--mut);margin:0 0 20px}
+  .sheet{border-radius:24px;background:#f3f1ea;color:#1d2a2c;padding:28px clamp(18px,3vw,36px);box-shadow:0 40px 70px -40px #000}
+  .sheet dl{display:grid;grid-template-columns:150px 1fr;gap:14px 20px;margin:0}
+  .sheet dt{font-weight:700;font-size:14px;color:#526662}
+  .sheet dd{margin:0}
+  .sheet .big{font:700 64px/1 Unbounded;letter-spacing:-.04em}
+  .team{display:grid;gap:8px}
+  .member{display:grid;grid-template-columns:28px 1fr 1fr 38px;gap:10px;align-items:center;font-size:15px}
+  .member i{width:22px;height:22px;border-radius:50%;background:var(--c)}
+  .member .meter{height:6px;border-radius:3px;background:#1d2a2c14;position:relative;overflow:hidden}
+  .member .meter span{position:absolute;inset:0 auto 0 0;background:#1d2a2c;border-radius:3px}
+  .member b{text-align:right}
+  .finding{border-left:3px solid #c44d45;padding-left:12px}
+
+  [hidden]{display:none!important}
+  @media (max-width:960px){.cover,.live,.report{grid-template-columns:1fr}.cover{min-height:0}.views{margin-left:0}.sheet dl{grid-template-columns:1fr}.member{grid-template-columns:22px 1fr 60px 34px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="mark"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="none" stroke="#fff4dc" stroke-width="2"/><circle cx="17" cy="17" r="8" fill="#fff4dc"/><g fill="#1d2a2c"><circle cx="17" cy="13" r="1.4"/><circle cx="13.6" cy="19" r="1.4"/><circle cx="20.4" cy="19" r="1.4"/></g></svg>Anfiteatro</span>
+  <nav class="views"><button data-screen="portada">Portada</button><button data-screen="durante">En vivo</button><button data-screen="resultados">Parte quirúrgico</button></nav>
+  <a class="other" href="index.html">Otras maquetas</a>
+</header>
+<main>
+  <section data-view="portada" class="cover">
+    <div>
+      <h1>Anfiteatro</h1>
+      <p>Cada grado ocupa su puesto alrededor de la mesa. Toque el suyo para entrar a la sala de examen.</p>
+      <button class="doc" type="button"><span></span>Entrar como la Dra. Hernández</button>
+    </div>
+    <div class="theatre"><svg viewBox="-320 -320 640 640" id="theatre"></svg></div>
+  </section>
+
+  <section data-view="durante" hidden>
+    <div class="live">
+      <div>
+        <h2>Abdomen agudo, R2</h2>
+        <p class="sub">Vista desde la lámpara. El arco alrededor de cada residente es su avance.</p>
+        <div class="ring"><svg viewBox="-360 -360 720 720" id="ring"></svg></div>
+      </div>
+      <aside class="monitor">
+        <div class="time">07:42<small>para terminar el examen</small></div>
+        <svg class="ecg" viewBox="0 0 300 46" preserveAspectRatio="none"><path class="base" id="ecgb"/><path id="ecg"/></svg>
+        <div class="counts" id="counts"></div>
+        <ol class="log" id="log"></ol>
+        <button class="send" type="button">Mandar un aviso a la sala</button>
+      </aside>
+    </div>
+  </section>
+
+  <section data-view="resultados" hidden>
+    <div class="report">
+      <div>
+        <h2>Parte quirúrgico</h2>
+        <p class="sub">Así terminó cada uno en su puesto. Mientras más llena la luz, mejor calificación.</p>
+        <div class="ring"><svg viewBox="-360 -360 720 720" id="ring2"></svg></div>
+      </div>
+      <article class="sheet">
+        <dl>
+          <dt>Procedimiento</dt><dd>Examen de abdomen agudo, 8 preguntas, 20 minutos</dd>
+          <dt>Promedio</dt><dd><span class="big">7.0</span><br>13 de 13 aprobaron. Ninguno sobresaliente.</dd>
+          <dt>Equipo</dt><dd class="team" id="team"></dd>
+          <dt>Hallazgos</dt><dd class="finding">La pregunta 5 (signo de Rovsing) la falló el 69% del grupo. Siete residentes la confundieron con irritación peritoneal generalizada.</dd>
+          <dt>Indicaciones</dt><dd>Repasar exploración física de abdomen antes del siguiente examen.</dd>
+          <dt>Firma</dt><dd>Dra. Araceli Hernández</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+</main>
+<script src="datos.js"></script>
+<script>
+  const D = ANF;
+  const CAP = { R1: 'var(--r1)', R2: 'var(--r2)', R3: 'var(--r3)', R4: 'var(--r4)' };
+  const ST = { exam: 'var(--lamp)', done: 'var(--ok)', alert: 'var(--alarm)', sala: '#93a8a3' };
+
+  // La luz sigue al cursor
+  addEventListener('pointermove', (e) => { document.documentElement.style.setProperty('--x', e.clientX + 'px'); document.documentElement.style.setProperty('--y', e.clientY + 'px'); }, { passive: true });
+
+  // Mesa vista desde arriba (reutilizable)
+  const table = () => `
+    <rect x="-70" y="-190" width="140" height="380" rx="26" fill="#3a4f50" stroke="#ffffff14"/>
+    <rect x="-58" y="-178" width="116" height="356" rx="20" fill="#3f8a83"/>
+    <path d="M-58 -60 H58 M-58 60 H58" stroke="#2f6f69" stroke-width="2"/>
+    <rect x="-24" y="-22" width="48" height="44" rx="6" fill="#e9d6c7" stroke="#c9a995"/>
+    <path d="M-10 0 H10" stroke="#a8433c" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-150" rx="26" ry="20" fill="#2f6f69"/>`;
+
+  // Portada: cuatro puestos alrededor de la mesa
+  (() => {
+    const roles = [['R4', 'Cirujano', 0, -250], ['R3', 'Primer ayudante', 210, -30], ['R2', 'Segundo ayudante', -210, -30], ['R1', 'Instrumentista', 150, 220]];
+    let s = `<circle r="300" fill="#fff4dc08"/><circle r="300" fill="none" stroke="#ffffff10" stroke-dasharray="2 10"/>${table()}
+      <g class="lamp-head"><circle cx="-40" cy="-40" r="92" fill="#fff4dc0f" stroke="#fff4dc55" stroke-width="2"/><circle cx="-40" cy="-40" r="64" fill="none" stroke="#fff4dc33"/>
+      ${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${-40 + Math.cos(a) * 46}" cy="${-40 + Math.sin(a) * 46}" r="5" fill="#fff4dc"/>`; }).join('')}
+      <circle cx="-40" cy="-40" r="12" fill="#fff4dc"/></g>`;
+    roles.forEach(([g, role, x, y]) => {
+      const n = D.grades.find((k) => k.g === g).n;
+      s += `<g class="station" tabindex="0" role="button" aria-label="Entrar como ${g}, ${role}" transform="translate(${x} ${y})">
+        <ellipse rx="54" ry="40" fill="#0000004d" transform="translate(6 10)"/>
+        <ellipse rx="54" ry="40" fill="${CAP[g]}" opacity=".9"/>
+        <circle class="cap" r="30" fill="${CAP[g]}" stroke="#ffffff66" stroke-width="2"/>
+        <text text-anchor="middle" y="7" font-size="22" font-weight="700" fill="#1d2a2c" style="fill:#1d2a2c">${g}</text>
+        <text class="role" text-anchor="middle" y="66">${role}</text>
+        <text class="role" text-anchor="middle" y="84">${n} residentes</text></g>`;
+    });
+    theatre.innerHTML = s;
+  })();
+
+  // En vivo: residentes alrededor de la mesa
+  const seats = (svg, mode) => {
+    const list = D.residents, N = list.length;
+    let s = `<circle r="330" fill="#fff4dc06"/>${table()}`;
+    list.forEach((r, i) => {
+      const a = -Math.PI / 2 + i / N * Math.PI * 2, x = Math.cos(a) * 275, y = Math.sin(a) * 292;
+      const pct = r.st === 'done' ? 100 : r.ans / 8 * 100;
+      const col = mode === 'res' ? `hsl(150 45% ${30 + (r.grade || 6.8) * 6}%)` : ST[r.st];
+      const label = mode === 'res' ? (r.grade || [6.9, 7.0, 6.3, 7.0, 7.5][i % 5]).toFixed(1) : r.st === 'done' ? r.grade.toFixed(1) : r.st === 'sala' ? 'en sala' : `${r.ans}/8`;
+      s += `<g class="seat" transform="translate(${x} ${y})">
+        ${r.st === 'alert' && mode !== 'res' ? '<circle class="ping" r="44"/>' : ''}
+        <circle r="44" fill="#0f1a1b" stroke="#ffffff14"/>
+        <circle class="arc" r="44" pathLength="100" stroke="${col}" stroke-dasharray="${mode === 'res' ? 100 : pct} 100" transform="rotate(-90)"/>
+        <circle r="30" fill="${mode === 'res' ? col : '#26393b'}"/>
+        <text text-anchor="middle" y="6" font-size="17" font-weight="700" style="fill:${mode === 'res' ? '#0f1a1b' : 'var(--text)'}">${r.ini}</text>
+        <text text-anchor="middle" y="66" font-size="14" font-weight="600">${r.name.split(' ')[0]}</text>
+        <text text-anchor="middle" y="84" font-size="13" style="fill:${r.st === 'alert' && mode !== 'res' ? 'var(--alarm)' : 'var(--mut)'}">${r.st === 'alert' && mode !== 'res' ? 'salió de pantalla' : label}</text></g>`;
+    });
+    svg.innerHTML = s;
+  };
+  seats(ring, 'live');
+  seats(ring2, 'res');
+  const c = (st) => D.residents.filter((r) => r.st === st).length;
+  counts.innerHTML = `<div><b>${c('exam')}</b><span>contestando</span></div><div><b>${c('done')}</b><span>entregaron</span></div><div><b>${c('sala')}</b><span>en la sala</span></div><div class="hot"><b>${c('alert')}</b><span>con alerta</span></div>`;
+  let d = 'M0 23'; for (let k = 0; k < 6; k++) d += ' h28 l5 -16 6 32 5 -24 4 8 h2';
+  ecg.setAttribute('d', d); ecgb.setAttribute('d', d);
+  log.innerHTML = [['12:41', 'Luis Rivera salió de la pantalla por segunda vez', 1], ['12:40', 'Alina Zamora entregó con 7.5'], ['12:38', 'Marco Páez entregó con 7.5'], ['12:36', 'Tiffany Quiroz entregó con 6.3'], ['12:30', 'Empezó el examen con 13 residentes']]
+    .map(([t, m, al]) => `<li><time>${t}</time><span class="${al ? 'al' : ''}">${m}</span></li>`).join('');
+  team.innerHTML = D.results.ranking.map(([n, g], i) => `<div class="member" style="--c:${['var(--r4)', 'var(--r3)', 'var(--r2)', 'var(--r1)'][i % 4]}"><i></i><span>${n}</span><span class="meter"><span style="width:${g * 10}%"></span></span><b>${g.toFixed(1)}</b></div>`).join('');
+  anfScreens();
+</script>
+</body>
+</html>

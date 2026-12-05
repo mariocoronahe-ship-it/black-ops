@@ -24,6 +24,7 @@ function countUp(el, from, to) {
 }
 
 function scan(root) {
+  splitTitles(root);
   // Entradas (revelado, dibujo de tinta, escalonado) solo la primera vez que aparece cada bloque:
   // si ya estaba en el redibujado anterior, se marca "asentado" y no se vuelve a animar.
   const now = new Set();
@@ -64,8 +65,48 @@ function scan(root) {
   });
 }
 
+// Títulos de cada pantalla: se escriben letra por letra la primera vez que aparecen.
+// El panel se redibuja cada pocos segundos; un título ya visto se pinta quieto.
+const seenTitles = new Set();
+const TITLE_SEL = '#view :is(h1, h2):not(.anf-split):not(:is(.bx-card, .nx-pcard, .ex-row, .ex-card, .bx-door, li, td, button) *)';
+function splitTitles(root) {
+  root.querySelectorAll?.(TITLE_SEL).forEach((h) => {
+    const text = h.textContent.trim();
+    if (!text || text.length > 48 || h.querySelector('input, svg, img, [data-scramble]')) return;
+    const seen = seenTitles.has(text) || reduce();
+    seenTitles.add(text);
+    let n = 0;
+    const walk = (node) => {
+      for (const child of [...node.childNodes]) {
+        if (child.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach((word) => {
+            if (!word) return;
+            if (/^\s+$/.test(word)) { frag.append(word); return; }
+            const w = document.createElement('span');
+            w.className = 'anf-w';
+            for (const ch of word) {
+              const l = document.createElement('span');
+              l.className = 'anf-l';
+              l.style.setProperty('--l', n++);
+              l.textContent = ch;
+              w.append(l);
+            }
+            frag.append(w);
+          });
+          child.replaceWith(frag);
+        } else if (child.nodeType === 1) walk(child);
+      }
+    };
+    if (!h.hasAttribute('aria-label')) h.setAttribute('aria-label', text);
+    walk(h);
+    h.classList.add('anf-split');
+    if (seen) h.classList.add('is-seen');
+  });
+}
+
 function ripple(e) {
-  const btn = e.target.closest?.('.nx-btn, .anf-tb, .ex-step, .bx-door, button.anf-sat-in');
+  const btn = e.target.closest?.('.nx-btn, .anf-tb, .ex-step, .bx-door, .anf-grade');
   if (!btn || reduce()) return;
   const r = btn.getBoundingClientRect();
   // Una capa que cubre el botón (inset:0) con un círculo que crece desde el clic: nunca se sale del borde

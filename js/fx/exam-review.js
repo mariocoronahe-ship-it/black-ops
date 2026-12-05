@@ -178,14 +178,14 @@ export function reviewSectionHTML(rec, { locked = false } = {}) {
   }
   return `<section class="bo-review" data-bo-review>
     <h2 class="bo-review-title">Tu repaso personalizado</h2>
-    <p class="bo-review-sub mono">${items.length} PREGUNTA${items.length === 1 ? '' : 'S'} A REPASAR · ${esc(rec.title)}</p>
+    <p class="bo-review-sub mono">${items.length} ${items.length === 1 ? 'pregunta' : 'preguntas'} a repasar, ${esc(rec.title)}</p>
     ${items.map((it, i) => {
       const f = it.frag;
       return `<article class="nx-film bo-review-card">
-        <p class="bo-review-n mono">ERROR ${i + 1}</p>
+        <p class="bo-review-n mono">Error ${i + 1}</p>
         <p class="bo-review-q">${esc(it.stem)}</p>
-        <p class="bo-review-ans is-bad"><span class="mono">TU RESPUESTA</span>${esc(it.picked || 'Sin responder')}</p>
-        <p class="bo-review-ans is-ok"><span class="mono">CORRECTA</span>${esc(it.right)}</p>
+        <p class="bo-review-ans is-bad"><span class="mono">Tu respuesta</span>${esc(it.picked || 'Sin responder')}</p>
+        <p class="bo-review-ans is-ok"><span class="mono">Correcta</span>${esc(it.right)}</p>
         ${f && f.confident ? `
           <div class="bo-review-frag">
             <p class="bo-review-src mono">${esc(f.topicTitle)} › ${esc(f.sbTitle)}${f.heading && f.heading !== f.sbTitle ? ` › ${esc(f.heading)}` : ''}</p>
@@ -244,7 +244,7 @@ export function openMyErrors(residentId) {
   el.className = 'bo-myerrors';
   el.innerHTML = `
     <div class="nx-film bo-myerrors-inner">
-      <div class="bo-reader-bar"><b class="mono">MIS ERRORES DEL EXAMEN</b><button type="button" class="btn btn-sm btn-ghost" data-bo-myerr-close>Cerrar</button></div>
+      <div class="bo-reader-bar"><b class="mono">Mis errores del examen</b><button type="button" class="btn btn-sm btn-ghost" data-bo-myerr-close>Cerrar</button></div>
       ${rec ? reviewSectionHTML(rec) : '<p class="bo-review-empty">Aún no tienes un examen calificado en este dispositivo.</p>'}
     </div>`;
   document.body.appendChild(el);

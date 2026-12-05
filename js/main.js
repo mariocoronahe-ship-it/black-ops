@@ -1,3 +1,4 @@
+import './fx/demo-mode.js?v=20261210c';
 import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261210c';
 import { playIntro, prefetchIntro } from './fx/intro.js?v=20261210c';
 import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261210c';

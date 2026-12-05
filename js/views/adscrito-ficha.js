@@ -10,6 +10,7 @@ import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js
 import { esc, toast } from '../ui.js?v=20261210c';
 import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261210c';
 import { boSfx } from '../fx/bo-sfx.js?v=20261210c';
+import { isDemo } from '../fx/demo-mode.js?v=20261210c';
 import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261210c';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
@@ -43,7 +44,7 @@ function rosterMap() {
 }
 
 function syncBadge() {
-  if (demo) return '<span class="fx-sync is-demo">Datos de ejemplo · no se guardan</span>';
+  if (demo || isDemo()) return '<span class="fx-sync is-demo">Datos de ejemplo · no se guardan</span>';
   const s = expSync();
   const t = { local: 'Guardado en este equipo', saving: 'Guardando…', saved: 'Guardado y sincronizado (cifrado)', error: 'Guardado en este equipo · sin conexión al servidor' }[s] || '';
   return `<span class="fx-sync is-${s}">${t}</span>`;

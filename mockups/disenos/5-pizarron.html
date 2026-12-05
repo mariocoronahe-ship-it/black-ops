@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfiteatro · Pizarrón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{--slate:#2f4a3f; --slate2:#263d34; --wood:#8a5a35; --wood2:#6b4326; --chalk:#f1efe6; --yel:#f2d16b; --pink:#f0a3b5; --blue:#9fd0f0; --mut:#c9d3cc99}
+  *{box-sizing:border-box} html,body{margin:0}
+  body{min-height:100vh;background:#d9cfbf radial-gradient(120% 90% at 50% 0,#efe7da,#c9bba5);font:22px/1.35 'Patrick Hand',cursive;color:var(--chalk)}
+  .sk{font-family:'Cabin Sketch',cursive}
+  button:focus-visible,a:focus-visible{outline:3px dashed var(--yel);outline-offset:4px}
+  .wall{max-width:1240px;margin:0 auto;padding:30px 18px 40px}
+  .frame{border-radius:10px;padding:18px;background:linear-gradient(180deg,var(--wood),var(--wood2));
+    box-shadow:inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0000004d,0 40px 60px -30px #3a2a1a}
+  .board{position:relative;min-height:680px;border-radius:4px;padding:30px clamp(18px,4vw,50px) 40px;overflow:hidden;
+    background:
+      radial-gradient(60% 40% at 30% 30%,#ffffff0d,transparent 70%),
+      radial-gradient(50% 30% at 80% 70%,#ffffff0a,transparent 70%),
+      linear-gradient(180deg,var(--slate),var(--slate2));
+    box-shadow:inset 0 0 60px #0006}
+  /* restos de borrador */
+  .board::before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(40% 12% at 70% 18%,#ffffff12,transparent 70%),radial-gradient(30% 10% at 20% 80%,#ffffff0f,transparent 70%)}
+  .chalky{filter:url(#chalk)}
+  .tray{display:flex;align-items:end;gap:18px;padding:10px 20px 0;flex-wrap:wrap}
+  .piece{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;color:#3a2a1a;font:22px 'Patrick Hand'}
+  .piece i{display:block;width:58px;height:14px;border-radius:7px;background:var(--c);box-shadow:inset 0 -3px 0 #0002;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+  .piece:hover i{transform:rotate(-8deg) translateY(-3px)}
+  .piece[aria-pressed=true] i{transform:rotate(-14deg) translateY(-8px)}
+  .piece[aria-pressed=true]{text-decoration:underline wavy #3a2a1a66}
+  .eraser{margin-left:auto;display:flex;align-items:center;gap:10px;color:#3a2a1a;text-decoration:none}
+  .eraser i{display:block;width:70px;height:24px;border-radius:4px;background:linear-gradient(180deg,#c9a46e 0 55%,#5d5d63 55%)}
+
+  .draw path,.draw circle,.draw ellipse,.draw line,.draw polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:chalk 1.2s ease-out forwards}
+  @keyframes chalk{to{stroke-dashoffset:0}}
+
+  /* ---------- Portada ---------- */
+  .cover{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;align-items:center}
+  .cover h1{margin:0;font:700 clamp(64px,10vw,140px)/.9 'Cabin Sketch';letter-spacing:-.01em;text-shadow:0 0 1px #fff8}
+  .cover .date{color:var(--mut);font-size:22px}
+  .cover p{max-width:30ch;font-size:26px;margin:14px 0}
+  .grades{display:grid;grid-template-columns:repeat(4,auto);gap:14px 30px;justify-content:start;margin:20px 0 10px}
+  .g{all:unset;cursor:pointer;display:grid;justify-items:start;color:var(--c)}
+  .g b{font:700 64px/1 'Cabin Sketch';transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .g:hover b{transform:rotate(-6deg) scale(1.08)}
+  .g span{font-size:20px;color:var(--chalk);opacity:.8}
+  .doc{all:unset;cursor:pointer;display:inline-block;margin-top:16px;padding:6px 16px;border:2px solid var(--yel);border-radius:40% 8% 40% 8%/8% 40% 8% 40%;color:var(--yel);font-size:24px}
+  .diagram{width:100%;max-width:520px;justify-self:center}
+  .diagram text{fill:var(--chalk);font:20px 'Patrick Hand'}
+
+  /* ---------- En vivo ---------- */
+  .live-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:10px}
+  .live-head h2{margin:0;font:700 clamp(40px,5vw,64px)/1 'Cabin Sketch'}
+  .timer{font:700 clamp(54px,7vw,90px)/1 'Cabin Sketch';color:var(--yel);transform:rotate(-3deg)}
+  .timer small{display:block;font:20px 'Patrick Hand';color:var(--chalk);opacity:.8;transform:none}
+  .key{color:var(--mut);font-size:20px;margin:0 0 6px}
+  .roll{list-style:none;margin:0;padding:0}
+  .roll li{display:grid;grid-template-columns:220px 1fr 160px;gap:16px;align-items:center;padding:6px 0;border-bottom:1px dashed #f1efe626}
+  .roll .nm{font-size:26px}
+  .roll svg{height:46px;width:100%;max-width:340px}
+  .roll .stt{font-size:22px;text-align:right}
+  .roll li[data-st=alert] .stt{color:var(--pink)}
+  .roll li[data-st=done] .stt{color:var(--yel);font:700 34px 'Cabin Sketch'}
+  .roll li[data-st=sala]{opacity:.55}
+
+  /* ---------- Resultados ---------- */
+  .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+  .res h2{margin:0 0 8px;font:700 clamp(36px,4.4vw,56px)/1 'Cabin Sketch'}
+  .avg{position:relative;display:inline-block;font:700 140px/1 'Cabin Sketch';color:var(--yel);padding:10px 40px}
+  .avg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .chart{width:100%;height:auto}
+  .chart text{fill:var(--chalk);font:19px 'Patrick Hand'}
+  .homework{margin-top:20px;padding:16px 20px;border:2px dashed var(--pink);border-radius:12px;transform:rotate(-1deg)}
+  .homework b{font:700 30px 'Cabin Sketch';color:var(--pink)}
+  .homework svg{float:right;width:130px;height:110px;margin-left:10px}
+
+  [hidden]{display:none!important}
+  @media (max-width:900px){.cover,.res{grid-template-columns:1fr}.roll li{grid-template-columns:1fr auto}.roll svg{grid-column:1/-1;order:3}.grades{grid-template-columns:repeat(2,auto)}.eraser{margin-left:0}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.draw *{stroke-dashoffset:0!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.6 1.25"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+<div class="wall">
+  <div class="frame">
+    <div class="board">
+      <!-- Portada -->
+      <section data-view="portada" class="cover">
+        <div>
+          <span class="date">Jueves 4 de diciembre</span>
+          <h1 class="chalky">Anfiteatro</h1>
+          <p>Clase de Cirugía General, HGR 72. Pase al frente y escoja su grado.</p>
+          <div class="grades" id="grades"></div>
+          <button class="doc" type="button">Entrar como la Dra. Hernández</button>
+        </div>
+        <svg class="diagram chalky draw" viewBox="0 0 520 520" id="diagram" aria-label="Dibujo de los cuadrantes del abdomen"></svg>
+      </section>
+
+      <!-- En vivo -->
+      <section data-view="durante" hidden>
+        <div class="live-head">
+          <h2 class="chalky">Abdomen agudo, R2</h2>
+          <div class="timer chalky">7:42<small>minutos que quedan</small></div>
+        </div>
+        <p class="key">Cada rayita es una pregunta contestada; la quinta tacha el grupo.</p>
+        <ul class="roll" id="roll"></ul>
+      </section>
+
+      <!-- Resultados -->
+      <section data-view="resultados" hidden>
+        <div class="res">
+          <div>
+            <h2 class="chalky">Promedio del grupo</h2>
+            <span class="avg chalky">7.0<svg viewBox="0 0 300 180" preserveAspectRatio="none" class="draw"><path d="M30 90 C20 20 280 10 286 84 C292 160 40 176 18 100 C14 80 40 56 80 44" stroke="var(--pink)" stroke-width="5" pathLength="1"/></svg></span>
+            <p style="margin:4px 0 0">Aprobaron los 13. Nadie llegó a 8.</p>
+            <svg class="chart chalky draw" viewBox="0 0 520 300" id="chart"></svg>
+          </div>
+          <div>
+            <h2 class="chalky">Lista</h2>
+            <svg class="chart chalky" viewBox="0 0 520 330" id="list"></svg>
+            <div class="homework">
+              <svg viewBox="0 0 130 110" class="chalky draw"><rect x="6" y="6" width="118" height="98" rx="20" stroke="#f1efe6" stroke-width="2.4" pathLength="1"/><path d="M65 6 V104 M6 55 H124" stroke="#f1efe6" stroke-width="1.4" stroke-dasharray=".02 .03" pathLength="1"/><circle cx="96" cy="82" r="7" stroke="#f0a3b5" stroke-width="3" pathLength="1"/><path d="M34 82 C50 70 70 74 86 80" stroke="#f2d16b" stroke-width="2.4" pathLength="1"/></svg>
+              <b class="chalky">Tarea</b><br>Repasar el signo de Rovsing: solo 4 de 13 lo contestaron bien. Al presionar la fosa iliaca izquierda duele la derecha.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <nav class="tray" aria-label="Pantallas">
+    <button class="piece" data-screen="portada" style="--c:var(--chalk)"><i></i>Portada</button>
+    <button class="piece" data-screen="durante" style="--c:var(--yel)"><i></i>En vivo</button>
+    <button class="piece" data-screen="resultados" style="--c:var(--pink)"><i></i>Resultados</button>
+    <a class="eraser" href="index.html"><i></i>Otras maquetas</a>
+  </nav>
+</div>
+<script src="datos.js"></script>
+<script>
+  const D = ANF;
+  const GC = { R1: 'var(--blue)', R2: 'var(--yel)', R3: 'var(--pink)', R4: 'var(--chalk)' };
+  grades.innerHTML = D.grades.map((g) => `<button class="g chalky" style="--c:${GC[g.g]}"><b>${g.g}</b><span>${g.name}, ${g.n}</span></button>`).join('');
+
+  // Dibujo de gis: abdomen con sus 9 regiones y el punto de McBurney (se traza solo)
+  const P = (d, c = '#f1efe6', w = 3, delay = 0) => `<path d="${d}" stroke="${c}" stroke-width="${w}" pathLength="1" style="animation-delay:${delay}s"/>`;
+  diagram.innerHTML =
+    P('M150 40 C110 120 100 220 108 300 C116 400 170 470 260 480 C350 470 404 400 412 300 C420 220 410 120 370 40', '#f1efe6', 4, 0) +
+    P('M200 70 V470', '#f1efe6', 1.8, .7) + P('M320 70 V470', '#f1efe6', 1.8, .8) +
+    P('M112 200 H408', '#f1efe6', 1.8, .9) + P('M112 330 H408', '#f1efe6', 1.8, 1) +
+    P('M248 262 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0', '#f1efe6', 2.4, 1.2) +
+    `<circle cx="345" cy="385" r="10" stroke="#f0a3b5" stroke-width="4" pathLength="1" style="animation-delay:1.5s"/>` +
+    P('M260 262 L345 385', '#f0a3b5', 2, 1.6) +
+    P('M360 400 C400 430 430 430 470 410', '#f2d16b', 2.4, 1.9) +
+    `<text x="400" y="450" style="fill:#f2d16b">McBurney</text>` +
+    `<text x="214" y="150">epigastrio</text><text x="232" y="410">hipogastrio</text><text x="124" y="275" style="font-size:17px">flanco der.</text>`;
+
+  // Rayitas de conteo
+  const tally = (n, color) => {
+    let s = '', x = 6;
+    for (let k = 0; k < n; k++) {
+      if (k > 0 && k % 5 === 4) { s += `<path d="M${x - 58} 34 L${x - 2} 10" stroke="${color}" stroke-width="3" pathLength="1" style="animation-delay:${k * .1}s"/>`; x += 18; continue; }
+      s += `<path d="M${x} 8 L${x + 3} 38" stroke="${color}" stroke-width="3" pathLength="1" style="animation-delay:${k * .1}s"/>`; x += 14;
+    }
+    return s;
+  };
+  roll.innerHTML = D.residents.map((r) => {
+    const n = r.st === 'done' ? 8 : r.ans, col = r.st === 'alert' ? '#f0a3b5' : r.st === 'done' ? '#f2d16b' : '#f1efe6';
+    let marks = tally(n, col);
+    if (r.st === 'alert') marks += `<path d="M150 6 C180 -4 210 40 170 44 C140 46 136 14 160 8" stroke="#f0a3b5" stroke-width="2" pathLength="1"/>`;
+    return `<li data-st="${r.st}"><span class="nm chalky">${r.name}</span><svg class="chalky draw" viewBox="0 0 340 46">${marks}</svg>
+      <span class="stt chalky">${r.st === 'done' ? r.grade.toFixed(1) : r.st === 'alert' ? '¡ojo! salió 2 veces' : r.st === 'sala' ? 'no ha empezado' : `${n} de 8`}</span></li>`;
+  }).join('');
+
+  // Gráfica de gis: cuántos residentes en cada rango
+  (() => {
+    const bins = [['< 6', 0], ['6', 3], ['7', 10], ['8', 0], ['9+', 0]];
+    let s = P('M40 250 H500', '#f1efe6', 2.4, 0) + P('M40 250 V20', '#f1efe6', 2.4, .1);
+    bins.forEach(([l, v], i) => {
+      const x = 70 + i * 86, h = v * 21, y = 250 - h;
+      if (v) {
+        s += P(`M${x} 250 L${x + 2} ${y} L${x + 52} ${y + 2} L${x + 54} 250`, v === 10 ? '#f2d16b' : '#9fd0f0', 3, .3 + i * .15);
+        for (let k = 0; k < h; k += 12) s += P(`M${x + 4} ${250 - k} L${x + 50} ${250 - k - 10}`, v === 10 ? '#f2d16b' : '#9fd0f0', 1.2, .6 + i * .15);
+        s += `<text x="${x + 18}" y="${y - 10}">${v}</text>`;
+      }
+      s += `<text x="${x + 14}" y="280">${l}</text>`;
+    });
+    chart.innerHTML = s;
+  })();
+  list.innerHTML = D.results.ranking.map(([n, g], i) => `<text x="0" y="${34 + i * 38}">${i + 1}. ${n}</text><text x="440" y="${34 + i * 38}" style="fill:${g < 6.5 ? '#f0a3b5' : '#f2d16b'};font-size:26px">${g.toFixed(1)}</text>`).join('');
+  anfScreens();
+</script>
+</body>
+</html>

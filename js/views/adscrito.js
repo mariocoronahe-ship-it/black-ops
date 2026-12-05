@@ -189,7 +189,7 @@ function stateBadgeHTML(r) {
     return `<span class="ads-badge is-atencion">Sin entrar aún</span>`;
   }
   if (r.state === 'bloqueado_trampa') {
-    return `<span class="ads-badge is-riesgo">BLOQUEADO (${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'})</span>`;
+    return `<span class="ads-badge is-riesgo">Bloqueado (${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'})</span>`;
   }
   if (r.state === 'entregado') {
     return `<span class="ads-badge is-ok">Entregado · ${r.scorePct ?? 0}%</span>`;
@@ -317,7 +317,7 @@ function importEditorHTML() {
   return `
     <div class="bo-import-editor" data-bo-import>
       <label class="bo-field">
-        <span class="mono">TÍTULO DEL EXAMEN</span>
+        <span class="mono">Título del examen</span>
         <input class="input" data-bo-imp="title" value="${esc(d.title)}" maxlength="80" />
       </label>
       <p class="mono bo-import-summary ${missing ? 'is-bad' : 'is-ok'}">
@@ -383,7 +383,7 @@ function customExamCardHTML(ex) {
   <section class="card bo-control-card bo-import-card">
     <div class="ads-sec-head">
       <div>
-        <p class="mono ads-kicker">PREGUNTAS DE LA DRA. HERNÁNDEZ · ${gradeFilter === 'ALL' ? 'PARA R1–R4' : `SOLO ${gradeFilter}`}</p>
+        <p class="mono ads-kicker">Preguntas de la Dra. Hernández ${gradeFilter === 'ALL' ? 'para R1–R4' : `solo para ${gradeFilter}`}</p>
         <h2>Subir examen (Word)</h2>
       </div>
     </div>
@@ -523,7 +523,7 @@ function rosterCardHTML(r, ex, idx) {
         <div class="bo-rc-row">${stateBadgeHTML(r)} ${r.hasJoined ? browserChipHTML(r) : ''}</div>
         <div class="bo-rc-row mono muted">Última señal: ${esc(r.lastSeenLabel)} · ${esc(r.tema)}</div>
         <div class="bo-rc-row">${antiCheatHTML(r)}</div>
-        ${r.state === 'entregado' && r.missTopics?.length ? `<div class="bo-rc-row bo-rc-miss"><span class="mono">TEMAS A REPASAR</span><ul>${r.missTopics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+        ${r.state === 'entregado' && r.missTopics?.length ? `<div class="bo-rc-row bo-rc-miss"><span class="mono">Temas a repasar</span><ul>${r.missTopics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
         <div class="bo-rc-actions">
           ${r.locked ? `<button type="button" class="btn btn-sm btn-glow" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
           ${r.state === 'entregado' && !ex.released?.[r.id] ? `<button type="button" class="btn btn-sm btn-ghost" data-bo-unlock="${esc(r.id)}" data-bo-release>Liberar sesión cerrada</button>` : ''}
@@ -604,22 +604,22 @@ function panoramaHTML(rows, ex) {
     <header class="bo-pano-head">
       <div class="bo-pano-title">
 
-        <h2>MONITOREO EN VIVO · EVALUACIÓN GLOBAL · ${group}</h2>
+        <h2>Monitoreo en vivo, evaluación global de ${group}</h2>
       </div>
       <div class="bo-pano-sum">
         <b>${ex.active ? 'EXAMEN EN CURSO' : 'SALA DE ESPERA'}</b>
-        <span class="mono">${ex.active ? 'EN EXAMEN' : 'CONECTADOS'}: <em>${ex.active ? inExam : joined}</em> RESIDENTES / ALERTAS ACTIVAS <em class="${alerts ? 'is-red' : ''}">[${String(alerts).padStart(2, '0')}]</em></span>
+        <span class="mono">${ex.active ? 'EN EXAMEN' : 'CONECTADOS'}: <em>${ex.active ? inExam : joined}</em> Residentes y alertas activas <em class="${alerts ? 'is-red' : ''}">[${String(alerts).padStart(2, '0')}]</em></span>
       </div>
       <div class="bo-pano-clockbox">
         <span class="bo-pano-clock mono" data-pano-clock>${panoClockText(ex)}</span>
-        <small class="mono">${ex.active && ex.startedAt ? 'TIEMPO TRANSCURRIDO' : 'HORA LOCAL'}</small>
+        <small class="mono">${ex.active && ex.startedAt ? 'Tiempo transcurrido' : 'Hora local'}</small>
       </div>
     </header>
     <div class="bo-pano-grid" role="list">
-      ${shown.length ? shown.map((x) => panoTileHTML(x.r, ex)).join('') : '<p class="bo-pano-empty mono">SIN ALERTAS ACTIVAS · TODO EN ORDEN</p>'}
+      ${shown.length ? shown.map((x) => panoTileHTML(x.r, ex)).join('') : '<p class="bo-pano-empty mono">Sin alertas: todo en orden</p>'}
     </div>
     <footer class="bo-pano-foot-bar mono">
-      <button type="button" class="nx-btn ${panoAlertsOnly ? 'is-on' : ''}" data-bo-pano-filter>${panoAlertsOnly ? 'VER TODOS' : 'FILTRAR ALERTAS'} <em>[${String(alerts).padStart(2, '0')}]</em></button>
+      <button type="button" class="nx-btn ${panoAlertsOnly ? 'is-on' : ''}" data-bo-pano-filter>${panoAlertsOnly ? 'Ver todos' : 'Solo alertas'} <em>[${String(alerts).padStart(2, '0')}]</em></button>
     </footer>
   </section>`;
 }
@@ -735,29 +735,29 @@ function messagesHTML(ex) {
   const nameOf = (id) => (id === 'all' ? 'Todos' : ALL_RESIDENTS.find((r) => r.id === id)?.name || id);
   const left = 280 - (msgDraft.text || '').length;
   return `<section class="card bo-msg-card" data-bo-msgform>
-    <p class="mono ads-kicker">ENVIAR</p>
+    <p class="mono ads-kicker">Enviar</p>
     <div class="bo-msg-grid">
-      <label class="bo-field"><span class="mono">PARA</span>
+      <label class="bo-field"><span class="mono">Para</span>
         <select class="input" data-bo-msg="to">
           <option value="all" ${msgDraft.to === 'all' ? 'selected' : ''}>Todos los residentes (R1–R4)</option>
           ${ALL_RESIDENTS.map((r) => `<option value="${r.id}" ${msgDraft.to === r.id ? 'selected' : ''}>[${esc(r.grade)}] ${esc(r.name)}</option>`).join('')}
         </select>
       </label>
-      <div class="bo-field"><span class="mono">TIPO</span>
+      <div class="bo-field"><span class="mono">Tipo</span>
         <div class="bo-msg-kind" role="radiogroup">
           <button type="button" role="radio" aria-checked="${msgDraft.kind === 'mensaje'}" class="${msgDraft.kind === 'mensaje' ? 'is-on' : ''}" data-bo-msgkind="mensaje">Mensaje<small>Banner arriba</small></button>
           <button type="button" role="radio" aria-checked="${msgDraft.kind === 'alerta'}" class="${msgDraft.kind === 'alerta' ? 'is-on is-alert' : ''}" data-bo-msgkind="alerta">Alerta<small>Ventana + tono suave</small></button>
         </div>
       </div>
     </div>
-    <label class="bo-field"><span class="mono">TEXTO <small class="muted" data-bo-msg-left>${left}</small></span>
+    <label class="bo-field"><span class="mono">Texto <small class="muted" data-bo-msg-left>${left}</small></span>
       <textarea class="input bo-msg-text" rows="3" maxlength="280" placeholder="Escriba su mensaje…" data-bo-msg="text">${esc(msgDraft.text || '')}</textarea>
     </label>
     <div class="bo-msg-tpl">${MSG_TEMPLATES.map((x, i) => `<button type="button" class="bo-chip" data-bo-msgtpl="${i}">${esc(x)}</button>`).join('')}</div>
     <button type="button" class="btn btn-glow bo-msg-send" data-bo-act="msg-send" ${msgBusy ? 'disabled' : ''}>${msgBusy ? 'Enviando…' : msgDraft.kind === 'alerta' ? 'Enviar alerta' : 'Enviar mensaje'}</button>
   </section>
   <section class="card bo-msg-card">
-    <p class="mono ads-kicker">ENVIADOS</p>
+    <p class="mono ads-kicker">Enviados</p>
     ${list.length ? `<ul class="bo-msg-sent">${list.map((m) => `<li class="${m.kind === 'alerta' ? 'is-alert' : ''}">
       <span class="mono">${m.kind === 'alerta' ? 'Alerta' : 'Mensaje'} ${esc(nameOf(m.to))} · ${esc(fmtClockTime(m.at))}</span>
       <p>${esc(m.text)}</p></li>`).join('')}</ul>` : '<p class="muted mono">Todavía no ha enviado mensajes.</p>'}
@@ -925,7 +925,7 @@ function renderInner() {
   <section class="card bo-control-card">
     <div class="ads-sec-head">
       <div>
-        <p class="mono ads-kicker">CONFIGURACIÓN Y DISPARO POR GRADO</p>
+        <p class="mono ads-kicker">Configuración y lanzamiento por grado</p>
         <h2>Consola de Mando · Evaluación ${targetGrade === 'ALL' ? 'R1–R4' : targetGrade}</h2>
       </div>
       <div class="bo-control-actions">
@@ -935,7 +935,7 @@ function renderInner() {
 
     <div class="bo-config-grid${useCustomSource(ex) ? ' is-4' : ''}">
       <label class="bo-field">
-        <span class="mono">GRADO A EVALUAR</span>
+        <span class="mono">Grado a evaluar</span>
         <select class="input" data-bo-cfg="targetGrade">
           <option value="ALL" ${targetGrade === 'ALL' ? 'selected' : ''}>Todos los grados (R1–R4 · ${ALL_RESIDENTS.length})</option>
           <option value="R1" ${targetGrade === 'R1' ? 'selected' : ''}>Solo R1 · Primer Año (${RESIDENTS_BY_GRADE.R1.length})</option>
@@ -945,32 +945,32 @@ function renderInner() {
         </select>
       </label>
       <label class="bo-field">
-        <span class="mono">PREGUNTAS</span>
+        <span class="mono">Preguntas</span>
         <select class="input" data-bo-cfg="source">
           <option value="banco" ${useCustomSource(ex) ? '' : 'selected'}>Banco CALOT (por tema)</option>
           ${ex.custom ? `<option value="custom" ${useCustomSource(ex) ? 'selected' : ''}>${esc(ex.custom.title)} (${ex.custom.count})</option>` : ''}
         </select>
       </label>
       ${useCustomSource(ex) ? '' : `<label class="bo-field">
-        <span class="mono">MÓDULO DEL EXAMEN</span>
+        <span class="mono">Módulo del examen</span>
         <select class="input" data-bo-cfg="topic">
           ${TOPIC_OPTIONS.map((t) => `<option value="${t.id}" ${formDraft.topic === t.id ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
         </select>
       </label>
       <label class="bo-field">
-        <span class="mono">REACTIVOS</span>
+        <span class="mono">Reactivos</span>
         <select class="input" data-bo-cfg="questionCount">
           ${[10, 15, 20, 25, 30].map((n) => `<option value="${n}" ${Number(formDraft.questionCount) === n ? 'selected' : ''}>${n} preguntas</option>`).join('')}
         </select>
       </label>`}
       <label class="bo-field">
-        <span class="mono">TIEMPO LÍMITE</span>
+        <span class="mono">Tiempo límite</span>
         <select class="input" data-bo-cfg="durationMin">
           ${[15, 20, 30, 45, 60, 90].map((m) => `<option value="${m}" ${Number(formDraft.durationMin) === m ? 'selected' : ''}>${m} minutos</option>`).join('')}
         </select>
       </label>
       <label class="bo-field">
-        <span class="mono">CANDADO ANTI-TRAMPA</span>
+        <span class="mono">Candado contra salidas</span>
         <select class="input" data-bo-cfg="strictMode">
           <option value="2strikes" ${formDraft.strictMode === '2strikes' ? 'selected' : ''}>Bloquear a la 2.ª salida de pantalla</option>
           <option value="1strike" ${formDraft.strictMode === '1strike' ? 'selected' : ''}>Muerte súbita (bloquear a la 1.ª salida)</option>
@@ -1114,10 +1114,10 @@ function vigilanceSummaryHTML(rows, ex) {
   ];
   return `<section class="card bo-vig">
     <div class="bo-vig-stats">
-      <div class="${blocked.length ? 'is-hot' : ''}"><b>${blocked.length}</b><span class="mono">BLOQUEADOS</span></div>
-      <div><b>${out.length}</b><span class="mono">CON SALIDAS</span></div>
-      <div><b>${ints.length}</b><span class="mono">INTERRUPCIONES</span></div>
-      <div><b>${rows.filter((r) => r.isOnline).length}</b><span class="mono">EN LÍNEA</span></div>
+      <div class="${blocked.length ? 'is-hot' : ''}"><b>${blocked.length}</b><span class="mono">Bloqueados</span></div>
+      <div><b>${out.length}</b><span class="mono">Con salidas</span></div>
+      <div><b>${ints.length}</b><span class="mono">Interrupciones</span></div>
+      <div><b>${rows.filter((r) => r.isOnline).length}</b><span class="mono">En línea</span></div>
     </div>
     ${items.length ? `<ul class="bo-vig-list">${items.join('')}</ul>` : `<p class="muted mono">${ex.active ? 'Nadie ha salido de la pantalla.' : 'Sin incidencias registradas.'}</p>`}
   </section>`;

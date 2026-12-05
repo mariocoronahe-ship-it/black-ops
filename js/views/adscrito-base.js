@@ -5,6 +5,7 @@ import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261210c';
 import { esc, toast } from '../ui.js?v=20261210c';
 import { inkRing } from '../fx/atlas.js?v=20261210c';
 import { boSfx } from '../fx/bo-sfx.js?v=20261210c';
+import { isDemo } from '../fx/demo-mode.js?v=20261210c';
 import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261210c';
 import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261210c';
 import { topbarHTML } from './anf-topbar.js?v=20261210c';
@@ -376,7 +377,7 @@ export function bindBase(root, go) {
     if (!root.isConnected || !root.querySelector('.bx-view')) return;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.bx-view')) {
-      root.querySelectorAll('.fx-sync').forEach((el) => { el.className = 'fx-sync is-saved'; el.textContent = 'Guardado y sincronizado (cifrado)'; });
+      if (!isDemo()) root.querySelectorAll('.fx-sync').forEach((el) => { el.className = 'fx-sync is-saved'; el.textContent = 'Guardado y sincronizado (cifrado)'; });
       return;
     }
     go();

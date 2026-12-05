@@ -7,13 +7,17 @@
    ========================================================================== */
 import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from './perfil.js?v=20261210c';
 import { adminExamAction } from './fx/exam-lockdown.js?v=20261210c';
+import { isDemo } from './fx/demo-mode.js?v=20261210c';
 
 const LS = 'bo:exp:v1';
 export const TESIS_ETAPAS = ['Idea', 'Protocolo', 'Registro (SIRELCIS)', 'Aprobado por comité', 'Recolección de datos', 'Análisis', 'Redacción', 'Entregada'];
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const blank = () => ({ records: {}, history: [], weights: { evals: 50, exams: 25, puem: 25 }, updatedAt: 0 });
+// En modo demostración el expediente se llena con datos de ejemplo y nunca se guarda
+const DEMO = isDemo();
 let state = (() => {
+  if (DEMO) return demoState();
   try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.records) return { ...blank(), ...s }; } catch {}
   return blank();
 })();
@@ -47,7 +51,7 @@ export function rec(id) {
   return r;
 }
 
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
+function saveLocal() { if (DEMO) return; try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
 
 export function updateExp(fn, { silent = false } = {}) {
   fn(state);
@@ -60,6 +64,7 @@ export function updateExp(fn, { silent = false } = {}) {
 }
 
 async function pushExp() {
+  if (DEMO) { syncState = 'saved'; emit(); return; }
   try {
     await adminExamAction('exp_save', { data: state });
     syncState = 'saved';
@@ -70,7 +75,7 @@ async function pushExp() {
 }
 
 export async function pullExp() {
-  if (pulled) return;
+  if (pulled || DEMO) return;
   pulled = true;
   try {
     const r = await adminExamAction('exp_get');

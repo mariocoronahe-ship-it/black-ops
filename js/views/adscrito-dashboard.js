@@ -106,17 +106,17 @@ function statsRowHTML(m, exam, now) {
       ${meterCardHTML(m.avg, { label: 'Promedio global', sub: m.avg == null ? 'aún sin respuestas' : `${countLabel(m.people.filter((p) => p.pct != null).length, 'residente', 'residentes')} · ${STATUS_TXT(m.avg)}${m.people.some((p) => p.pct != null && !p.submitted) ? ' · en curso' : ''}`, status: m.avg == null ? 'is-none' : STATUS(m.avg) })}
       ${meterCardHTML(m.people.length ? m.progress : null, { label: 'Avance del grupo', sub: `${m.people.reduce((a, p) => a + p.answered, 0)} de ${m.people.length * m.N} respuestas`, status: 'is-info' })}
       <div class="bo-dash-tile">
-        <span class="mono">ENTREGADOS</span>
+        <span class="mono">Entregados</span>
         <b>${submitted}<small>/${m.people.length || 0}</small></b>
         <div class="bo-dash-mini"><i style="width:${m.people.length ? (submitted / m.people.length) * 100 : 0}%"></i></div>
       </div>
       <div class="bo-dash-tile ${exam.active && endTs - now < 5 * 60000 ? 'is-hot' : ''}">
-        <span class="mono">TIEMPO RESTANTE</span>
+        <span class="mono">Tiempo restante</span>
         <b data-bo-clock="${endTs}">${clock}</b>
         <small class="muted">${exam.durationMin || 20} min en total</small>
       </div>
       <div class="bo-dash-tile ${cheaters ? 'is-alert' : ''}">
-        <span class="mono">CON SALIDAS</span>
+        <span class="mono">Con salidas</span>
         <b>${cheaters}<small>/${m.people.length || 0}</small></b>
         <small class="muted">${countLabel(m.people.reduce((a, p) => a + p.exits.length, 0), 'salida', 'salidas')} · ${countLabel(m.people.reduce((a, p) => a + p.ints.length, 0), 'interrupción', 'interrupciones')}</small>
       </div>
@@ -213,7 +213,7 @@ function perQuestionHTML(m) {
   return `
     <section class="card bo-dash-card">
       <div class="ads-sec-head">
-        <div><p class="mono ads-kicker">QUÉ CONTESTÓ EL GRUPO</p><h2>Respuestas por pregunta</h2></div>
+        <div><p class="mono ads-kicker">Qué contestó el grupo</p><h2>Respuestas por pregunta</h2></div>
         <div class="bo-legend mono"><span><i class="sw is-ok"></i>Correcta</span><span><i class="sw is-distractor"></i>Distractor más elegido</span><span><i class="sw is-wrong"></i>Otra incorrecta</span></div>
       </div>
       <ol class="bo-pq-list">${rows}</ol>
@@ -317,7 +317,7 @@ export function dashboardSectionHTML(sec, rows, exam, results, now = Date.now())
     return `<section class="card bo-dash-card">${head('CLASIFICACIÓN', 'Ranking')}${rankingHTML(m)}</section>`;
   }
   if (sec === 'vigilancia') {
-    return `<section class="card bo-dash-card">${head('VIGILANCIA ANTI-TRAMPA', 'Salidas e interrupciones')}${cheatTimelineHTML(m, exam, now)}</section>`;
+    return `<section class="card bo-dash-card">${head('Vigilancia de salidas', 'Salidas e interrupciones')}${cheatTimelineHTML(m, exam, now)}</section>`;
   }
   return '';
 }
@@ -338,7 +338,7 @@ export function dashboardHTML(rows, exam, results, now = Date.now()) {
 
     <section class="card bo-dash-card">
       <div class="ads-sec-head">
-        <div><p class="mono ads-kicker">PREGUNTA EN VIVO</p><h2>¿Dónde va cada residente?</h2></div>
+        <div><p class="mono ads-kicker">Pregunta en vivo</p><h2>¿Dónde va cada residente?</h2></div>
         <span class="mono muted">Pase el cursor o toque una casilla para ver el detalle</span>
       </div>
       ${liveMatrixHTML(m, exam)}
@@ -348,11 +348,11 @@ export function dashboardHTML(rows, exam, results, now = Date.now()) {
 
     <div class="bo-dash-split">
       <section class="card bo-dash-card">
-        <div class="ads-sec-head"><div><p class="mono ads-kicker">CLASIFICACIÓN</p><h2>Ranking</h2></div></div>
+        <div class="ads-sec-head"><div><p class="mono ads-kicker">Clasificación</p><h2>Ranking</h2></div></div>
         ${rankingHTML(m)}
       </section>
       <section class="card bo-dash-card">
-        <div class="ads-sec-head"><div><p class="mono ads-kicker">VIGILANCIA ANTI-TRAMPA</p><h2>Salidas e interrupciones</h2></div></div>
+        <div class="ads-sec-head"><div><p class="mono ads-kicker">Vigilancia de salidas</p><h2>Salidas e interrupciones</h2></div></div>
         ${cheatTimelineHTML(m, exam, now)}
       </section>
     </div>`;

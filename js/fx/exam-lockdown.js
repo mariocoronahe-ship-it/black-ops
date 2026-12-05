@@ -13,6 +13,7 @@ import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=2026
 import { esc, toast } from '../ui.js?v=20261210c';
 import { detectCurrentBrowser } from './browser-check.js?v=20261210c';
 import { gradeSeal } from './atlas.js?v=20261210c';
+import { isDemo } from './demo-mode.js?v=20261210c';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -187,7 +188,8 @@ let lockedHash = '';
 
 const BROWSER = (() => {
   const b = detectCurrentBrowser();
-  return TEST_MULTI_TAB && !b.allowed ? { ...b, allowed: true, testMode: true } : b;
+  // En modo demostración el examen se puede ver desde cualquier navegador (nada se manda al servidor)
+  return (TEST_MULTI_TAB || isDemo()) && !b.allowed ? { ...b, allowed: true, testMode: true } : b;
 })();
 export const currentBrowserInfo = () => BROWSER;
 
@@ -254,11 +256,11 @@ function showClosedScreen(f, reviewItems = []) {
     <div class="bo-closed-card nx-film">
       <p class="bo-closed-kicker mono">Anfiteatro · Coordinación docente</p>
       <h1 class="bo-closed-title" data-bo-closed-title>${f.confirmed === false ? 'Respuestas guardadas' : 'Examen entregado'}<span>Sesión cerrada</span></h1>
-      <div class="bo-closed-name">${esc(String(f.name || 'Residente').toUpperCase())}</div>
+      <div class="bo-closed-name">${esc(String(f.name || 'Residente'))}</div>
       <div class="bo-closed-meta mono">
-        <div><span>ENTREGADO</span><b>${esc(hora)} h</b></div>
-        <div><span>FECHA</span><b>${esc(fecha)}</b></div>
-        ${f.topic ? `<div><span>EXAMEN</span><b>${esc(f.topic)}</b></div>` : ''}
+        <div><span>Entregado</span><b>${esc(hora)} h</b></div>
+        <div><span>Fecha</span><b>${esc(fecha)}</b></div>
+        ${f.topic ? `<div><span>Examen</span><b>${esc(f.topic)}</b></div>` : ''}
       </div>
       <p class="bo-closed-msg" data-bo-closed-status>${f.confirmed === false ? 'Tus respuestas están guardadas en este dispositivo. Esperando confirmación del servidor.' : 'Tus respuestas quedaron selladas y enviadas a la Dra. Hernández.'}</p>
       ${f.pct != null ? `<p class="bo-closed-grade mono">Calificación: ${esc(f.pct)}%</p>` : ''}
@@ -673,14 +675,14 @@ function launchBlockedScreen(exam, p) {
   const link = `${location.origin}${location.pathname}`;
   root.innerHTML = `
     <div class="nx-film bo-takeover-stage">
-      <div class="bo-takeover-badge mono">PROTOCOLO ANFITEATRO · NAVEGADOR NO PERMITIDO</div>
+      <div class="bo-takeover-badge mono">Anfiteatro: este navegador no está permitido</div>
       <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || p.grade || '')}</span>
-      <h1>CAMBIA DE <em>NAVEGADOR</em></h1>
+      <h1>Cambia de <em>navegador</em></h1>
       <p class="bo-takeover-lead">Este examen solo se puede presentar en <b>Safari (iPhone)</b> o <b>Chrome (Android)</b>. Copia el link y ábrelo ahí.</p>
       <div class="bo-takeover-rules mono">
-        <div><span>RESIDENTE</span><b>${esc(p.name)} (${esc(p.grade || p.ciclo || '')})</b></div>
-        <div><span>DETECTADO</span><b class="bo-browser-bad">${esc(BROWSER.label)}</b></div>
-        <div><span>EXAMEN</span><b>${esc(exam.topicLabel || 'Cirugía General')}</b></div>
+        <div><span>Residente</span><b>${esc(p.name)} (${esc(p.grade || p.ciclo || '')})</b></div>
+        <div><span>Detectado</span><b class="bo-browser-bad">${esc(BROWSER.label)}</b></div>
+        <div><span>Examen</span><b>${esc(exam.topicLabel || 'Cirugía General')}</b></div>
       </div>
       ${BROWSER.reason ? `<p class="muted mono" style="margin:0;font-size:12px">${esc(BROWSER.reason)}</p>` : ''}
       <div class="bo-blocked-link mono">${esc(link)}</div>
@@ -801,60 +803,107 @@ function runLockIntro(root, timers, resuming) {
   });
 }
 
+/* Revelación de la calificación: unos 6 s con suspenso.
+   0.0 s  la sala se oscurece y aparece «Examen entregado» letra por letra
+   0.8 s  se dibujan las gradas del anfiteatro alrededor del sello
+   1.6 s  el número sube despacio, con latidos, y frena al final (suspenso)
+   4.6 s  golpe: el número se fija, salpica la tinta y se escribe el veredicto
+   5.4 s  aciertos, barra y el botón para ver el repaso */
+const REVEAL = { title: 0, arcs: 800, count: 1600, impact: 4600, after: 5400, close: 10500 };
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const g = root.dataset?.g || perfil()?.grade || 'R2';
-  const ink = GRADE_INK[g] || '#8e2440';
+  const gradeInk = GRADE_INK[g] || '#8e2440';
   const verdict = pct == null ? 'En revisión' : pct >= 90 ? 'Sobresaliente' : pct >= 80 ? 'Muy bien' : pct >= 60 ? 'Aprobado' : 'Por reforzar';
   const tone = pct == null ? 'is-wait' : pct >= 80 ? 'is-high' : pct >= 60 ? 'is-mid' : 'is-low';
-  const drops = Array.from({ length: 22 }, (_, i) => {
-    const a = (i / 22) * Math.PI * 2 + (i % 3) * 0.2;
-    const d = 120 + (i * 37) % 90;
-    return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--s:${4 + (i * 7) % 9}px;--d:${(i % 6) * 40}ms"></i>`;
+  // El color cuenta el resultado: vino si hay que reforzar, ámbar si aprobó justo, el del grado si salió bien
+  const ink = tone === 'is-low' ? '#8e2440' : tone === 'is-mid' ? '#a8741a' : gradeInk;
+  const letters = (txt, base = 0, step = 38) => [...txt].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--d:${base + i * step}ms">${esc(ch)}</span>`)).join('');
+  const drops = Array.from({ length: 28 }, (_, i) => {
+    const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.2;
+    const d = 120 + (i * 37) % 110;
+    return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--s:${4 + (i * 7) % 10}px;--d:${(i % 6) * 40}ms"></i>`;
   }).join('');
+  // Tres gradas que se dibujan alrededor del número (el logo de Anfiteatro, en grande)
+  const arcs = [118, 104, 90].map((r, i) => `<path d="M${130 - r} 150A${r} ${r} 0 0 1 ${130 + r} 150" pathLength="1" style="--k:${i}"/>`).join('');
   root.innerHTML = `
-    <section class="nx-film nx-score ax-score ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
-      <p class="nx-lbl">Anfiteatro · Entrega · ${esc(g)}</p>
-      <h2>${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}</h2>
+    <section class="nx-film nx-score ax-score anf-reveal ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
+      <p class="anf-rv-kick">Anfiteatro, entrega de ${esc(g)}</p>
+      <h2 class="anf-rv-title" aria-label="${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}"><span aria-hidden="true">${letters(confirmed ? 'Examen entregado' : 'Respuestas guardadas')}</span></h2>
       <p class="ax-score-name">${esc(name)}</p>
       <div class="ax-score-dial">
+        <svg class="anf-rv-arcs" viewBox="0 0 260 160" aria-hidden="true">${arcs}</svg>
         <span class="ax-score-burst" aria-hidden="true">${reduced ? '' : drops}</span>
         <svg class="ax-score-ring" viewBox="0 0 120 120" aria-hidden="true">
           <circle cx="60" cy="60" r="52" pathLength="100"/>
-          <circle class="is-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${pct ?? 0} 100"/>
+          <circle class="is-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" data-bo-ring/>
         </svg>
         <span class="ax-score-org" aria-hidden="true">${gradeSeal(g, { size: 92, cls: 'ax-score-plate' })}</span>
-        <p class="nx-score-value" data-bo-score>${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
+        <p class="nx-score-value" data-bo-score aria-live="off">${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
       </div>
-      <p class="ax-score-verdict">${verdict}</p>
-      ${pct == null ? '<p>Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits">${correct} de ${total} aciertos</p>
-      <div class="ax-score-bar" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
-      <button class="nx-btn" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
+      <svg class="anf-rv-ecg" viewBox="0 0 300 40" aria-hidden="true"><path d="M0 22H96l8-12 8 24 9-30 9 32 7-14H300" pathLength="1"/></svg>
+      <p class="ax-score-verdict" aria-label="${verdict}"><span aria-hidden="true">${letters(verdict, 0, 55)}</span></p>
+      ${pct == null ? '<p class="anf-rv-late">Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits anf-rv-late">${correct} de ${total} aciertos</p>
+      <div class="ax-score-bar anf-rv-late" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
+      <button class="nx-btn anf-rv-late" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
+      <p class="anf-rv-sr" role="status">${pct == null ? 'Calificación en revisión' : `Calificación: ${pct}%. ${verdict}. ${correct} de ${total} aciertos.`}</p>
     </section>`;
   root.classList.add('is-score');
+  const card = root.querySelector('.anf-reveal');
   const value = root.querySelector('[data-bo-score]');
+  const ring = root.querySelector('[data-bo-ring]');
   const button = root.querySelector('[data-bo-view-review]');
-  const start = performance.now();
   let frame = 0;
-  let timer;
+  const timers = [];
   const finish = () => {
-    clearTimeout(timer);
+    timers.forEach(clearTimeout);
     cancelAnimationFrame(frame);
     if (root.isConnected) onDone();
   };
   button.addEventListener('click', finish, { once: true });
-  button.focus({ preventScroll: true });
-  if (!reduced && pct != null) {
-    const tick = (now) => {
-      if (!root.isConnected) return;
-      const k = Math.min(1, Math.max(0, (now - start - 350) / 1900));
-      value.textContent = `${Math.round(pct * (1 - (1 - k) ** 3))}%`;
-      if (k < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+  const at = (ms, fn) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+  const showAll = () => {
+    if (pct != null) { value.textContent = `${pct}%`; ring.setAttribute('stroke-dasharray', `${pct} 100`); }
+    card.classList.add('is-arcs', 'is-counting', 'is-impact', 'is-after');
+  };
+  if (reduced || pct == null) {
+    showAll();
+    boSfx('scoreReveal', pct);
+  } else {
+    card.classList.add('is-dim');
+    at(REVEAL.arcs, () => card.classList.add('is-arcs'));
+    at(REVEAL.count, () => {
+      card.classList.add('is-counting');
+      // Sube rápido y frena mucho al final: los últimos puntos tardan, como en una urna
+      const dur = REVEAL.impact - REVEAL.count;
+      let lastShown = -1, lastBeat = 0;
+      const t0 = performance.now();
+      const tick = (now) => {
+        if (!root.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur);
+        const e = 1 - (1 - k) ** 4;
+        const v = Math.round(pct * e);
+        if (v !== lastShown) {
+          value.textContent = `${v}%`;
+          ring.setAttribute('stroke-dasharray', `${(pct * e).toFixed(2)} 100`);
+          lastShown = v;
+        }
+        // Latido: cada vez más espaciado conforme se acerca el número final
+        if (now - lastBeat > 140 + k * 520) { lastBeat = now; boSfx('examStep'); card.classList.remove('is-beat'); void card.offsetWidth; card.classList.add('is-beat'); }
+        if (k < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    });
+    at(REVEAL.impact, () => {
+      value.textContent = `${pct}%`;
+      ring.setAttribute('stroke-dasharray', `${pct} 100`);
+      card.classList.add('is-impact');
+      boSfx('scoreReveal', pct);
+    });
+    at(REVEAL.after, () => { card.classList.add('is-after'); button.focus({ preventScroll: true }); });
   }
-  boSfx('scoreReveal', pct);
-  timer = setTimeout(finish, 5200);
+  // Con o sin animación, la pantalla se queda lo suficiente para leer la calificación
+  timers.push(setTimeout(finish, reduced ? 7000 : REVEAL.close));
 }
 
 function strikeRuleText(exam) {
@@ -1187,18 +1236,18 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card is-locked">
-          <span class="bo-cheat-tag mono">EXAMEN BLOQUEADO POR SISTEMA ANTI-TRAMPA</span>
+          <span class="bo-cheat-tag mono">Examen bloqueado por salir de la pantalla</span>
           <h2>Se detectó salida de la aplicación</h2>
           <p>Acumulaste <b>${n} ${n === 1 ? 'salida' : 'salidas'}</b> de pantalla${lastTxt ? ` (última: ${lastTxt})` : ''}.</p>
           <p class="muted">Tu pantalla ha quedado bloqueada y se notificó en vivo al monitor de la <b>Dra. Araceli Hernández Vargas</b>. Espera a que autorice tu desbloqueo desde su panel.</p>
-          <div class="bo-cheat-pulse mono">ESPERANDO AUTORIZACIÓN DOCENTE EN LÍNEA…</div>
+          <div class="bo-cheat-pulse mono">Esperando que la Dra. Hernández te autorice…</div>
         </div>
       `;
     } else if (last) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card">
-          <span class="bo-cheat-tag mono">ALERTA ANTI-TRAMPA · FALTA REGISTRADA (${n})</span>
+          <span class="bo-cheat-tag mono">Saliste de la pantalla: falta registrada (${n})</span>
           <h2>No salgas de la pantalla del examen</h2>
           <p>Se registró que ${esc(lastTxt)}. El incidente ya quedó registrado en el monitor en vivo de la Dra. Hernández.</p>
           <p class="muted">${exam.strictMode === 'warn' ? 'Cada salida queda grabada en tu reporte final.' : 'En la siguiente salida tu examen se bloqueará automáticamente.'}</p>
@@ -1255,7 +1304,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       <div class="bo-exam-shell">
         <header class="bo-exam-head">
           <div>
-            <span class="mono bo-exam-kicker">Examen departamental ${esc(grade)} · ${esc(exam.topicLabel || 'CIRUGÍA GENERAL')}</span>
+            <span class="mono bo-exam-kicker">Examen departamental ${esc(grade)} · ${esc(exam.topicLabel || 'Cirugía General')}</span>
             <h2>${esc(p.name)} <small class="mono muted">· Reactivo ${st.qIdx + 1} de ${N}</small></h2>
           </div>
           <div class="bo-exam-meta mono">
@@ -1369,7 +1418,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     cheatModal.hidden = false;
     cheatModal.innerHTML = `
       <div class="bo-cheat-card bo-confirm-card">
-        <span class="bo-cheat-tag mono">${clean ? 'LISTO PARA ENTREGAR' : 'REVISA ANTES DE ENTREGAR'}</span>
+        <span class="bo-cheat-tag mono">${clean ? 'Listo para entregar' : 'Revisa antes de entregar'}</span>
         <h2>${clean ? `Contestaste las ${N} preguntas` : '¿Entregar de todos modos?'}</h2>
         ${unanswered.length ? `<p>Sin contestar: ${unanswered.map((n) => `<button type="button" class="bo-chip" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}
         ${flagged.length ? `<p>Marcadas para revisar: ${flagged.map((n) => `<button type="button" class="bo-chip is-flag" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}

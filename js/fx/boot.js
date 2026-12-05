@@ -117,17 +117,68 @@ function renderRevealCardHTML(prof) {
   `;
 }
 
-function renderOrbitHTML() {
+/* Portada: el anfiteatro visto de frente. Cada grada es un grado (R4 junto a la mesa,
+   R1 hasta arriba) y cada asiento es un residente. Nada gira: las gradas se dibujan,
+   los asientos se van ocupando y la lámpara respira. */
+const TIER_R = { R4: 104, R3: 160, R2: 216, R1: 272 };
+const CX = 300, CY = 352;
+const arc = (r) => `M${CX - r} ${CY}A${r} ${r} 0 0 1 ${CX + r} ${CY}`;
+
+function renderTheatreHTML() {
+  let seatN = 0;
+  const tiers = GRADE_META.slice().reverse().map((g, t) => {
+    const r = TIER_R[g.key];
+    const n = Math.max(1, (RESIDENTS_BY_GRADE[g.key] || []).length);
+    const seats = Array.from({ length: n }, (_, i) => {
+      const a = Math.PI * (1.06 + 0.88 * (n === 1 ? 0.5 : i / (n - 1)));
+      const x = (CX + r * Math.cos(a)).toFixed(1), y = (CY + r * Math.sin(a)).toFixed(1);
+      return `<circle class="anf-seat" cx="${x}" cy="${y}" r="7.5" style="--i:${seatN++};--j:${i}"/>`;
+    }).join('');
+    return `<g class="anf-tier" data-g="${g.key}" data-grade="${g.key}" style="--t:${t}">
+        <path class="anf-tier-band" d="${arc(r)}"/>
+        <path class="anf-tier-line" d="${arc(r + 24)}" pathLength="1"/>
+        ${seats}
+        <text class="anf-tier-tag" x="${CX + r}" y="${CY + 26}">${g.key}</text>
+      </g>`;
+  }).join('');
+  return `
+    <svg class="anf-theatre" viewBox="0 0 600 420" aria-hidden="true">
+      <defs>
+        <radialGradient id="anfBeam" cx="50%" cy="0%" r="100%">
+          <stop offset="0" stop-color="#fff6dc" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#fff6dc" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g class="anf-par" data-depth="6">
+        <path class="anf-floor" d="M8 ${CY}H592" pathLength="1"/>
+        ${tiers}
+      </g>
+      <g class="anf-par" data-depth="14">
+        <path class="anf-beam" d="M282 196L222 ${CY - 6}H378L318 196Z" fill="url(#anfBeam)"/>
+        <g class="anf-lamp">
+          <path d="M300 150V184" />
+          <path d="M270 200Q300 176 330 200Z" class="anf-lamp-head"/>
+        </g>
+        <g class="anf-table">
+          <rect x="250" y="${CY - 22}" width="100" height="12" rx="6"/>
+          <path d="M268 ${CY - 10}V${CY}M332 ${CY - 10}V${CY}"/>
+        </g>
+        <path class="anf-ecg" d="M150 398H262l7-10 6 18 7-28 7 30 6-10H392" pathLength="1"/>
+      </g>
+    </svg>`;
+}
+
+function renderGradeButtons() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
     return `
-    <span class="anf-sat" style="--a:${i * 90 + 45}deg" data-g="${g.key}">
-      <button type="button" class="anf-sat-in" data-grade="${g.key}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
-        <b>${g.key}</b><small>${esc(g.label)}</small>
-      </button>
-    </span>`;
+      <button type="button" class="anf-grade" data-g="${g.key}" data-grade="${g.key}" style="--i:${i}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+        <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+      </button>`;
   }).join('');
 }
+
+const splitLetters = (s) => [...s].map((ch, i) => `<span style="--l:${i}">${ch}</span>`).join('');
 
 export function renderBootPortadaHTML() {
   const dark = getTheme() === 'dark';
@@ -137,20 +188,18 @@ export function renderBootPortadaHTML() {
         <span data-portada-theme-lbl>${dark ? 'Modo claro' : 'Negro OLED'}</span>
       </button>
       <div class="nx-pshell">
-        <div class="anf-docente" data-docente-stage>
-          <header class="anf-brand">${anfLogo(64, 'anf-logo-big')}<h1 id="bo-portal-title" class="nx-title"><em>Anfiteatro</em></h1>
-            <p>Evaluación de residentes · Cirugía General HGR 72</p></header>
-          <div class="anf-orbit">
-            <div class="anf-rings" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="anf-spin">${renderOrbitHTML()}</div>
-            <div class="anf-center">
-              <span class="anf-seal" aria-hidden="true">AH</span>
+        <div class="anf-docente anf-cover" data-docente-stage>
+          <div class="anf-side">
+          <header class="anf-brand">${anfLogo(64, 'anf-logo-big')}<h1 id="bo-portal-title" class="nx-title" aria-label="Anfiteatro"><em aria-hidden="true">${splitLetters('Anfiteatro')}</em></h1>
+            <p>Evaluación de residentes de Cirugía General, HGR 72</p></header>
+          <div class="anf-center">
+            <span class="anf-seal" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1"/><circle cx="50" cy="50" r="40" pathLength="1"/></svg><b>AH</b></span>
+            <div>
               <span class="anf-kick">Coordinación de enseñanza</span>
-              <h2 class="anf-name">Dra. Araceli<em>Hernández Vargas</em></h2>
-              <span class="anf-role">Profesora titular · HGR 72</span>
+              <h2 class="anf-name">Dra. Araceli <em>Hernández Vargas</em></h2>
+              <span class="anf-role">Profesora titular del HGR 72</span>
             </div>
           </div>
-          <p class="anf-hint">¿Eres residente? <b>Toca tu grado</b> en el círculo.</p>
           <div class="nx-film anf-login" data-docente-panel>
             <p class="anf-login-k">Acceso de la Dra. Hernández</p>
             <form class="anf-form" data-boot-login novalidate>
@@ -161,6 +210,12 @@ export function renderBootPortadaHTML() {
               <button type="submit" class="nx-btn pri anf-go">Entrar →</button>
             </form>
             <p class="nx-dmsg" data-boot-msg aria-live="polite"></p>
+          </div>
+          </div>
+          <div class="anf-stage" data-anf-stage>
+            ${renderTheatreHTML()}
+            <p class="anf-hint">¿Eres residente? <b>Elige tu grado</b> para entrar.</p>
+            <div class="anf-grades">${renderGradeButtons()}</div>
           </div>
         </div>
 
@@ -427,12 +482,43 @@ export function wireBootPortada(container, onEnter) {
   const onSearch = () => paintRoster();
 
   const onHover = (e) => {
-    const hit = e.target.closest?.('.anf-sat-in, .nx-pcard, .anf-go');
+    const hit = e.target.closest?.('.anf-grade, .anf-tier, .nx-pcard, .anf-go');
     if (!hit || hit.contains(e.relatedTarget)) return;
     if (rosterList?.classList.contains('has-pick')) return;
     boSfx('hover');
   };
   const onFirstGesture = () => unlockBoSfx();
+
+  // Anfiteatro de la portada: profundidad al mover el cursor y residentes que "llegan" a su asiento
+  const stage = container.querySelector('[data-anf-stage]');
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let parRaf = 0, pingTimer = 0;
+  const onStageMove = (e) => {
+    if (calm || parRaf) return;
+    parRaf = requestAnimationFrame(() => {
+      parRaf = 0;
+      const b = stage.getBoundingClientRect();
+      const dx = (e.clientX - b.left) / b.width - 0.5, dy = (e.clientY - b.top) / b.height - 0.5;
+      stage.querySelectorAll('.anf-par').forEach((g) => {
+        const d = Number(g.dataset.depth) || 0;
+        g.style.transform = `translate(${(dx * d).toFixed(1)}px, ${(dy * d * 0.6).toFixed(1)}px)`;
+      });
+    });
+  };
+  const onStageLeave = () => stage.querySelectorAll('.anf-par').forEach((g) => { g.style.transform = ''; });
+  const ping = () => {
+    const seats = stage?.querySelectorAll('.anf-seat');
+    if (seats?.length && !document.hidden && stage.offsetParent) {
+      const s = seats[Math.floor(Math.random() * seats.length)];
+      s.classList.remove('is-ping'); void s.getBoundingClientRect(); s.classList.add('is-ping');
+    }
+    pingTimer = window.setTimeout(ping, 900 + Math.random() * 900);
+  };
+  if (stage) {
+    stage.addEventListener('pointermove', onStageMove);
+    stage.addEventListener('pointerleave', onStageLeave);
+    if (!calm) pingTimer = window.setTimeout(ping, 3200);
+  }
 
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
@@ -443,6 +529,10 @@ export function wireBootPortada(container, onEnter) {
   document.addEventListener('keydown', onKey);
 
   return () => {
+    window.clearTimeout(pingTimer);
+    cancelAnimationFrame(parRaf);
+    stage?.removeEventListener('pointermove', onStageMove);
+    stage?.removeEventListener('pointerleave', onStageLeave);
     window.clearTimeout(revealTimer);
     scrambleStops.forEach((stop) => stop());
     container.removeEventListener('mouseover', onHover);

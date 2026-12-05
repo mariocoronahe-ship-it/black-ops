@@ -33,7 +33,7 @@ export function render() {
         <p class="nx-wait-type" data-wait-type>Esperando la señal de inicio…</p>
         <div class="nx-wait-light" aria-hidden="true"></div>
         <div class="nx-wait-meta nx-lbl">
-          <span class="nx-live" data-wait-live><span data-wait-live-txt>EN LÍNEA</span></span>
+          <span class="nx-live" data-wait-live><span data-wait-live-txt>En línea</span></span>
           <span>Hora <b data-wait-clock>--:--:--</b></span>
           <span>Esperando <b data-wait-elapsed>00:00</b></span>
         </div>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfiteatro · 5 direcciones de diseño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box} body{margin:0;font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif;background:#1b1f22;color:#eef0ee}
+  header{max-width:1240px;margin:0 auto;padding:48px 24px 10px}
+  h1{margin:0;font-weight:800;font-variation-settings:'wdth' 80;font-size:clamp(36px,5vw,64px);line-height:1;letter-spacing:-.03em}
+  header p{color:#a9b2ae;max-width:58ch;margin:12px 0 0}
+  .grid{max-width:1240px;margin:0 auto;padding:24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px}
+  a.card{display:block;text-decoration:none;color:inherit;border-radius:20px;overflow:hidden;background:#262b2f;box-shadow:0 0 0 1px #ffffff14;transition:transform .35s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}
+  a.card:hover,a.card:focus-visible{transform:translateY(-6px);box-shadow:0 0 0 2px #fff4dc,0 30px 50px -30px #000}
+  a.card:focus-visible{outline:none}
+  .shot{position:relative;height:270px;overflow:hidden;background:#111}
+  .shot iframe{position:absolute;top:0;left:0;width:1280px;height:900px;border:0;transform:scale(.3);transform-origin:0 0;pointer-events:none}
+  .txt{padding:16px 20px 22px}
+  .txt b{display:block;font-size:22px;font-weight:700;font-variation-settings:'wdth' 85}
+  .txt span{color:#a9b2ae}
+  @media (min-width:1100px){.shot iframe{transform:scale(.3)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cinco formas de vestir Anfiteatro</h1>
+  <p>Cada una parte de un objeto real de cirugía y lo convierte en la interfaz. Abra cualquiera y use los controles de arriba o de un lado para ver Portada, En vivo y Resultados.</p>
+</header>
+<main class="grid">
+  <a class="card" href="1-campo.html"><div class="shot"><iframe src="1-campo.html?s=durante" loading="lazy" tabindex="-1" title="Vista previa"></iframe></div><div class="txt"><b>Campo estéril</b><span>Cada respuesta es un punto de sutura; la navegación es la charola de instrumental.</span></div></a>
+  <a class="card" href="2-cenital.html"><div class="shot"><iframe src="2-cenital.html?s=durante" loading="lazy" tabindex="-1" title="Vista previa"></iframe></div><div class="txt"><b>Quirófano cenital</b><span>Vista desde la lámpara: los residentes alrededor de la mesa y la luz sigue al cursor.</span></div></a>
+  <a class="card" href="3-indicaciones.html"><div class="shot"><iframe src="3-indicaciones.html?s=durante" loading="lazy" tabindex="-1" title="Vista previa"></iframe></div><div class="txt"><b>Hoja de evaluación</b><span>Formato del hospital en tabla de clip, palomitas de bolígrafo y sello de aprobado.</span></div></a>
+  <a class="card" href="4-laboratorio.html"><div class="shot"><iframe src="4-laboratorio.html?s=durante" loading="lazy" tabindex="-1" title="Vista previa"></iframe></div><div class="txt"><b>Laboratorio</b><span>Tubos que se llenan con el avance y un reporte con rangos de referencia.</span></div></a>
+  <a class="card" href="5-pizarron.html"><div class="shot"><iframe src="5-pizarron.html?s=portada" loading="lazy" tabindex="-1" title="Vista previa"></iframe></div><div class="txt"><b>Pizarrón de clase</b><span>Gis de colores, rayitas de conteo y el abdomen dibujado a mano.</span></div></a>
+</main>
+<script>
+  // Las miniaturas son las maquetas reales a 1280 px, escaladas al ancho de cada tarjeta
+  const fit = () => document.querySelectorAll('.shot').forEach((s) => {
+    const k = s.clientWidth / 1280, f = s.querySelector('iframe');
+    f.style.transform = `scale(${k})`; f.style.height = `${s.clientHeight / k}px`;
+  });
+  addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>
