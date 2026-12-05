@@ -1,27 +1,27 @@
-import './fx/demo-mode.js?v=20261210c';
-import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261210c';
-import { playIntro, prefetchIntro } from './fx/intro.js?v=20261210c';
-import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261210c';
-import { icon } from './icons.js?v=20261210c';
-import { INTRO_PENDING } from "./fx/boot.js?v=20261210c";
-import { markBody, isOwner, isAdscrito } from "./perfil.js?v=20261210c";
-import * as S from './scroll.js?v=20261210c';
-import { esc, toast } from './ui.js?v=20261210c';
-import { createOrb } from './fx/orb.js?v=20261210c';
-import { createNeuralField } from './fx/synapse.js?v=20261210c';
-import { initCalotAI } from './ai.js?v=20261210c';
-import { PORTAL_MODULES, playModulePortal, playWingEntrance, playSubPortal, hasSubPortal } from './fx/portal.js?v=20261210c';
+import './fx/demo-mode.js?v=20261205a';
+import { runAiHackSequence, mountInitialBootGate, playRoleIntro, BOOT_KEY } from './fx/boot.js?v=20261205a';
+import { playIntro, prefetchIntro } from './fx/intro.js?v=20261205a';
+import { isVoiceOn, setVoiceOn, speak } from './fx/voice.js?v=20261205a';
+import { icon } from './icons.js?v=20261205a';
+import { INTRO_PENDING } from "./fx/boot.js?v=20261205a";
+import { markBody, isOwner, isAdscrito } from "./perfil.js?v=20261205a";
+import * as S from './scroll.js?v=20261205a';
+import { esc, toast } from './ui.js?v=20261205a';
+import { createOrb } from './fx/orb.js?v=20261205a';
+import { createNeuralField } from './fx/synapse.js?v=20261205a';
+import { initCalotAI } from './ai.js?v=20261205a';
+import { PORTAL_MODULES, playModulePortal, playWingEntrance, playSubPortal, hasSubPortal } from './fx/portal.js?v=20261205a';
 
 let lastSubScene = null;
-import { AMBIENT_MODES, SFX_PACKS, getAudioState, setAmbient, setSfxPack, setMuted, setMusicVol, setFxVol, toggleMusic, isMusicPlaying, onAudioChange, playUiSfx } from './fx/audio.js?v=20261210c';
-import { store, loadStoreData } from './store.js?v=20261210c';
-import { initSync, onStatus, getCode, createCode, linkCode, unlink, syncNow } from './sync.js?v=20261210c';
-import * as portada from './views/portada.js?v=20261210c';
-import * as espera from './views/espera.js?v=20261210c';
-import { mountNxRoom } from './fx/nx-room.js?v=20261210c';
-import { startInkFx } from './fx/ink-fx.js?v=20261210c';
-import * as hgr72 from './views/hgr72.js?v=20261210c';
-import * as pendientes from './views/pendientes.js?v=20261210c';
+import { AMBIENT_MODES, SFX_PACKS, getAudioState, setAmbient, setSfxPack, setMuted, setMusicVol, setFxVol, toggleMusic, isMusicPlaying, onAudioChange, playUiSfx } from './fx/audio.js?v=20261205a';
+import { store, loadStoreData } from './store.js?v=20261205a';
+import { initSync, onStatus, getCode, createCode, linkCode, unlink, syncNow } from './sync.js?v=20261205a';
+import * as portada from './views/portada.js?v=20261205a';
+import * as espera from './views/espera.js?v=20261205a';
+import { mountNxRoom } from './fx/nx-room.js?v=20261205a';
+import { startInkFx } from './fx/ink-fx.js?v=20261205a';
+import * as hgr72 from './views/hgr72.js?v=20261205a';
+import * as pendientes from './views/pendientes.js?v=20261205a';
 
 mountNxRoom();
 startInkFx();
@@ -36,17 +36,17 @@ const VIEWS = {
 
 // Vistas con datos pesados: se importan al entrar por primera vez (misma URL que en el resto de importadores).
 const LAZY_VIEWS = {
-  resumenes: () => import('./views/resumenes.js?v=20261210c'),
-  inicio: () => import('./views/inicio.js?v=20261210c'),
-  aprende: () => import('./views/aprende.js?v=20261210c'),
-  repasa: () => import('./views/repasa.js?v=20261210c'),
-  puem: () => import('./views/puem.js?v=20261210c'),
-  recursos: () => import('./views/recursos.js?v=20261210c'),
-  juegos: () => import('./views/juegos.js?v=20261210c'),
-  stats: () => import('./views/stats.js?v=20261210c'),
-  adscrito: () => import('./views/adscrito.js?v=20261210c'),
-  biblioteca: () => import("./views/biblioteca.js?v=20261210c"),
-  ranking: () => import('./views/ranking.js?v=20261210c'),
+  resumenes: () => import('./views/resumenes.js?v=20261205a'),
+  inicio: () => import('./views/inicio.js?v=20261205a'),
+  aprende: () => import('./views/aprende.js?v=20261205a'),
+  repasa: () => import('./views/repasa.js?v=20261205a'),
+  puem: () => import('./views/puem.js?v=20261205a'),
+  recursos: () => import('./views/recursos.js?v=20261205a'),
+  juegos: () => import('./views/juegos.js?v=20261205a'),
+  stats: () => import('./views/stats.js?v=20261205a'),
+  adscrito: () => import('./views/adscrito.js?v=20261205a'),
+  biblioteca: () => import("./views/biblioteca.js?v=20261205a"),
+  ranking: () => import('./views/ranking.js?v=20261205a'),
 };
 const loadedViews = {};
 // Vistas que además necesitan los datos del store (questions, progreso por tema, casos).
@@ -210,7 +210,7 @@ async function openCmdPalette() {
   let TEMARIO_APRENDE = [];
   let CATALOGO_RECURSOS = [];
   try {
-    [{ TEMARIO_PUEM }, { TEMARIO_APRENDE }, { CATALOGO_RECURSOS }] = await Promise.all([import('./data/temario_puem.js?v=20261210c'), import('./data/temario_aprende.js?v=20261210c'), import('./data/catalogo_recursos.js?v=20261210c')]);
+    [{ TEMARIO_PUEM }, { TEMARIO_APRENDE }, { CATALOGO_RECURSOS }] = await Promise.all([import('./data/temario_puem.js?v=20261205a'), import('./data/temario_aprende.js?v=20261205a'), import('./data/catalogo_recursos.js?v=20261205a')]);
   } catch { /* sin conexión: solo secciones, resúmenes y juegos */ }
   const m = document.getElementById('modal');
   const items = [
@@ -286,7 +286,7 @@ function shell() {
   }
   document.querySelector('.hud').innerHTML = `
     <span class="hud-line top" aria-hidden="true"></span><span class="hud-line bottom" aria-hidden="true"></span><span class="hud-flare" aria-hidden="true"></span>
-    <a class="hud-brand" href="#/inicio" aria-label="Inicio de CALOT-OS"><img class="hud-logo-img" src="assets/calot-logo.png?v=20261210c" alt="CALOT-OS"><div class="hud-brand-txt"><span class="wordmark"><b>ca</b>lot<em class="os-pill">OS</em></span><small><span class="rol-res">Cirugía · R2</span><span class="rol-ads">Adscrito · Cirugía</span></small></div></a>
+    <a class="hud-brand" href="#/inicio" aria-label="Inicio de CALOT-OS"><img class="hud-logo-img" src="assets/calot-logo.png?v=20261205a" alt="CALOT-OS"><div class="hud-brand-txt"><span class="wordmark"><b>ca</b>lot<em class="os-pill">OS</em></span><small><span class="rol-res">Cirugía · R2</span><span class="rol-ads">Adscrito · Cirugía</span></small></div></a>
     <nav class="hud-nav" aria-label="Secciones">${STUDY_NAV.map(hudItem).join('<i class="hud-sep" aria-hidden="true"></i>')}<i class="hud-guardia-sep" aria-hidden="true"></i>${hudGuardiaItem(GUARDIA_NAV)}<i class="hud-sep is-adscrito-only" aria-hidden="true"></i><a class="hud-item is-adscrito-only" href="#/adscrito" data-to="adscrito">${icon('eye', 'ic3d')}<span>Monitoreo</span></a></nav>
     <div class="hud-right">${ligaBtn()}${themeBtn()}${audioBtn()}${cmdkBtn()}${syncBtn()}${orbBtn()}</div>`;
   const tab = (to) => navLink(NAV.find((n) => n.to === to));
@@ -307,7 +307,7 @@ function shell() {
   window.addEventListener('resize', placeFlare);
   wireMagneticHud();
   // Monitor Anfiteatro de Examen (pulso en sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen)
-  import('./fx/exam-lockdown.js?v=20261210c').then((m) => m.initExamLockdownMonitor()).catch(() => {});
+  import('./fx/exam-lockdown.js?v=20261205a').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 
   const menu = document.getElementById('fab-menu');
   menu.innerHTML = `

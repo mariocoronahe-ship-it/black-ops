@@ -1,8 +1,8 @@
 // Biblioteca R1–R4: resúmenes detallados, breves, perlas y casos clínicos del contenido completo (Drive).
-import { md, esc } from '../ui.js?v=20261210c';
-import { YEARS } from '../data/temario_puem.js?v=20261210c';
-import { allowedYear, perfil } from '../perfil.js?v=20261210c';
-import { TIPOS, loadTopics } from '../contenido.js?v=20261210c';
+import { md, esc } from '../ui.js?v=20261205a';
+import { YEARS } from '../data/temario_puem.js?v=20261205a';
+import { allowedYear, perfil } from '../perfil.js?v=20261205a';
+import { TIPOS, loadTopics } from '../contenido.js?v=20261205a';
 
 export const section = 'resumenes';
 

@@ -1,8 +1,8 @@
 // Chat de retroalimentación en el HUD.
 // Tester: cajón «Retroalimentación con Mario». Mario: bandeja con una pestaña por tester.
-import { icon } from './icons.js?v=20261210c';
-import { PROFILES } from './perfil.js?v=20261210c';
-import { subscribe, send, unread, unreadTotal, markRead, threadHTML, deliveryMode, myChannels, myRole } from './feedback.js?v=20261210c';
+import { icon } from './icons.js?v=20261205a';
+import { PROFILES } from './perfil.js?v=20261205a';
+import { subscribe, send, unread, unreadTotal, markRead, threadHTML, deliveryMode, myChannels, myRole } from './feedback.js?v=20261205a';
 
 const TAGS = ['Bug', 'Idea', 'Me gustó', 'Confuso'];
 let mounted = false;
