@@ -3,8 +3,8 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205f';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261205f';
+import { esc } from '../ui.js?v=20261205g';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261205g';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';
@@ -76,7 +76,7 @@ const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 export const LIVE_VIEWS = [
   { id: 'bloques', label: 'Bloques de avance', hint: 'Progreso pregunta a pregunta', ic: 'grid' },
   { id: 'panorama', label: 'Panorámica y espejo', hint: 'Mosaico y pantalla en vivo', ic: 'live' },
-  { id: 'red', label: 'Red y pulso en vivo', hint: 'Átomos por grado y ECG', ic: 'net' },
+  { id: 'red', label: 'Red en vivo', hint: 'Cada residente como un punto que late', ic: 'net' },
   { id: 'matriz', label: 'Matriz por pregunta', hint: 'Tabla residente × reactivo', ic: 'chart' },
   { id: 'tarjetas', label: 'Tarjetas detalladas', hint: 'Navegador y bitácora individual', ic: 'users' },
   { id: 'vigilancia', label: 'Vigilancia y salidas', hint: 'Bloqueos e interrupciones', ic: 'shield' },

@@ -2,15 +2,15 @@
    Anfiteatro · Portada de «Examen en vivo» (láminas de atlas + red molecular)
    01 Preparar  → láminas: consola (grabado, sello, reloj, pasos) y mensajes.
    02 En vivo   → lámina grande con la red molecular de residentes (canvas),
-                  vigilancia (electrocardiograma), progreso (vasos de tinta)
+                  vigilancia (quién salió), progreso (vasos de tinta)
                   y medallones de conectados.
    03 Resultados→ histograma grabado con campana y podio en relieve.
-   El panel se redibuja cada pocos segundos: la red, el ECG y las partículas
-   viven en un motor de módulo que sobrevive al redibujado (el canvas y el
-   ECG se reinsertan en su hueco), así nada parpadea ni vuelve a empezar.
+   El panel se redibuja cada pocos segundos: la red y las partículas
+   viven en un motor de módulo que sobrevive al redibujado (el canvas se
+   reinserta en su hueco), así nada parpadea ni vuelve a empezar.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205f';
-import { inkMark } from '../fx/atlas.js?v=20261205f';
+import { esc } from '../ui.js?v=20261205g';
+import { inkMark } from '../fx/atlas.js?v=20261205g';
 
 const GC_LIGHT = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 const GC_DARK = { R1: '#5ba4f5', R2: '#34d399', R3: '#fbbf24', R4: '#fb5678' };
@@ -38,7 +38,7 @@ const E = {
   canvas: null, ctx: null, W: 0, H: 0, dpr: 1,
   nodes: new Map(), edges: [], key: '', rows: [], lanes: [],
   parts: [], flashes: [], hover: null, raf: 0,
-  ecg: null, ecgPath: null, spikes: [], x0: 0, lastEcg: 0, lastArc: 0,
+  lastArc: 0,
   prev: null, nums: new Map(), tip: null,
 };
 
@@ -52,14 +52,6 @@ function ensureCanvas() {
   c.addEventListener('pointerleave', () => setHover(null));
   E.canvas = c;
   E.ctx = c.getContext('2d');
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'hx-ecg');
-  svg.setAttribute('viewBox', '0 0 400 120');
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `<g class="hx-ecg-grid">${Array.from({ length: 21 }, (_, i) => `<line x1="${i * 20}" y1="0" x2="${i * 20}" y2="120"/>`).join('')}${Array.from({ length: 7 }, (_, i) => `<line x1="0" y1="${i * 20}" x2="400" y2="${i * 20}"/>`).join('')}</g><path/>`;
-  E.ecg = svg;
-  E.ecgPath = svg.querySelector('path');
 }
 
 function size() {
@@ -255,26 +247,6 @@ function drawNet(t) {
   if (E.hover && E.tip?.classList.contains('is-on')) { E.tip.style.left = `${E.hover.x}px`; E.tip.style.top = `${E.hover.y}px`; }
 }
 
-function drawEcg(t) {
-  if (!E.ecgPath || t - E.lastEcg < 60) return;
-  E.lastEcg = t;
-  const live = E.lanes.length > 0;
-  const pts = [];
-  for (let i = 0; i <= 400; i += 4) {
-    const k = (i + E.x0) % 100;
-    let y = 70;
-    if (live) {
-      if (k > 40 && k < 44) y = 62; else if (k >= 44 && k < 47) y = 28; else if (k >= 47 && k < 50) y = 86; else if (k >= 50 && k < 54) y = 70; else if (k > 64 && k < 74) y = 66;
-    }
-    for (const s of E.spikes) { const d = Math.abs(i - (s - E.x0)); if (d < 8) y = 6 + d * 3; }
-    pts.push(`${i},${y}`);
-  }
-  E.ecgPath.setAttribute('d', `M${pts.join(' L')}`);
-  E.ecgPath.classList.toggle('is-hot', E.spikes.some((s) => s - E.x0 > 0 && s - E.x0 < 400));
-  if (!reduced()) E.x0 += 3;
-  E.spikes = E.spikes.filter((s) => s - E.x0 > -20);
-}
-
 function drawArcs(t) {
   if (t - E.lastArc < 1000) return;
   E.lastArc = t;
@@ -291,7 +263,6 @@ function frame(t) {
   if (!document.hidden) {
     size();
     drawNet(t);
-    drawEcg(t);
     drawArcs(t);
   }
   E.raf = requestAnimationFrame(frame);
@@ -398,7 +369,7 @@ export function salaStripHTML(sala, { compact = false } = {}) {
 }
 
 /* ======================= Marcado de la portada ======================= */
-export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sala = null } = {}) {
+export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sala = null, onlyLive = false } = {}) {
   E.lanes = lanes.slice();
   const done = rows.filter((r) => r.state === 'entregado');
   const joined = rows.filter((r) => r.hasJoined).length;
@@ -406,6 +377,7 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
   const answering = rows.filter((r) => r.state === 'en_examen').length;
   const locked = rows.filter((r) => r.state === 'bloqueado_trampa').length;
   const exits = rows.reduce((a, r) => a + (r.strikes || 0), 0);
+  const outList = rows.filter((r) => r.state === 'bloqueado_trampa' || r.strikes > 0).sort((p, q) => (q.state === 'bloqueado_trampa') - (p.state === 'bloqueado_trampa') || q.strikes - p.strikes);
   const msgs = Array.isArray(ex.msgs) ? ex.msgs : [];
   const last = msgs[msgs.length - 1] || null;
   const live = lanes.length > 0 || ex.active;
@@ -446,7 +418,7 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
   const head = (n, t, s) => `<header class="hx-sec-h hx-rv"><i>${n}</i><h3>${t}</h3><em>${s}</em></header>`;
 
   return `<nav class="hx-hub" aria-label="Secciones del panel">
-  <section class="hx-sec">${head('01', 'Preparar', 'Antes de empezar')}
+  ${onlyLive ? '' : `  <section class="hx-sec">${head('01', 'Preparar', 'Antes de empezar')}
     <div class="hx-row hx-prep">
       ${plate('consola', 1, leadInk, 'hx-console', `
         <img class="hx-art hx-liver" src="assets/atlas-higado.png" alt="" loading="lazy" decoding="async">
@@ -470,12 +442,12 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
           <small>${last ? `${last.kind === 'alerta' ? 'Alerta' : 'Mensaje'} a ${esc(last.to === 'all' ? 'todos' : residentName(last.to))}${last.at ? ` · ${esc(new Date(last.at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }))}` : ''}` : 'Plantilla sugerida · se envía con un toque'}</small></div>
         <span class="hx-cta">Escribir aviso →</span>`)}
     </div>
-  </section>
-  <section class="hx-sec">${head('02', 'En vivo', 'Mientras contestan')}
+  </section>`}
+  <section class="hx-sec">${onlyLive ? '' : head('02', 'En vivo', 'Mientras contestan')}
     <div class="hx-row hx-live">
       ${plate('panorama', 3, leadInk, 'hx-pano', `
         <div class="hx-art hx-pano-art">${inkMark('chart', { size: 150, cls: 'hx-org' })}</div>
-        <p class="hx-kick">Lám. III · Vista panorámica</p>
+        <p class="hx-kick">Red en vivo</p>
         <h4>${rows.length} residentes · ${live ? `núcleo ${esc(laneLabel)}` : 'sala de espera'}</h4>
         <p class="hx-sub">Cada residente es un átomo: late si contesta, cada respuesta viaja al núcleo y una salida rompe el enlace en rojo. Toque un átomo para verlo en vivo.</p>
         <div class="hx-net-wrap"><span data-hx-slot="net"></span><div class="hx-tip" data-hx-tip></div>
@@ -489,23 +461,23 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
         </div>`)}
       <div class="hx-stack">
         ${plate('vigilancia', 4, '#b3263e', `hx-vig${locked || exits ? ' is-hot' : ''}`, `
-          <p class="hx-kick">Lám. IV · Vigilancia</p>
-          <h4>Pulso del examen</h4>
-          <span data-hx-slot="ecg"></span>
-          <div class="hx-vig-n">${num('exits', exits)}<span>${exits === 1 ? 'salida de pantalla' : 'salidas de pantalla'}${locked ? ` · <strong>${locked} por desbloquear</strong>` : ' · cada pico es un evento'}</span></div>`)}
+          <p class="hx-kick">Vigilancia</p>
+          <h4>${num('exits', exits)} ${exits === 1 ? 'salida de pantalla' : 'salidas de pantalla'}</h4>
+          ${outList.length ? `<ul class="hx-out">${outList.slice(0, 4).map((r) => `<li class="${r.state === 'bloqueado_trampa' ? 'is-locked' : ''}" style="--g:${GC[r.grade] || '#8a7a6c'}"><i>${esc(initials(r))}</i><span><b>${esc(r.short || r.name)}</b><small>${r.state === 'bloqueado_trampa' ? 'Bloqueado, espera su autorización' : `${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'}`}</small></span></li>`).join('')}</ul>${outList.length > 4 ? `<p class="hx-sub">y ${outList.length - 4} más en Vigilancia</p>` : ''}`
+            : '<p class="hx-sub">Nadie ha salido de la pantalla.</p>'}`)}
         ${plate('progreso', 5, leadInk, 'hx-prog', `
-          <p class="hx-kick">Lám. V · Progreso</p>
+          <p class="hx-kick">Progreso</p>
           <h4>Vasos de tinta</h4>
           ${vesselsSVG(rows)}
           <p class="hx-sub">Cada hilo se llena conforme contesta.</p>`)}
         ${plate('perfiles', 6, '#3d5f86', 'hx-res', `
-          <p class="hx-kick">Lám. VI · Residentes</p>
+          <p class="hx-kick">Residentes</p>
           <h4>${num('joined', joined)} de ${rows.length} han entrado</h4>
           <div class="hx-medals">${medals || '<span class="hx-sub">Nadie ha entrado todavía.</span>'}</div>`)}
       </div>
     </div>
   </section>
-  <section class="hx-sec">${head('03', 'Resultados', 'Al terminar')}
+  ${onlyLive ? '' : `  <section class="hx-sec">${head('03', 'Resultados', 'Al terminar')}
     <div class="hx-row hx-results">
       ${plate('stats', 7, '#8e2440', 'hx-stats', `
         <p class="hx-kick">Lám. VII · Estadísticas</p>
@@ -518,7 +490,7 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
         <h4>${top3.length ? 'Podio del grupo' : 'Podio por decidir'}</h4>
         ${podiumSVG(top3)}`)}
     </div>
-  </section>
+  </section>`}
 </nav>`;
 }
 
@@ -529,7 +501,6 @@ export function envivoMount(root, rows) {
   ensureCanvas();
   // Reinsertar las piezas vivas en sus huecos
   hub.querySelector('[data-hx-slot="net"]')?.replaceWith(E.canvas);
-  hub.querySelector('[data-hx-slot="ecg"]')?.replaceWith(E.ecg);
   E.tip = hub.querySelector('[data-hx-tip]');
   E.hover = null;
   delete E.canvas.dataset.boMirror;
@@ -548,7 +519,6 @@ export function envivoMount(root, rows) {
       }
       if ((r.strikes || 0) > p.strikes || (r.state === 'bloqueado_trampa' && p.state !== 'bloqueado_trampa')) {
         E.flashes.push({ id: r.id, t: 0 });
-        E.spikes.push(E.x0 + 380);
       }
     }
   }

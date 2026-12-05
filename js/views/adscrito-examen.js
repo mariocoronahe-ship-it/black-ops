@@ -6,9 +6,9 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205f';
+import { esc } from '../ui.js?v=20261205g';
 
-const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
+export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
 const clip = (s, n = 140) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const sum = (a) => a.reduce((s, x) => s + (Number(x) || 0), 0);
@@ -47,7 +47,7 @@ function blocksHTML(r, st) {
   return `<span class="ex-blocks" style="--n:${n}" aria-label="${filled} de ${n} contestadas">${Array.from({ length: n }, (_, i) => `<i class="${i < filled ? 'is-on' : ''}${i === here ? ' is-here' : ''}"></i>`).join('')}</span>`;
 }
 
-const LV_ICON = {
+export const LV_ICON = {
   exam: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/></svg>',
   out: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8s2.3-4.2 6-4.2S14 8 14 8s-2.3 4.2-6 4.2S2 8 2 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
   locked: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="2" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
@@ -55,7 +55,7 @@ const LV_ICON = {
   nav: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.3l2.1 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   idle: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.2"/></svg>',
 };
-const LV_STATE = { idle: 'Sin entrar', nav: 'En sala de espera', exam: 'Contestando', out: 'Fuera de la pantalla', locked: 'Bloqueado', done: 'Entregó' };
+export const LV_STATE = { idle: 'Sin entrar', nav: 'En sala de espera', exam: 'Contestando', out: 'Fuera de la pantalla', locked: 'Bloqueado', done: 'Entregó' };
 
 // Fila de un residente durante el examen: aro de avance, nombre grande y estado con color
 function liveRowHTML(r, s, i) {

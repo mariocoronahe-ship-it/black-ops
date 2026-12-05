@@ -8,8 +8,8 @@
    Todo es HTML y CSS; los detalles salen al pasar el dedo/ratón (title).
    ========================================================================== */
 
-import { esc } from '../ui.js?v=20261205f';
-import { examOrderFor } from '../fx/exam-lockdown.js?v=20261205f';
+import { esc } from '../ui.js?v=20261205g';
+import { examOrderFor } from '../fx/exam-lockdown.js?v=20261205g';
 
 const clip = (s, n = 70) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -163,7 +163,7 @@ function liveMatrixHTML(m, exam) {
     }).join('');
     const state = p.submitted ? 'Entregado' : p.badBrowser ? 'Navegador no admitido' : p.r.locked ? 'Bloqueado' : exam.active ? 'En examen' : '';
     return `<tr>
-      <th scope="row">${esc(p.r.name)}${state ? `<small class="mono bo-mx-state">${state}</small>` : ''}</th>
+      <th scope="row"><span class="bo-mx-who g-${esc(p.r.grade || '')}"><i>${esc(p.r.ini || '')}</i><span>${esc(p.r.name)}${state ? `<small class="bo-mx-state">${state}</small>` : ''}</span></span></th>
       ${cells}
       <td class="bo-mx-score ${p.pct == null ? '' : STATUS(p.pct)}">${p.pct == null ? '—' : `${p.pct}%`}</td>
     </tr>`;
@@ -265,7 +265,7 @@ function cheatTimelineHTML(m, exam, now) {
         : `${p.r.name} · ${KIND[e.k]} ${fmtS(e.s)} en P${e.q}${e.why ? ` · ${e.why}` : ''}`;
       return `<i class="bo-tl-mark is-${e.k}" style="left:${left}%;${w ? `width:max(6px, ${w}%)` : ''}" title="${esc(tip)}"></i>`;
     }).join('');
-    return `<div class="bo-tl-lane"><span class="bo-tl-name">${esc(p.r.name)}<small class="mono">${p.exits.length} sal. · ${p.ints.length} int.</small></span><div class="bo-tl-track">${marks}</div></div>`;
+    return `<div class="bo-tl-lane"><span class="bo-tl-name"><i class="bo-tl-ini">${esc(p.r.ini || '')}</i><span><b>${esc(p.r.name)}</b><small>${p.exits.length} ${p.exits.length === 1 ? 'salida' : 'salidas'}${p.ints.length ? `, ${p.ints.length} ${p.ints.length === 1 ? 'interrupción' : 'interrupciones'}` : ''}</small></span></span><div class="bo-tl-track">${marks}</div></div>`;
   }).join('');
   const maxQ = Math.max(1, ...m.exitsByQ.map((x) => x.salida + x.interrupcion));
   const bars = m.exitsByQ.map((x, i) => `
@@ -278,7 +278,7 @@ function cheatTimelineHTML(m, exam, now) {
     </div>`).join('');
   return `
     <div class="bo-tl">
-      <div class="bo-tl-axis mono"><span>Inicio</span><span>${fmtClock(span / 2)}</span><span>${exam.active ? 'Ahora' : 'Cierre'} · ${fmtClock(span)}</span></div>
+      <div class="bo-tl-axis"><span>Inicio</span><span>${fmtClock(span / 2)} min</span><span>${exam.active ? 'Ahora' : 'Cierre'}, ${fmtClock(span)} min</span></div>
       ${lanesHTML || '<p class="muted mono bo-dash-empty">Nadie ha salido de la pantalla ni ha tenido interrupciones.</p>'}
     </div>
     <div class="bo-legend mono">
@@ -287,7 +287,7 @@ function cheatTimelineHTML(m, exam, now) {
       <span><i class="sw is-interrupcion"></i>Interrupción (Siri, Gemini…)</span>
       <span><i class="sw-tick"></i>Cambió respuesta tras salir</span>
     </div>
-    <h3 class="bo-dash-h3">¿En qué pregunta se salen?</h3>
+    <h3 class="bo-dash-h3">¿En qué pregunta se salen?</h3><p class="bo-qbars-note">Cada barra suma las salidas e interrupciones ocurridas en esa pregunta.</p>
     <div class="bo-qbars">${bars}</div>`;
 }
 
@@ -308,8 +308,8 @@ export function dashboardSectionHTML(sec, rows, exam, results, now = Date.now())
   }
   if (sec === 'progreso') {
     return `<section class="card bo-dash-card bo-dash-hero">${statsRowHTML(m, exam, now)}</section>
-    <section class="card bo-dash-card">
-      ${head('PREGUNTA EN VIVO', '¿Dónde va cada residente?', '<span class="mono muted">Toque una casilla para ver el detalle</span>')}
+    <section class="card bo-dash-card bo-dash-mx">
+      ${head('Pregunta por pregunta', '¿Dónde va cada residente?', '<span class="bo-mx-hint">Pase el cursor o toque una casilla para ver el detalle</span>')}
       ${liveMatrixHTML(m, exam)}
     </section>`;
   }
@@ -317,7 +317,7 @@ export function dashboardSectionHTML(sec, rows, exam, results, now = Date.now())
     return `<section class="card bo-dash-card">${head('CLASIFICACIÓN', 'Ranking')}${rankingHTML(m)}</section>`;
   }
   if (sec === 'vigilancia') {
-    return `<section class="card bo-dash-card">${head('Vigilancia de salidas', 'Salidas e interrupciones')}${cheatTimelineHTML(m, exam, now)}</section>`;
+    return `<section class="card bo-dash-card bo-dash-vig">${head('Cuándo y en qué pregunta', 'Línea de tiempo de salidas')}${cheatTimelineHTML(m, exam, now)}</section>`;
   }
   return '';
 }

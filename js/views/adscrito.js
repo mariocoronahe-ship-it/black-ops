@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205f';
-import { esc, toast } from '../ui.js?v=20261205f';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205f';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205f';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205f';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205f';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205f';
-import { inkMark } from '../fx/atlas.js?v=20261205f';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205f';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205f';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205f';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205f';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261205f';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205f';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205f';
-import { isDemo, demoSim, startDemoSim } from '../fx/demo-mode.js?v=20261205f';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205g';
+import { esc, toast } from '../ui.js?v=20261205g';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205g';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205g';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205g';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205g';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205g';
+import { inkMark } from '../fx/atlas.js?v=20261205g';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205g';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205g';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205g';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205g';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205g';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205g';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205g';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205g';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -530,7 +530,7 @@ function rosterCardHTML(r, ex, idx) {
   const { st, exits, q, pct } = rosterState(r, ex);
   let qTxt;
   if (st === 'done') qTxt = r.scorePct != null ? `${r.scorePct}%` : 'Terminó';
-  else if (st === 'exam' || st === 'out' || st === 'locked') qTxt = `P ${q}/${r.qTotal}`;
+  else if (st === 'exam' || st === 'out' || st === 'locked') qTxt = `${r.answered} de ${r.qTotal} contestadas`;
   else if (st === 'nav') qTxt = esc(r.section || 'Explorando');
   else qTxt = '—';
   const open = openCardId === r.id;
@@ -538,18 +538,18 @@ function rosterCardHTML(r, ex, idx) {
   const cls = [`s-${st}`, exits ? 'has-exits' : '', open ? 'is-open' : '', fresh ? 'is-newexit' : ''].join(' ');
   ex = board.exams?.[r.grade] || ex;
   return `
-    <article class="bo-rc ${cls}" role="listitem" style="--i:${idx};--p:${pct}">
+    <article class="bo-rc ${cls}" role="listitem" style="--i:${idx};--p:${st === 'done' ? 100 : pct};--g:${G_INK[r.grade]}">
       <button type="button" class="bo-rc-main" data-bo-card="${esc(r.id)}" aria-expanded="${open}" aria-label="${esc(r.name)} · ${ST_LABEL[st]}">
         <span class="bo-rc-top">
-          <span class="bo-rc-ini" aria-hidden="true">${esc(r.ini)}</span>
-          <span class="bo-rc-id"><b>${esc(r.name)}</b><small class="mono">${esc(r.grade)} · #${esc(r.num)}</small></span>
+          ${ringHTML(r, st, st === 'done' ? 100 : pct)}
+          <span class="bo-rc-id"><b>${esc(r.name)}</b><small><em class="pv-grade" style="--g:${G_INK[r.grade]}">${esc(r.grade)}</em>${stateSub(r, st, q)}</small></span>
         </span>
         <span class="bo-rc-mid mono">
           <span class="bo-rc-q">${qTxt}</span>
-          <span class="bo-rc-ex" title="Salidas de pantalla">${exits} ${exits === 1 ? 'salida' : 'salidas'}</span>
+          ${exits ? `<span class="bo-rc-ex" title="Salidas de pantalla">${exits} ${exits === 1 ? 'salida' : 'salidas'}</span>` : ''}
         </span>
         <span class="bo-rc-bar" aria-hidden="true"><i></i></span>
-        <span class="bo-rc-state mono">${ST_LABEL[st]}</span>
+        <span class="bo-rc-state lv-pill is-${st}">${LV_ICON[st]}<span>${LV_STATE[st]}</span></span>
       </button>
       ${open ? `
       <div class="bo-rc-more">
@@ -570,27 +570,12 @@ function rosterCardHTML(r, ex, idx) {
 
 function controlRoomHTML(rows, ex) {
   const states = rows.map((r) => rosterState(r, ex));
-  const total = rows.length;
-  const online = states.filter((x) => x.st !== 'idle').length;
-  const answering = states.filter((x) => x.st === 'exam').length;
-  const done = states.filter((x) => x.st === 'done').length;
-  const alerts = states.filter((x) => x.st === 'out' || x.st === 'locked').length + states.reduce((a, x) => a + (x.st === 'exam' && x.exits ? 1 : 0), 0);
-  const stat = (n, of, label, cls) => `<div class="bo-ctl-stat ${cls}"><b class="mono">${n}${of != null ? `<small>/${of}</small>` : ''}</b><span class="mono">${label}</span></div>`;
   return `
-  <section class="card bo-ctl ${ex.active ? 'is-live' : ''}">
-    <header class="bo-ctl-head">
-      <div class="bo-ctl-title">
-        <span class="mono bo-ctl-kicker">${ex.active ? 'Sala de control, examen en curso' : 'Sala de control, en espera'}</span>
-        <h2>Monitoreo en vivo</h2>
-        <span class="mono muted bo-ctl-hint">Toca una placa para ver detalles</span>
-      </div>
-      <div class="bo-ctl-stats">
-        ${stat(online, total, 'CONECTADOS', 'is-cyan')}
-        ${stat(answering, null, 'CONTESTANDO', 'is-green')}
-        ${stat(done, null, 'TERMINADOS', 'is-blue')}
-        ${stat(alerts, null, 'ALERTAS', alerts ? 'is-red is-hot' : 'is-red')}
-      </div>
+  <section class="lv-card bo-ctl ${ex.active ? 'is-live' : ''}">
+    <header class="lv-head">
+      <div class="lv-title"><h2>Tarjetas de cada residente</h2><p>Toque una tarjeta para ver su navegador, su bitácora y las acciones.</p></div>
     </header>
+    <div class="lv-bar">${liveChipsHTML(states)}</div>
     <div class="bo-roster" role="list">
       ${rows.map((r, i) => rosterCardHTML(r, ex, i)).join('')}
     </div>
@@ -611,49 +596,60 @@ function panoClockText(ex) {
   const d = new Date();
   return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
 }
-function panoTileHTML(r, ex) {
-  const { st, exits, pct } = rosterState(r, ex);
-  const alert = st === 'locked' ? 'red' : st === 'out' ? 'amber' : (st === 'exam' && exits) ? 'warn' : '';
+// Aro de avance con iniciales: lo comparten Panorámica, Tarjetas y Vigilancia
+function ringHTML(r, st, pct, cls = 'lv-ring') {
+  const badge = st === 'locked' || st === 'done' || st === 'out' ? `<i class="lv-ring-badge">${LV_ICON[st]}</i>` : '';
+  return `<span class="${cls} s-${st}" style="--g:${G_INK[r.grade]};--p:${pct}" aria-hidden="true"><span>${esc(r.ini)}</span>${badge}</span>`;
+}
+const stateSub = (r, st, q) => (st === 'exam' || st === 'out' || st === 'locked' ? `Pregunta ${q} de ${r.qTotal}`
+  : st === 'done' ? (r.scorePct != null ? `Calificación ${(r.scorePct / 10).toFixed(1)}` : 'Entregó')
+    : st === 'nav' ? 'En sala de espera' : 'Todavía no entra');
+
+function panoTileHTML(r, ex, i) {
+  const { st, exits, q, pct } = rosterState(r, ex);
   const fresh = Date.now() - (freshExit.get(r.id) || 0) < FRESH_MS;
   const live = ['exam', 'out', 'locked'].includes(st);
-  return `<button type="button" class="nx-film bo-pano-tile s-${st} ${alert ? `is-${alert}` : ''}${fresh ? ' is-newexit' : ''}" data-bo-pano="${esc(r.id)}"${live ? ` data-bo-live="1" title="Ver en vivo a ${esc(r.short || r.name)}"` : ''}>
-    ${live ? '<span class="bo-pano-eye" aria-hidden="true">Ver en vivo</span>' : ''}
-    ${fresh ? '<span class="bo-pano-flag">Salió de la pantalla</span>' : ''}
-    <span class="bo-pano-top"><b class="mono">${esc(r.grade)} · #${esc(r.num)}</b> <span>${esc(r.short || r.name)}</span></span>
-    <span class="mono">${PANO_LABEL[st]}${exits ? ` · ${exits} ${exits === 1 ? 'salida' : 'salidas'}` : ''}</span>
-    ${st === 'idle' ? '' : `<span class="mono">${r.answered}/${r.qTotal} contestadas</span>
-      <progress class="nx-progress" max="100" value="${pct}" aria-label="Preguntas contestadas"></progress>`}
+  const shown = st === 'done' ? 100 : pct;
+  return `<button type="button" class="pv-tile s-${st}${fresh ? ' is-new' : ''}${exits ? ' has-exits' : ''}" data-bo-pano="${esc(r.id)}"${live ? ` data-bo-live="1"` : ''} style="--g:${G_INK[r.grade]};--p:${shown};--i:${i}" title="${live ? `Ver la pantalla de ${esc(r.name)}` : esc(r.name)}">
+    <span class="pv-top">${ringHTML(r, st, shown)}<span class="pv-tags"><em class="pv-grade">${esc(r.grade)}</em>${exits ? `<em class="pv-exits">${exits} ${exits === 1 ? 'salida' : 'salidas'}</em>` : ''}</span></span>
+    <b class="pv-name">${esc(r.name)}</b>
+    <span class="pv-sub">${stateSub(r, st, q)}</span>
+    <span class="pv-bar" aria-hidden="true"><i></i></span>
+    <span class="pv-state">${LV_ICON[st]}<span>${fresh && st !== 'locked' ? 'Acaba de salir' : LV_STATE[st]}</span></span>
+    ${live ? '<span class="pv-eye">Ver pantalla</span>' : ''}
   </button>`;
+}
+
+function liveChipsHTML(states) {
+  const c = (k) => states.filter((x) => x.st === k).length;
+  const chip = (n, label, cls) => `<span class="lv-chip ${cls}${n ? '' : ' is-zero'}"><b>${n}</b>${label}</span>`;
+  return `<div class="lv-chips">
+    ${chip(c('exam'), 'contestando', 'is-exam')}
+    ${chip(c('done'), c('done') === 1 ? 'entregó' : 'entregaron', 'is-done')}
+    ${chip(c('out'), 'fuera de pantalla', 'is-out')}
+    ${chip(c('locked'), c('locked') === 1 ? 'bloqueado' : 'bloqueados', 'is-locked')}
+  </div>`;
 }
 
 function panoramaHTML(rows, ex) {
   const states = rows.map((r) => ({ r, s: rosterState(r, ex) }));
-  const joined = states.filter((x) => x.s.st !== 'idle').length;
-  const inExam = states.filter((x) => x.s.st === 'exam' || x.s.st === 'out').length;
-  const alerts = states.filter((x) => x.s.st === 'out' || x.s.st === 'locked').length;
-  const shown = panoAlertsOnly ? states.filter((x) => ['out', 'locked'].includes(x.s.st) || (x.s.st === 'exam' && x.s.exits)) : states;
-  const group = gradeFilter === 'ALL' ? 'grupo R1–R4' : `grupo ${gradeFilter}`;
-  return `<section class="bo-pano ${ex.active ? 'is-live' : ''}">
-    <header class="bo-pano-head">
-      <div class="bo-pano-title">
-
-        <h2>Monitoreo en vivo, evaluación global de ${group}</h2>
-      </div>
-      <div class="bo-pano-sum">
-        <b>${ex.active ? 'Examen en curso' : 'Sala de espera'}</b>
-        <span class="mono"><em>${ex.active ? inExam : joined}</em> ${ex.active ? 'en examen' : 'conectados'}, <em class="${alerts ? 'is-red' : ''}">${alerts}</em> ${alerts === 1 ? 'alerta' : 'alertas'}</span>
-      </div>
-      <div class="bo-pano-clockbox">
-        <span class="bo-pano-clock mono" data-pano-clock>${panoClockText(ex)}</span>
-        <small class="mono">${ex.active && ex.startedAt ? 'Tiempo transcurrido' : 'Hora local'}</small>
-      </div>
+  const alerts = states.filter((x) => ['out', 'locked'].includes(x.s.st) || (x.s.st === 'exam' && x.s.exits)).length;
+  const order = { locked: 0, out: 1, exam: 2, nav: 3, done: 4, idle: 5 };
+  const shown = (panoAlertsOnly ? states.filter((x) => ['out', 'locked'].includes(x.s.st) || (x.s.st === 'exam' && x.s.exits)) : states)
+    .slice().sort((a, b) => (order[a.s.st] - order[b.s.st]) || a.r.grade.localeCompare(b.r.grade) || a.r.name.localeCompare(b.r.name));
+  const group = gradeFilter === 'ALL' ? 'R1 a R4' : gradeFilter;
+  return `<section class="lv-card pv ${ex.active ? 'is-live' : ''}">
+    <header class="lv-head">
+      <div class="lv-title"><h2>Todos en una pantalla</h2><p>${ex.active ? `Examen en curso de ${group}` : `Sala de espera de ${group}`}. Toque a un residente para ver su pantalla.</p></div>
+      <div class="lv-clock"><b data-pano-clock>${panoClockText(ex)}</b><small>${ex.active && ex.startedAt ? 'transcurrido' : 'hora local'}</small></div>
     </header>
-    <div class="bo-pano-grid" role="list">
-      ${shown.length ? shown.map((x) => panoTileHTML(x.r, ex)).join('') : '<p class="bo-pano-empty mono">Sin alertas: todo en orden</p>'}
+    <div class="lv-bar">
+      ${liveChipsHTML(states.map((x) => x.s))}
+      <button type="button" class="lv-toggle${panoAlertsOnly ? ' is-on' : ''}" data-bo-pano-filter aria-pressed="${panoAlertsOnly}">${panoAlertsOnly ? 'Ver a todos' : 'Solo quienes tienen alerta'}<em>${alerts}</em></button>
     </div>
-    <footer class="bo-pano-foot-bar mono">
-      <button type="button" class="nx-btn ${panoAlertsOnly ? 'is-on' : ''}" data-bo-pano-filter>${panoAlertsOnly ? 'Ver todos' : 'Solo alertas'} <em>[${String(alerts).padStart(2, '0')}]</em></button>
-    </footer>
+    <div class="pv-grid" role="list">
+      ${shown.length ? shown.map((x, i) => panoTileHTML(x.r, ex, i)).join('') : '<p class="lv-empty">Nadie tiene alertas. Todo en orden.</p>'}
+    </div>
   </section>`;
 }
 
@@ -834,19 +830,29 @@ function hubHTML(rows, ex) {
   </section>`;
 }
 
-// Solo con datos de ejemplo: ensayar un examen en vivo con residentes simulados
-function demoSimCardHTML() {
-  const cur = demoSim();
-  return `<section class="anf-simcard" aria-label="Ensayo de examen con datos de ejemplo">
-    <div class="anf-simcard-copy">
-      <strong>Ensayar un examen en vivo</strong>
-      <p>${cur ? `Hay una simulación en curso (${cur.mode === 'R2' ? 'solo R2' : 'R1 a R4'}). Entre a Examen en vivo para seguirla o empiece otra.` : 'Los residentes de ejemplo entran a la sala, contestan, algunos se salen de la pantalla y le escriben. Nada se guarda.'}</p>
+// Al entrar a Examen en vivo: aplicar el examen real o ensayar con residentes de ejemplo
+const AUTOSIM_KEY = 'anf:demo-autostart';
+function evalChooserHTML() {
+  const cur = isDemo() ? demoSim() : null;
+  const opt = (id, cls, title, text, art) => `<button type="button" class="anf-choose-opt ${cls}" data-choose="${id}">
+      <span class="anf-choose-art" aria-hidden="true">${art}</span>
+      <span class="anf-choose-txt"><b>${title}</b><span>${text}</span></span>
+    </button>`;
+  const dots = (n, cols) => `<svg viewBox="0 0 64 64">${Array.from({ length: n }, (_, i) => `<circle cx="${12 + (i % 4) * 13.3}" cy="${14 + Math.floor(i / 4) * 12}" r="4.6" fill="${cols[i % cols.length]}"/>`).join('')}</svg>`;
+  return `<div class="anf-choose" role="dialog" aria-modal="true" aria-labelledby="anf-choose-h">
+    <div class="anf-choose-card">
+      <h2 id="anf-choose-h">¿Cómo quiere entrar?</h2>
+      <p>Aplique el examen a sus residentes o ensaye antes con residentes de ejemplo para ver cómo se ve todo en vivo.</p>
+      ${opt('real', 'is-real', 'Aplicar examen real', 'Prepare el examen, láncelo y vigile a sus residentes.', '<svg viewBox="0 0 64 64"><rect x="14" y="8" width="36" height="48" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 22h20M22 31h20M22 40h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>')}
+      <div class="anf-choose-sep"><span>o ensaye con datos de ejemplo</span></div>
+      <div class="anf-choose-demo">
+        ${opt('R2', 'is-demo', 'Ensayo solo R2', '12 residentes de R2 contestan, algunos se salen de la pantalla y le escriben.', dots(12, ['var(--g-r2, #3f7a5c)']))}
+        ${opt('ALL', 'is-demo', 'Ensayo de R1 a R4', 'Los 41 residentes al mismo tiempo, cada grado con su examen.', dots(16, ['var(--g-r1, #3d5f86)', 'var(--g-r2, #3f7a5c)', 'var(--g-r3, #a8741a)', 'var(--g-r4, #8e2440)']))}
+      </div>
+      <small class="anf-choose-note">${cur ? `Hay un ensayo en curso (${cur.mode === 'R2' ? 'solo R2' : 'R1 a R4'}); si elige otro, empieza de nuevo. ` : ''}El ensayo no guarda nada ni llega a ningún residente.</small>
+      <button type="button" class="anf-choose-x" data-choose="cancel">Cancelar</button>
     </div>
-    <div class="anf-simcard-btns">
-      <button type="button" class="nx-btn pri" data-demo-sim="R2">Demo examen solo R2</button>
-      <button type="button" class="nx-btn" data-demo-sim="ALL">Demo examen R1–R4</button>
-    </div>
-  </section>`;
+  </div>`;
 }
 
 /* ---------- Carriles: un examen por grado, al mismo tiempo ---------- */
@@ -923,49 +929,9 @@ function renderInner() {
   }
   const rows = buildRows();
   const ex = viewEx();
-  const conectados = rows.filter((r) => r.hasJoined).length;
-  const navegando = rows.filter((r) => r.hasJoined && r.state === 'navegando').length;
-  const enExamen = rows.filter((r) => r.state === 'en_examen').length;
-  const entregadosList = rows.filter((r) => r.state === 'entregado');
-  const bloqueadosList = rows.filter((r) => r.state === 'bloqueado_trampa');
   const conSalidas = rows.filter((r) => r.strikes > 0).length;
-  const withBrowser = rows.filter((r) => r.hasJoined && r.browser);
-  const okBrowsers = withBrowser.filter((r) => r.browser.allowed).length;
-  const badBrowsers = withBrowser.length - okBrowsers;
-  const conInterrupciones = rows.filter((r) => r.events.some((e) => e.k === 'interrupcion')).length;
-  const prom = entregadosList.length
-    ? Math.round(entregadosList.reduce((a, r) => a + (r.scorePct || 0), 0) / entregadosList.length)
-    : 0;
 
   const sec = getSec();
-  const kpisHTML = () => `
-  <div class="nx-doc-metrics nx-stats-kpis">
-    <div class="nx-film nx-metric">
-      <span class="nx-lbl">${gradeFilter === 'ALL' ? 'Residentes conectados' : `${gradeFilter} conectados`}</span>
-      <strong>${conectados}<small class="nx-lbl"> / ${rows.length}</small></strong>
-      <small class="muted">${navegando} en espera · ${enExamen} contestando</small>
-    </div>
-    <div class="nx-film nx-metric">
-      <span class="nx-lbl">Estado del examen</span>
-      <strong>${ex.active ? 'En curso' : 'En espera'}</strong>
-      <small class="muted">${ex.active ? `${esc(ex.topicLabel)} · ${ex.questionCount} preg.` : 'Los residentes están en sala de espera'}</small>
-    </div>
-    <div class="nx-film nx-metric">
-      <span class="nx-lbl">Exámenes entregados</span>
-      <strong>${entregadosList.length}<small class="nx-lbl"> / ${conectados || rows.length}</small></strong>
-      <small class="muted">Promedio actual: ${prom}%</small>
-    </div>
-    <div class="nx-film nx-metric${bloqueadosList.length ? ' needs-attention' : ''}">
-      <span class="nx-lbl">Vigilancia anti-trampa</span>
-      <strong>${conSalidas}</strong>
-      <small class="muted">${bloqueadosList.length} bloqueados${conInterrupciones ? ` · ${conInterrupciones} interrupciones` : ''}</small>
-    </div>
-    <div class="nx-film nx-metric${badBrowsers ? ' needs-attention' : ''}">
-      <span class="nx-lbl">Navegadores</span>
-      <strong>${okBrowsers}<small class="nx-lbl"> / ${withBrowser.length}</small></strong>
-      <small class="muted">${okBrowsers} en Safari/Chrome · ${badBrowsers} no ${badBrowsers === 1 ? 'permitido' : 'permitidos'}</small>
-    </div>
-  </div>`;
   const targetGrade = formDraft.targetGrade || gradeFilter || 'ALL';
   const targetLabel = targetGrade === 'ALL' ? 'TODOS (R1–R4)' : `SOLO ${targetGrade}`;
   const activeTargetLabel = (ex.targetGrade && ex.targetGrade !== 'ALL') ? ex.targetGrade : 'R1–R4';
@@ -1064,7 +1030,6 @@ function renderInner() {
   ${topbarHTML({ where: 'HGR 72', showHome: false, nav: { ...baseNav, mode: 'hub' } })}
   <header class="anf-hello"><p>${greeting()}</p><h1>${greetName}</h1><span>¿Qué quiere hacer hoy?</span></header>
   ${hubHTML(rows, ex)}
-  ${isDemo() ? demoSimCardHTML() : ''}
 </div>`;
   }
 
@@ -1106,11 +1071,12 @@ function renderInner() {
       liveInner = `${msgOpen ? `<div class="ex-msg">${msgHTMLNow()}</div>` : ''}${panoramaHTML(liveRows, ex)}`;
     } else if (liveView === 'red') {
       liveInner = envivoHTML(liveRows, ex, {
+        onlyLive: true,
         lanes: liveG,
         residentName: (id) => ALL_RESIDENTS.find((x) => x.id === id)?.short || id,
       });
     } else if (liveView === 'matriz') {
-      liveInner = `${kpisHTML()}${dashboardSectionHTML('progreso', liveRows, ex, liveResults)}`;
+      liveInner = dashboardSectionHTML('progreso', liveRows, ex, liveResults);
     } else if (liveView === 'tarjetas') {
       liveInner = controlRoomHTML(liveRows, ex);
     } else if (liveView === 'vigilancia') {
@@ -1149,26 +1115,57 @@ function renderInner() {
 </div>`;
 }
 
+const agoTxt = (ts) => {
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  return m < 1 ? 'hace un momento' : m === 1 ? 'hace 1 min' : `hace ${m} min`;
+};
 function vigilanceSummaryHTML(rows, ex) {
   const blocked = rows.filter((r) => r.state === 'bloqueado_trampa');
-  const out = rows.filter((r) => r.strikes > 0);
-  const tabs = rows.filter((r) => r.events.some((e) => e.k === 'pestana'));
+  const out = rows.filter((r) => r.strikes > 0 && r.state !== 'bloqueado_trampa').sort((p, q) => q.strikes - p.strikes);
   const ints = rows.filter((r) => r.events.some((e) => e.k === 'interrupcion'));
-  const card = (r, why, cls) => `<li class="${cls}"><b>${esc(r.name)}</b><span class="mono">${why}</span>${r.state === 'bloqueado_trampa' ? `<button type="button" class="btn btn-sm btn-glow" data-bo-unlock="${r.id}">Autorizar reingreso</button>` : ''}</li>`;
-  const items = [
-    ...blocked.map((r) => card(r, `Bloqueado · ${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'} · necesita su autorización`, 'is-blocked')),
-    ...out.filter((r) => r.state !== 'bloqueado_trampa').map((r) => card(r, `${r.strikes} salida${r.strikes === 1 ? '' : 's'}`, 'is-out')),
-    ...ints.filter((r) => !out.includes(r)).map((r) => card(r, 'Interrupción (Siri, notificación…)', 'is-int')),
-    ...tabs.map((r) => card(r, `${r.events.filter((e) => e.k === 'pestana').length} cambio(s) de pestaña · modo prueba, no cuenta`, 'is-test')),
-  ];
-  return `<section class="card bo-vig">
-    <div class="bo-vig-stats">
-      <div class="${blocked.length ? 'is-hot' : ''}"><b>${blocked.length}</b><span class="mono">Bloqueados</span></div>
-      <div><b>${out.length}</b><span class="mono">Con salidas</span></div>
-      <div><b>${ints.length}</b><span class="mono">Interrupciones</span></div>
-      <div><b>${rows.filter((r) => r.isOnline).length}</b><span class="mono">En línea</span></div>
+  const tabs = rows.filter((r) => r.events.some((e) => e.k === 'pestana'));
+  const online = rows.filter((r) => r.isOnline).length;
+  const lastExit = (r) => r.events.filter((e) => e.k === 'salida' || e.k === 'recarga').sort((p, q) => (q.ts || 0) - (p.ts || 0))[0];
+  const exitLine = (r) => {
+    const e = lastExit(r);
+    if (!e) return `${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'}`;
+    return `Última salida ${e.ts ? agoTxt(e.ts) : ''}${e.q ? `, en la pregunta ${e.q}` : ''}${e.s ? `, ${Math.round(e.s)} s fuera` : ''}`;
+  };
+  const person = (r, st, line, acts, cls = '') => {
+    const s = rosterState(r, ex);
+    return `<li class="vg-person ${cls}" style="--g:${G_INK[r.grade]}">
+      ${ringHTML(r, st, s.st === 'done' ? 100 : s.pct)}
+      <span class="vg-who"><b>${esc(r.name)}</b><small><em class="pv-grade">${esc(r.grade)}</em>${esc(line)}</small></span>
+      ${r.strikes ? `<span class="vg-dots" title="${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'}">${Array.from({ length: Math.min(5, r.strikes) }, () => '<i></i>').join('')}<b>${r.strikes}</b></span>` : ''}
+      <span class="vg-acts">${acts}</span>
+    </li>`;
+  };
+  const stat = (n, label, cls, hint) => `<div class="vg-stat ${cls}${n ? '' : ' is-zero'}"><b>${n}</b><span>${label}</span><small>${hint}</small></div>`;
+  return `<section class="lv-card vg">
+    <header class="lv-head">
+      <div class="lv-title"><h2>Vigilancia</h2><p>Quién salió de la pantalla, quién tuvo interrupciones y a quién debe autorizar para seguir.</p></div>
+    </header>
+    <div class="vg-stats">
+      ${stat(blocked.length, blocked.length === 1 ? 'bloqueado' : 'bloqueados', 'is-locked', 'esperan su autorización')}
+      ${stat(out.length + blocked.length, 'con salidas', 'is-out', 'salieron al menos una vez')}
+      ${stat(ints.length, ints.length === 1 ? 'interrupción' : 'interrupciones', 'is-int', 'Siri, llamadas o avisos')}
+      ${stat(online, 'en línea', 'is-on', `de ${rows.length} residentes`)}
     </div>
-    ${items.length ? `<ul class="bo-vig-list">${items.join('')}</ul>` : `<p class="muted mono">${ex.active ? 'Nadie ha salido de la pantalla.' : 'Sin incidencias registradas.'}</p>`}
+    <div class="vg-cols">
+      <div class="vg-col is-need">
+        <h3>Necesitan su autorización</h3>
+        ${blocked.length ? `<ul class="vg-list">${blocked.map((r) => person(r, 'locked', `Se bloqueó tras ${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'}`,
+          `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Ver pantalla</button><button type="button" class="nx-btn pri vg-unlock" data-bo-unlock="${esc(r.id)}">Autorizar reingreso</button>`, 'is-locked')).join('')}</ul>`
+          : '<p class="vg-empty">Nadie está bloqueado.</p>'}
+      </div>
+      <div class="vg-col">
+        <h3>Salieron de la pantalla</h3>
+        ${out.length ? `<ul class="vg-list">${out.map((r) => { const s = rosterState(r, ex); return person(r, s.st, exitLine(r), s.st !== 'idle' ? `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Ver pantalla</button>` : ''); }).join('')}</ul>`
+          : `<p class="vg-empty">${ex.active ? 'Nadie ha salido de la pantalla.' : 'Sin salidas registradas.'}</p>`}
+        ${ints.filter((r) => !r.strikes).length ? `<h3 class="vg-h3b">Solo interrupciones</h3><ul class="vg-list is-soft">${ints.filter((r) => !r.strikes).map((r) => person(r, rosterState(r, ex).st, 'Interrupción del sistema (Siri, llamada o aviso); no cuenta como salida', '')).join('')}</ul>` : ''}
+        ${tabs.length ? `<p class="vg-note">${tabs.length} ${tabs.length === 1 ? 'residente cambió' : 'residentes cambiaron'} de pestaña en modo de prueba; no cuenta.</p>` : ''}
+      </div>
+    </div>
   </section>`;
 }
 
@@ -1189,6 +1186,62 @@ export function mount(root, rerender) {
       after?.();
     }, { sound: 'tab', target: () => document.querySelector('#view .bo-panel') });
   };
+  // Ensayo con residentes de ejemplo (solo dentro del modo demostración)
+  const launchSim = async (m) => {
+    boSfx('confirm');
+    await startDemoSim(m);
+    liveResults = null; liveSig = ''; lastSig = '';
+    transitionPanel(() => { gradeFilter = m; setMode('eval'); setLiveView('bloques'); stepManual = 'durante'; reviewId = null; }, { keepScroll: false });
+    pull(true);
+    toast(m === 'R2' ? 'Ensayo: examen de R2 en curso' : 'Ensayo: examen de R1 a R4 en curso');
+  };
+  const closeChooser = () => {
+    const el = document.querySelector('.anf-choose');
+    if (!el) return;
+    el.classList.add('is-leaving');
+    setTimeout(() => el.remove(), 220);
+    document.removeEventListener('keydown', chooserKey);
+  };
+  const chooserKey = (e) => { if (e.key === 'Escape') closeChooser(); };
+  const openEvalChooser = () => {
+    document.querySelector('.anf-choose')?.remove();
+    const wrap = document.createElement('div');
+    wrap.innerHTML = evalChooserHTML();
+    const el = wrap.firstElementChild;
+    document.body.appendChild(el);
+    document.addEventListener('keydown', chooserKey);
+    el.querySelector('.anf-choose-opt')?.focus();
+    el.addEventListener('click', (e) => {
+      if (e.target === el) { closeChooser(); return; }
+      const b = e.target.closest('[data-choose]');
+      if (!b) return;
+      const c = b.dataset.choose;
+      closeChooser();
+      if (c === 'cancel') return;
+      if (c === 'real') {
+        if (isDemo()) {
+          // Volver a los datos reales: se sale del modo demostración y entra directo al examen
+          stopDemoSim();
+          setMode('eval');
+          location.href = `${location.pathname}?demo=0#/adscrito`;
+          return;
+        }
+        boSfx('confirm');
+        transitionPanel(() => { setMode('eval'); setSec('inicio'); }, { keepScroll: false });
+        return;
+      }
+      if (isDemo()) { launchSim(c); return; }
+      // Fuera del modo demostración: se activa y el ensayo arranca al recargar
+      try { sessionStorage.setItem(AUTOSIM_KEY, c); } catch {}
+      location.href = `${location.pathname}?demo=1#/adscrito`;
+    });
+  };
+  if (isDemo()) {
+    let auto = null;
+    try { auto = sessionStorage.getItem(AUTOSIM_KEY); sessionStorage.removeItem(AUTOSIM_KEY); } catch {}
+    if (auto === 'R2' || auto === 'ALL') setTimeout(() => launchSim(auto), 400);
+  }
+
   const navigateSection = (sec, after) => {
     if (sec !== getSec()) transitionPanel(() => setSec(sec), { keepScroll: false, after });
   };
@@ -1483,20 +1536,10 @@ export function mount(root, rerender) {
       }, { keepScroll: false });
       return;
     }
-    const simBtn = e.target.closest('[data-demo-sim]');
-    if (simBtn) {
-      const m = simBtn.dataset.demoSim === 'R2' ? 'R2' : 'ALL';
-      boSfx('confirm');
-      await startDemoSim(m);
-      liveResults = null; liveSig = ''; lastSig = '';
-      transitionPanel(() => { gradeFilter = m; setMode('eval'); setLiveView('bloques'); stepManual = 'durante'; reviewId = null; }, { keepScroll: false });
-      pull(true);
-      toast(m === 'R2' ? 'Simulación: examen de R2 en curso' : 'Simulación: examen de R1 a R4 en curso');
-      return;
-    }
     const modeBtn = e.target.closest('[data-bo-mode]');
     if (modeBtn) {
       const m = modeBtn.dataset.boMode;
+      if (m === 'eval' && getMode() === 'hub') { boSfx('tab'); openEvalChooser(); return; }
       if (m !== getMode()) { boSfx(m === 'hub' ? 'back' : 'confirm'); transitionPanel(() => { setMode(m); if (m === 'eval') setSec('inicio'); }, { keepScroll: false }); }
       return;
     }
@@ -1511,7 +1554,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205f');
+        const rv = await import('../fx/exam-review.js?v=20261205g');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
