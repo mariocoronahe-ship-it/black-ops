@@ -3,7 +3,7 @@
    (examen en vivo, entregas, expediente y estadísticas). Con ?demo=0 se apaga.
    Mientras está activo, ninguna llamada a /api/examen sale del teléfono: las responde este
    archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales. */
-import { perfilId, isAdscrito, ALL_RESIDENTS, PERFIL_KEY } from '../perfil.js?v=20261205a';
+import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261205e';
 
 const KEY = 'anf:demo';
 const ENDPOINT = '/api/examen';
@@ -34,8 +34,15 @@ function shiftTimes(obj, dt) {
 
 async function load() {
   if (snap) return snap;
+  // Una simulación en curso sobrevive a recargar la página
   if (!loading) {
-    loading = import('../data/demo-anfiteatro.js?v=20261205a').then(({ DEMO_SNAPSHOT }) => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SIM_KEY) || 'null');
+      if (saved?.snap && saved?.sim) { snap = saved.snap; sim = saved.sim; startTicker(); return snap; }
+    } catch {}
+  }
+  if (!loading) {
+    loading = import('../data/demo-anfiteatro.js?v=20261205e').then(({ DEMO_SNAPSHOT }) => {
       const copy = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
       // El examen empezó hace unos minutos: los relojes del panel corren de verdad
       shiftTimes(copy, Date.now() - copy.at);
@@ -96,7 +103,8 @@ async function answer(method, url, body) {
     }
     if (action === 'exp_get') return json({ ok: true, data: null });
     if (action === 'sala_link') return json({ ok: true, url: `${location.origin}/?sala=demostracion`, until: now + 8 * 3600000 });
-    return json({ ok: true, demo: true, exam: s.board.exam, exams: s.board.exams, residents: s.board.residents });
+    if (sim) simAdmin(action, body || {});
+    return json({ ...s.board, ok: true, demo: true, serverNow: now });
   }
 
   // Acciones del residente
@@ -168,3 +176,379 @@ export function installDemoMode() {
 }
 
 installDemoMode();
+
+/* ---------- Simulación de examen en vivo (solo en modo demostración) ----------
+   La Dra. elige «Demo examen solo R2» o «Demo examen R1–R4» y los residentes de ejemplo
+   entran a la sala, contestan a su ritmo, algunos se salen de la pantalla (y se bloquean a la
+   segunda salida), otros cambian respuestas, entregan y le escriben mensajes. Todo en memoria. */
+const SIM_KEY = 'anf:demo-sim';
+let sim = null;
+let ticker = 0;
+const SIM_TICK = 1500;
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+const between = (a, b) => a + Math.random() * (b - a);
+const DEVICES = ['Safari · iPhone', 'Safari · iPhone', 'Chrome · Android', 'Safari · iPad', 'Chrome · Android'];
+
+// Qué escribe cada tipo de residente y en qué momento (segundos desde que empezó la simulación)
+const LINES = {
+  duda: ['Doctora, en la pregunta {q} creo que hay dos respuestas correctas, ¿cuál tomo?', 'Doctora, ¿la pregunta {q} se refiere al manejo inicial o al definitivo?'],
+  bloqueado: ['Doctora, se me salió la app sin querer por una llamada. ¿Me puede desbloquear, por favor?'],
+  red: ['Doctora, se me fue el internet un momento. ¿Sí se guardaron mis respuestas?'],
+  tiempo: ['¿Cuánto tiempo nos queda, doctora?'],
+  listo: ['Ya entregué, doctora. ¿Puedo regresar a piso?'],
+};
+const ACKS = ['Gracias, doctora.', 'Entendido, gracias.', 'Perfecto, doctora. Sigo con el examen.'];
+
+const save = () => { try { sessionStorage.setItem(SIM_KEY, JSON.stringify({ snap, sim })); } catch {} };
+export const demoSim = () => (sim ? { mode: sim.mode, startedAt: sim.startedAt, unread: sim.inbox.reduce((a, t) => a + t.unread, 0) } : null);
+
+export async function startDemoSim(mode) {
+  const s = await load();
+  const now = Date.now();
+  const grades = mode === 'R2' ? ['R2'] : ['R1', 'R2', 'R3', 'R4'];
+  s.board.exams = s.board.exams || {};
+  for (const g of ['R1', 'R2', 'R3', 'R4']) {
+    const old = s.board.exams[g] || {};
+    const n = s.contents[g]?.questions?.length || 8;
+    s.board.exams[g] = grades.includes(g)
+      ? { ...old, active: true, ended: false, sessionId: `demo-${g}-${now}`, targetGrade: g, lane: g, topic: 'custom', topicLabel: s.contents[g]?.title || old.topicLabel || 'Examen', questionCount: n, durationMin: 20, strictMode: '2strikes', startedAt: now, endedAt: 0, pardons: {}, forced: {}, released: {}, source: 'custom', msgs: [] }
+      : { ...old, active: false, ended: false, sessionId: 'lobby-inicial', startedAt: 0, endedAt: 0, msgs: [] };
+  }
+  s.board.exam = s.board.exams[grades.includes('R2') ? 'R2' : grades[0]];
+  s.results.exams = s.board.exams;
+  s.results.exam = s.board.exam;
+  s.results.picks = {};
+  s.results.times = {};
+  s.results.edits = {};
+  s.board.residents = {};
+
+  const actors = [];
+  for (const g of grades) {
+    const list = RESIDENTS_BY_GRADE[g] || [];
+    const n = s.contents[g]?.questions?.length || 8;
+    // Papeles dentro del grado: casi todos contestan; uno hace trampa, otro duda, otro llega tarde
+    const roles = list.map((_, i) => (i === 1 ? 'tramposo' : i === 3 ? 'parpadea' : i === 4 ? 'duda' : i === list.length - 1 ? 'tarde' : i === 6 ? 'lento' : i === 2 ? 'rapido' : 'normal'));
+    if (g === 'R2' && list.length > 8) roles[8] = 'tramposo2';
+    list.forEach((m, i) => {
+      const role = roles[i];
+      actors.push({
+        id: m.id, name: m.short, grade: g, n, role,
+        skill: role === 'rapido' ? between(0.8, 0.95) : role === 'lento' ? between(0.45, 0.65) : between(0.55, 0.9),
+        pace: role === 'rapido' ? between(8, 11) : role === 'lento' ? between(18, 26) : between(11, 18),
+        joinAt: role === 'tarde' ? between(40, 60) : between(1, 10),
+        startAt: 0, next: 0, outUntil: 0, exits: 0,
+        device: pickOne(DEVICES),
+      });
+    });
+  }
+  // Quién escribe qué: uno con duda, el bloqueado, uno con mala señal, uno preguntando el tiempo, uno que ya entregó
+  const by = (role) => actors.filter((a) => a.role === role);
+  const script = [];
+  const add = (a, kind, at) => { if (a) script.push({ id: a.id, kind, at }); };
+  add(by('duda')[0], 'duda', 35);
+  add(pickOne(by('normal')), 'red', 70);
+  add(by('normal').slice(-1)[0], 'tiempo', 110);
+  if (grades.length > 1) add(by('duda')[2], 'duda', 150);
+  sim = { mode, grades, startedAt: now, actors, script, inbox: [], toasts: [], seq: 0 };
+  save();
+  startTicker();
+  tick();
+  renderInbox();
+}
+
+export function stopDemoSim() {
+  sim = null;
+  clearInterval(ticker); ticker = 0;
+  try { sessionStorage.removeItem(SIM_KEY); } catch {}
+  snap = null; loading = null;
+  document.querySelector('.anf-sim')?.remove();
+  document.body.classList.remove('anf-sim-on');
+}
+
+function startTicker() {
+  if (ticker) return;
+  ticker = setInterval(tick, SIM_TICK);
+  if (document.body) renderInbox(); else document.addEventListener('DOMContentLoaded', renderInbox, { once: true });
+}
+
+function record(a) {
+  const s = snap;
+  const ex = s.board.exams[a.grade];
+  let r = s.board.residents[a.id];
+  if (!r) {
+    r = s.board.residents[a.id] = {
+      id: a.id, name: a.name, state: 'navegando', section: 'Sala de espera', lastSeen: Date.now(), joinedAt: Date.now(),
+      qIndex: 0, qTotal: a.n, answered: 0, events: [], scorePct: null, correct: 0, total: 0, submittedAt: 0,
+      sessionId: ex.sessionId, browser: { label: a.device, allowed: true, reason: '', serverLabel: a.device },
+      strikes: 0, strikeLog: [], blinks: 0, interruptions: 0, changes: 0, pardonedStrikes: 0, locked: false,
+    };
+    s.results.picks[a.id] = Array(a.n).fill(null);
+    s.results.times[a.id] = Array(a.n).fill(0);
+  }
+  return r;
+}
+
+function submit(a, r, now) {
+  const content = snap.contents[a.grade];
+  const picks = snap.results.picks[a.id] || [];
+  r.correct = picks.reduce((acc, v, i) => acc + (v != null && v === content?.questions?.[i]?.answer ? 1 : 0), 0);
+  r.total = a.n;
+  r.scorePct = Math.round((r.correct / Math.max(1, a.n)) * 100);
+  r.state = 'entregado';
+  r.section = 'Examen entregado';
+  r.submittedAt = now;
+  r.lastSeen = now;
+  r.missTopics = (content?.questions || []).filter((q, i) => picks[i] !== q.answer).slice(0, 4).map((q) => q.stem.replace(/[¿?:]/g, '').slice(0, 60));
+}
+
+function exitEvent(a, r, now, secs) {
+  const ev = { k: 'salida', q: r.qIndex + 1, s: secs, ts: now, from: null, to: null, why: '', ref: '', d: null };
+  r.events = [...r.events, ev];
+  const counted = r.events.filter((e) => e.k === 'salida' || e.k === 'recarga');
+  const pardoned = snap.board.exams[a.grade].pardons?.[a.id] || 0;
+  r.strikes = counted.length;
+  r.strikeLog = [...counted].reverse();
+  if (counted.length - pardoned >= 2) {
+    r.locked = true;
+    r.state = 'bloqueado_trampa';
+    r.section = 'Bloqueado';
+    if (!a.wroteLock) { a.wroteLock = true; sim.script.push({ id: a.id, kind: 'bloqueado', at: (now - sim.startedAt) / 1000 + 8 }); }
+  }
+}
+
+function tick() {
+  if (!sim || !snap) return;
+  const now = Date.now();
+  const t = (now - sim.startedAt) / 1000;
+  const s = snap;
+  for (const a of sim.actors) {
+    const ex = s.board.exams[a.grade];
+    if (!ex?.active) continue;
+    if (t < a.joinAt) continue;
+    const r = record(a);
+    if (r.state === 'entregado') continue;
+    if (r.locked) { r.lastSeen = now; continue; }
+    // Fuera de la pantalla: deja de reportarse y al volver queda la salida en la bitácora
+    if (a.outUntil) {
+      if (now < a.outUntil) continue;
+      exitEvent(a, r, now, Math.round((now - a.outFrom) / 100) / 10);
+      a.outUntil = 0;
+      if (r.locked) continue;
+    }
+    r.lastSeen = now;
+    if (r.state === 'navegando') {
+      if (!a.startAt) a.startAt = t + between(3, 8);
+      if (t >= a.startAt) { r.state = 'en_examen'; r.section = 'Sala de examen'; a.next = t + a.pace * between(0.6, 1.3); }
+      continue;
+    }
+    if (t < a.next) continue;
+    const q = r.qIndex;
+    const content = s.contents[a.grade];
+    const right = content?.questions?.[q]?.answer ?? 0;
+    const opts = content?.questions?.[q]?.options?.length || 4;
+    const wrong = (right + 1 + Math.floor(Math.random() * (opts - 1))) % opts;
+    let pick = Math.random() < a.skill ? right : wrong;
+    // Cambia de opinión: queda en la bitácora
+    if ((a.role === 'parpadea' || Math.random() < 0.08) && Math.random() < 0.5) {
+      const L = 'ABCDEF';
+      r.events = [...r.events, { k: 'cambio', q: q + 1, s: 0, ts: now, from: L[wrong], to: L[pick], why: '', ref: '', d: null }];
+      r.changes = (r.changes || 0) + 1;
+    }
+    if (a.role === 'parpadea' && Math.random() < 0.35) {
+      r.events = [...r.events, { k: 'parpadeo', q: q + 1, s: Math.round(between(0.6, 1.8) * 10) / 10, ts: now, from: null, to: null, why: '', ref: '', d: null }];
+      r.blinks = (r.blinks || 0) + 1;
+    }
+    s.results.picks[a.id][q] = pick;
+    s.results.times[a.id][q] = Math.round(a.pace * between(0.6, 1.4));
+    r.answered = s.results.picks[a.id].filter((v) => v != null).length;
+    r.correct = s.results.picks[a.id].reduce((acc, v, i) => acc + (v === content?.questions?.[i]?.answer ? 1 : 0), 0);
+    a.next = t + a.pace * between(0.6, 1.4);
+    if (q + 1 >= a.n) {
+      submit(a, r, now);
+      if (!sim.script.some((x) => x.kind === 'listo') && a.role === 'rapido') sim.script.push({ id: a.id, kind: 'listo', at: t + 6 });
+      continue;
+    }
+    r.qIndex = q + 1;
+    // Trampa: se sale de la pantalla unos segundos; el que reincide queda bloqueado
+    const cheat = (a.role === 'tramposo' && (r.qIndex === 2 || r.qIndex === 4)) || (a.role === 'tramposo2' && r.qIndex === 3);
+    if (cheat) { a.outFrom = now; a.outUntil = now + between(14, 20) * 1000; }
+  }
+  // Mensajes programados
+  for (const m of sim.script) {
+    if (m.sent || t < m.at) continue;
+    m.sent = true;
+    const a = sim.actors.find((x) => x.id === m.id);
+    const r = s.board.residents[m.id];
+    if (!a || !r) continue;
+    const text = pickOne(LINES[m.kind]).replace('{q}', String(Math.max(1, (r.qIndex || 0) + 1)));
+    incoming(a, text, now);
+  }
+  // Las respuestas de la Dra. reciben un «gracias»
+  for (const th of sim.inbox) {
+    if (th.ackAt && now >= th.ackAt) {
+      th.ackAt = 0;
+      th.msgs.push({ from: 'res', text: pickOne(ACKS), at: now });
+      th.unread += 1;
+    }
+  }
+  save();
+  renderInbox();
+}
+
+function incoming(a, text, now) {
+  let th = sim.inbox.find((x) => x.id === a.id);
+  if (!th) { th = { id: a.id, name: a.name, grade: a.grade, msgs: [], unread: 0, ackAt: 0 }; sim.inbox.unshift(th); }
+  else { sim.inbox = [th, ...sim.inbox.filter((x) => x !== th)]; }
+  th.msgs.push({ from: 'res', text, at: now });
+  th.unread += 1;
+  showToast(th, text);
+}
+
+function simAdmin(action, body) {
+  const s = snap;
+  const now = Date.now();
+  const tid = String(body.targetId || '');
+  const a = sim.actors.find((x) => x.id === tid);
+  const r = s.board.residents[tid];
+  if (action === 'unlock_resident' && a && r) {
+    const ex = s.board.exams[a.grade];
+    ex.pardons = { ...(ex.pardons || {}), [tid]: r.strikes || 0 };
+    if (r.state === 'entregado') return;
+    r.locked = false;
+    r.state = 'en_examen';
+    r.section = 'Sala de examen';
+    r.pardonedStrikes = r.strikes;
+    a.role = 'normal';
+    a.next = (now - sim.startedAt) / 1000 + a.pace;
+  } else if (action === 'force_finish_resident' && a && r && r.state !== 'entregado') {
+    submit(a, r, now);
+    r.locked = false;
+  } else if (action === 'stop') {
+    const gs = body.grade && body.grade !== 'ALL' ? [String(body.grade)] : sim.grades;
+    for (const g of gs) {
+      const ex = s.board.exams[g];
+      if (!ex?.active) continue;
+      ex.active = false; ex.ended = true; ex.endedAt = now;
+      for (const x of sim.actors.filter((y) => y.grade === g)) {
+        const rr = s.board.residents[x.id];
+        if (rr && rr.state !== 'entregado' && rr.state !== 'navegando') { submit(x, rr, now); rr.locked = false; }
+      }
+    }
+  } else if (action === 'send_message') {
+    const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+    if (!text) return;
+    const msg = { id: `m-${now}-${Math.random().toString(36).slice(2, 6)}`, at: now, to: String(body.to || 'all'), kind: body.kind === 'alerta' ? 'alerta' : 'mensaje', text };
+    for (const g of sim.grades) s.board.exams[g].msgs = [...(s.board.exams[g].msgs || []), msg].slice(-25);
+  }
+  save();
+}
+
+/* ---------- Bandeja de mensajes de residentes (solo en la simulación, panel de la Dra.) ---------- */
+const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hhmm = (ts) => new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+let inboxOpen = false;
+let lastHtml = '';
+let openThread = null;
+
+function onPanel() { return isAdscrito() && /adscrito/i.test(location.hash || '') ; }
+
+function renderInbox() {
+  if (!document.body) return;
+  let box = document.querySelector('.anf-sim');
+  document.body.classList.toggle('anf-sim-on', Boolean(sim && onPanel()));
+  if (!sim || !onPanel()) { box?.remove(); return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'anf-sim';
+    box.addEventListener('click', onInboxClick);
+    box.addEventListener('submit', onInboxSubmit);
+    document.body.appendChild(box);
+  }
+  // No redibujar mientras la Dra. escribe una respuesta
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') {
+    const fab = box.querySelector('.anf-sim-fab b');
+    const n = sim.inbox.reduce((acc, x) => acc + (x.id === openThread ? 0 : x.unread), 0);
+    if (fab) { fab.textContent = String(n); fab.hidden = !n; }
+    return;
+  }
+  const unread = sim.inbox.reduce((n, x) => n + x.unread, 0);
+  const label = sim.mode === 'R2' ? 'Demo examen solo R2' : 'Demo examen R1–R4';
+  const th = openThread && sim.inbox.find((x) => x.id === openThread);
+  if (th && inboxOpen && th.unread) th.unread = 0;
+  const html = `
+    <button type="button" class="anf-sim-fab${unread ? ' has-new' : ''}" data-sim-toggle aria-expanded="${inboxOpen}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Mensajes</span>${unread ? `<b>${unread}</b>` : ''}
+    </button>
+    ${inboxOpen ? `
+    <section class="anf-sim-panel" aria-label="Mensajes de residentes">
+      <header>
+        <div><strong>${th ? escH(th.name) : 'Mensajes de residentes'}</strong><span>${th ? `${th.grade} · durante el examen` : `${label} · simulación en curso`}</span></div>
+        ${th ? '<button type="button" class="anf-sim-x" data-sim-back>Volver</button>' : '<button type="button" class="anf-sim-x" data-sim-toggle>Cerrar</button>'}
+      </header>
+      ${th ? `
+        <div class="anf-sim-thread">${th.msgs.map((m) => `<p class="${m.from === 'dra' ? 'is-dra' : 'is-res'}">${escH(m.text)}<time>${hhmm(m.at)}</time></p>`).join('')}</div>
+        <form class="anf-sim-reply" data-sim-reply="${escH(th.id)}">
+          <textarea rows="2" maxlength="280" placeholder="Responder a ${escH(th.name)}" aria-label="Respuesta"></textarea>
+          <button type="submit">Enviar</button>
+        </form>`
+      : sim.inbox.length ? `<ul class="anf-sim-list">${sim.inbox.map((x) => `
+          <li><button type="button" data-sim-open="${escH(x.id)}"${x.unread ? ' class="is-new"' : ''}>
+            <span class="anf-sim-av">${escH(x.name.split(' ').map((w) => w[0]).slice(0, 2).join(''))}</span>
+            <span class="anf-sim-who"><b>${escH(x.name)} <em>${x.grade}</em></b><span>${escH(x.msgs[x.msgs.length - 1].text)}</span></span>
+            ${x.unread ? `<i>${x.unread}</i>` : `<time>${hhmm(x.msgs[x.msgs.length - 1].at)}</time>`}
+          </button></li>`).join('')}</ul>`
+      : '<p class="anf-sim-empty">Aquí aparecen los mensajes que le manden los residentes durante el examen.</p>'}
+      <footer><button type="button" class="anf-sim-end" data-sim-end>Terminar simulación</button></footer>
+    </section>` : ''}
+    <div class="anf-sim-toasts">${sim.toasts.filter((x) => Date.now() - x.at < 8000).map((x) => `
+      <button type="button" class="anf-sim-toast" data-sim-open="${escH(x.id)}"><b>${escH(x.name)} (${x.grade}) le escribió</b><span>${escH(x.text)}</span></button>`).join('')}</div>`;
+  if (html === lastHtml && box.childElementCount) return;
+  lastHtml = html;
+  box.innerHTML = html;
+}
+
+function showToast(th, text) {
+  sim.toasts = [...sim.toasts.filter((x) => Date.now() - x.at < 8000), { id: th.id, name: th.name, grade: th.grade, text, at: Date.now() }].slice(-3);
+}
+
+function onInboxClick(e) {
+  if (!sim) return;
+  if (e.target.closest('[data-sim-end]')) {
+    stopDemoSim();
+    location.reload();
+    return;
+  }
+  if (e.target.closest('[data-sim-toggle]')) { inboxOpen = !inboxOpen; openThread = null; renderInbox(); return; }
+  if (e.target.closest('[data-sim-back]')) { openThread = null; renderInbox(); return; }
+  const o = e.target.closest('[data-sim-open]');
+  if (o) {
+    inboxOpen = true;
+    openThread = o.dataset.simOpen;
+    sim.toasts = sim.toasts.filter((x) => x.id !== openThread);
+    renderInbox();
+    setTimeout(() => document.querySelector('.anf-sim-reply textarea')?.focus(), 30);
+  }
+}
+
+function onInboxSubmit(e) {
+  const f = e.target.closest('[data-sim-reply]');
+  if (!f || !sim) return;
+  e.preventDefault();
+  const ta = f.querySelector('textarea');
+  const text = String(ta.value || '').trim().slice(0, 280);
+  if (!text) return;
+  const th = sim.inbox.find((x) => x.id === f.dataset.simReply);
+  if (!th) return;
+  th.msgs.push({ from: 'dra', text, at: Date.now() });
+  th.ackAt = Date.now() + 4000;
+  ta.value = '';
+  ta.blur();
+  save();
+  renderInbox();
+}
+
+window.addEventListener('hashchange', () => renderInbox());
+if (isDemo()) {
+  try { if (sessionStorage.getItem(SIM_KEY)) load(); } catch {}
+}

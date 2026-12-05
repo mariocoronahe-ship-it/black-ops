@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205a';
+import { esc } from '../ui.js?v=20261205e';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -64,7 +64,7 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
   const alerts = list.filter((x) => x.s.st === 'out' || x.s.st === 'locked');
   const laneCards = lanes.map((l) => `<div class="ex-lane" style="--g:${G_INK[l.g]}">
       <b>${l.g}</b><span>${esc(clip(l.topic, 60))}</span>
-      <strong data-bo-clock="${l.end}">--:--</strong><small>restantes</small>
+      <strong data-bo-clock="${l.end}">${(() => { const t = Math.max(0, Math.round((l.end - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; })()}</strong><small>restantes</small>
       <button type="button" class="nx-btn" data-bo-lane-stop="${l.g}">Terminar ${l.g}</button>
     </div>`).join('');
   const order = { locked: 0, out: 1, exam: 2, nav: 3, done: 4, idle: 5 };

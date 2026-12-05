@@ -9,8 +9,8 @@
    viven en un motor de módulo que sobrevive al redibujado (el canvas y el
    ECG se reinsertan en su hueco), así nada parpadea ni vuelve a empezar.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205a';
-import { inkMark } from '../fx/atlas.js?v=20261205a';
+import { esc } from '../ui.js?v=20261205e';
+import { inkMark } from '../fx/atlas.js?v=20261205e';
 
 const GC_LIGHT = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 const GC_DARK = { R1: '#5ba4f5', R2: '#34d399', R3: '#fbbf24', R4: '#fb5678' };

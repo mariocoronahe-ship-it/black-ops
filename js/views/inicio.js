@@ -3,7 +3,7 @@
    Núcleo animado central + 6 módulos en órbita + "¿Dónde estás flojo?"
    ========================================================================== */
 
-import { icon } from '../icons.js?v=20261205a';
+import { icon } from '../icons.js?v=20261205e';
 import {
   store,
   streak,
@@ -14,15 +14,15 @@ import {
   questions,
   todayISO,
   getTopicDomainProgress,
-} from '../store.js?v=20261205a';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205a';
-import { CATALOGO_RECURSOS as CATALOGO_COMPLETO } from '../data/catalogo_recursos.js?v=20261205a';
-import { renderPulsingCoreHTML } from '../fx/boot.js?v=20261205a';
-import { playUiSfx } from '../fx/audio.js?v=20261205a';
-import { esc, modal, toast, fmtDate } from '../ui.js?v=20261205a';
-import * as S from '../scroll.js?v=20261205a';
-import { perfil, doctorTitle } from '../perfil.js?v=20261205a';
-import { mountRankingCard } from './ranking.js?v=20261205a';
+} from '../store.js?v=20261205e';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205e';
+import { CATALOGO_RECURSOS as CATALOGO_COMPLETO } from '../data/catalogo_recursos.js?v=20261205e';
+import { renderPulsingCoreHTML } from '../fx/boot.js?v=20261205e';
+import { playUiSfx } from '../fx/audio.js?v=20261205e';
+import { esc, modal, toast, fmtDate } from '../ui.js?v=20261205e';
+import * as S from '../scroll.js?v=20261205e';
+import { perfil, doctorTitle } from '../perfil.js?v=20261205e';
+import { mountRankingCard } from './ranking.js?v=20261205e';
 
 export const section = 'inicio';
 

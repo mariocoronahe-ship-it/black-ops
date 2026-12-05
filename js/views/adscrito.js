@@ -1,18 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205a';
-import { esc, toast } from '../ui.js?v=20261205a';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205a';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205a';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205a';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205a';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205a';
-import { inkMark } from '../fx/atlas.js?v=20261205a';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205a';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205a';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205a';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205a';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261205a';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205a';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205e';
+import { esc, toast } from '../ui.js?v=20261205e';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205e';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205e';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205e';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205e';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205e';
+import { inkMark } from '../fx/atlas.js?v=20261205e';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205e';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205e';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205e';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205e';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261205e';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205e';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205e';
+import { isDemo, demoSim, startDemoSim } from '../fx/demo-mode.js?v=20261205e';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -473,7 +474,7 @@ function showExitAlert(hits) {
 }
 
 const ST_LABEL = {
-  idle: 'SIN ENTRAR', nav: 'EN LÍNEA', exam: 'CONTESTANDO', done: 'TERMINÓ', out: 'FUERA DE PANTALLA', locked: 'BLOQUEADO',
+  idle: 'Sin entrar', nav: 'En línea', exam: 'Contestando', done: 'Terminó', out: 'Fuera de pantalla', locked: 'Bloqueado',
 };
 
 function rosterState(r, ex) {
@@ -547,7 +548,7 @@ function controlRoomHTML(rows, ex) {
   <section class="card bo-ctl ${ex.active ? 'is-live' : ''}">
     <header class="bo-ctl-head">
       <div class="bo-ctl-title">
-        <span class="mono bo-ctl-kicker">${ex.active ? 'SALA DE CONTROL · EXAMEN EN CURSO' : 'SALA DE CONTROL · EN ESPERA'}</span>
+        <span class="mono bo-ctl-kicker">${ex.active ? 'Sala de control, examen en curso' : 'Sala de control, en espera'}</span>
         <h2>Monitoreo en vivo</h2>
         <span class="mono muted bo-ctl-hint">Toca una placa para ver detalles</span>
       </div>
@@ -568,7 +569,7 @@ function controlRoomHTML(rows, ex) {
    Vista panorámica global · todos los residentes en una sola pantalla
    ------------------------------------------------------------------ */
 let panoAlertsOnly = false;
-const PANO_LABEL = { idle: 'SIN ENTRAR', nav: 'EN SALA', exam: 'ACTIVO', out: 'FUERA', locked: 'BLOQUEADO', done: 'FINALIZADO' };
+const PANO_LABEL = { idle: 'Sin entrar', nav: 'En sala', exam: 'Contestando', out: 'Fuera de pantalla', locked: 'Bloqueado', done: 'Terminó' };
 const fmtHMS = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000));
   return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((n) => String(n).padStart(2, '0')).join(':');
@@ -599,7 +600,7 @@ function panoramaHTML(rows, ex) {
   const inExam = states.filter((x) => x.s.st === 'exam' || x.s.st === 'out').length;
   const alerts = states.filter((x) => x.s.st === 'out' || x.s.st === 'locked').length;
   const shown = panoAlertsOnly ? states.filter((x) => ['out', 'locked'].includes(x.s.st) || (x.s.st === 'exam' && x.s.exits)) : states;
-  const group = gradeFilter === 'ALL' ? 'GRUPO R1–R4' : `GRUPO ${gradeFilter}`;
+  const group = gradeFilter === 'ALL' ? 'grupo R1–R4' : `grupo ${gradeFilter}`;
   return `<section class="bo-pano ${ex.active ? 'is-live' : ''}">
     <header class="bo-pano-head">
       <div class="bo-pano-title">
@@ -607,8 +608,8 @@ function panoramaHTML(rows, ex) {
         <h2>Monitoreo en vivo, evaluación global de ${group}</h2>
       </div>
       <div class="bo-pano-sum">
-        <b>${ex.active ? 'EXAMEN EN CURSO' : 'SALA DE ESPERA'}</b>
-        <span class="mono">${ex.active ? 'EN EXAMEN' : 'CONECTADOS'}: <em>${ex.active ? inExam : joined}</em> Residentes y alertas activas <em class="${alerts ? 'is-red' : ''}">[${String(alerts).padStart(2, '0')}]</em></span>
+        <b>${ex.active ? 'Examen en curso' : 'Sala de espera'}</b>
+        <span class="mono"><em>${ex.active ? inExam : joined}</em> ${ex.active ? 'en examen' : 'conectados'}, <em class="${alerts ? 'is-red' : ''}">${alerts}</em> ${alerts === 1 ? 'alerta' : 'alertas'}</span>
       </div>
       <div class="bo-pano-clockbox">
         <span class="bo-pano-clock mono" data-pano-clock>${panoClockText(ex)}</span>
@@ -798,6 +799,21 @@ function hubHTML(rows, ex) {
       <span class="bx-door-copy">Próxima exposición: ${esc(b.talk)}</span>
       <span class="bx-door-go">Entrar</span>
     </button>
+  </section>`;
+}
+
+// Solo con datos de ejemplo: ensayar un examen en vivo con residentes simulados
+function demoSimCardHTML() {
+  const cur = demoSim();
+  return `<section class="anf-simcard" aria-label="Ensayo de examen con datos de ejemplo">
+    <div class="anf-simcard-copy">
+      <strong>Ensayar un examen en vivo</strong>
+      <p>${cur ? `Hay una simulación en curso (${cur.mode === 'R2' ? 'solo R2' : 'R1 a R4'}). Entre a Examen en vivo para seguirla o empiece otra.` : 'Los residentes de ejemplo entran a la sala, contestan, algunos se salen de la pantalla y le escriben. Nada se guarda.'}</p>
+    </div>
+    <div class="anf-simcard-btns">
+      <button type="button" class="nx-btn pri" data-demo-sim="R2">Demo examen solo R2</button>
+      <button type="button" class="nx-btn" data-demo-sim="ALL">Demo examen R1–R4</button>
+    </div>
   </section>`;
 }
 
@@ -1016,6 +1032,7 @@ function renderInner() {
   ${topbarHTML({ where: 'HGR 72', showHome: false, nav: { ...baseNav, mode: 'hub' } })}
   <header class="anf-hello"><p>${greeting()}</p><h1>${greetName}</h1><span>¿Qué quiere hacer hoy?</span></header>
   ${hubHTML(rows, ex)}
+  ${isDemo() ? demoSimCardHTML() : ''}
 </div>`;
   }
 
@@ -1434,6 +1451,17 @@ export function mount(root, rerender) {
       }, { keepScroll: false });
       return;
     }
+    const simBtn = e.target.closest('[data-demo-sim]');
+    if (simBtn) {
+      const m = simBtn.dataset.demoSim === 'R2' ? 'R2' : 'ALL';
+      boSfx('confirm');
+      await startDemoSim(m);
+      liveResults = null; liveSig = ''; lastSig = '';
+      transitionPanel(() => { gradeFilter = m; setMode('eval'); setLiveView('bloques'); stepManual = 'durante'; reviewId = null; }, { keepScroll: false });
+      pull(true);
+      toast(m === 'R2' ? 'Simulación: examen de R2 en curso' : 'Simulación: examen de R1 a R4 en curso');
+      return;
+    }
     const modeBtn = e.target.closest('[data-bo-mode]');
     if (modeBtn) {
       const m = modeBtn.dataset.boMode;
@@ -1451,7 +1479,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205a');
+        const rv = await import('../fx/exam-review.js?v=20261205e');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

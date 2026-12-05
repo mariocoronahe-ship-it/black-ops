@@ -1,7 +1,7 @@
 // CALOT-OS — Web Audio API Ambient & UI SFX Console Engine
 // Comparte contexto, bus maestro (limitador a -1 dBFS) y reverb con portal-audio.js.
-import { isDocenteSilentDevice } from '../perfil.js?v=20261205a';
-import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261205a';
+import { isDocenteSilentDevice } from '../perfil.js?v=20261205e';
+import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261205e';
 
 const STORAGE_KEY = 'calot:audio-v1';
 const UNMUTE_MIGRATION_KEY = 'calot:audio-unmute-v2';
