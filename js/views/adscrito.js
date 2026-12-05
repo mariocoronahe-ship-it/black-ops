@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205e';
-import { esc, toast } from '../ui.js?v=20261205e';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205e';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205e';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205e';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205e';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205e';
-import { inkMark } from '../fx/atlas.js?v=20261205e';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205e';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205e';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205e';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205e';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261205e';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205e';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205e';
-import { isDemo, demoSim, startDemoSim } from '../fx/demo-mode.js?v=20261205e';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205f';
+import { esc, toast } from '../ui.js?v=20261205f';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205f';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205f';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205f';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205f';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205f';
+import { inkMark } from '../fx/atlas.js?v=20261205f';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205f';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205f';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205f';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205f';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261205f';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205f';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205f';
+import { isDemo, demoSim, startDemoSim } from '../fx/demo-mode.js?v=20261205f';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -437,8 +437,8 @@ function detectExits(rows, ex) {
     const cur = { exits, st };
     exitSeen.set(r.id, cur);
     if (!exitPrimed || !prev) continue;
-    if (exits > prev.exits) hits.push({ r, why: `${exits} ${exits === 1 ? 'salida' : 'salidas'} de pantalla`, kind: 'exit' });
-    else if (st === 'locked' && prev.st !== 'locked') hits.push({ r, why: 'Bloqueado por el candado anti-trampa', kind: 'lock' });
+    if (st === 'locked' && prev.st !== 'locked') hits.push({ r, why: exits ? `Se bloqueó tras ${exits} ${exits === 1 ? 'salida' : 'salidas'} de la pantalla` : 'Bloqueado por el candado anti-trampa', kind: 'lock' });
+    else if (exits > prev.exits) hits.push({ r, why: `${exits} ${exits === 1 ? 'salida' : 'salidas'} de pantalla`, kind: 'exit' });
     else if (st === 'out' && prev.st !== 'out') hits.push({ r, why: 'Perdió la señal durante el examen', kind: 'out' });
   }
   exitPrimed = true;
@@ -448,29 +448,61 @@ function detectExits(rows, ex) {
   boSfx('exitAlert', hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit');
   showExitAlert(hits);
 }
+const ALERT_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const ALERT_ICON = {
+  exit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19.5 19.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10.2 16.4a3 3 0 0 1 3.6 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const ALERT_KICK = { exit: 'Salió de la pantalla', lock: 'Examen bloqueado', out: 'Sin señal' };
+// Aviso de salida o bloqueo: tarjeta de papel con el residente, qué pasó y qué hacer
 function showExitAlert(hits) {
-  let stack = document.querySelector('.bo-exit-stack');
+  let stack = document.querySelector('.anf-alert-stack');
   if (!stack) {
     stack = document.createElement('div');
-    stack.className = 'bo-exit-stack';
+    stack.className = 'anf-alert-stack';
     stack.setAttribute('role', 'alert');
     stack.setAttribute('aria-live', 'assertive');
     document.body.appendChild(stack);
   }
+  const worst = hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit';
   const flash = document.createElement('div');
-  flash.className = 'bo-exit-flash';
+  flash.className = `anf-alert-flash is-${worst}`;
   document.body.appendChild(flash);
-  setTimeout(() => flash.remove(), 1800);
+  setTimeout(() => flash.remove(), 1600);
   for (const h of hits.slice(0, 4)) {
+    stack.querySelectorAll(`[data-alert-rid="${CSS.escape(h.r.id)}"]`).forEach((x) => x.remove());
     const el = document.createElement('div');
-    el.className = `bo-exit-card is-${h.kind}`;
-    el.innerHTML = `<span class="bo-exit-ini">${esc(h.r.ini)}</span>
-      <span class="bo-exit-txt"><small>${h.kind === 'lock' ? 'Bloqueo' : 'Salida de pantalla'} · ${esc(h.r.grade)}</small><b>${esc(h.r.name)}</b><em>${esc(h.why)}</em></span>
-      <button type="button" class="bo-exit-x" aria-label="Cerrar aviso">Cerrar</button>`;
-    el.querySelector('button').addEventListener('click', () => el.remove());
+    el.className = `anf-alert is-${h.kind}`;
+    el.dataset.alertRid = h.r.id;
+    el.style.setProperty('--g', ALERT_INK[h.r.grade] || '#8e2440');
+    const q = Math.min(h.r.qTotal || 0, (h.r.qIndex || 0) + 1);
+    el.innerHTML = `<span class="anf-alert-ava"><span>${esc(h.r.ini)}</span><i>${ALERT_ICON[h.kind] || ALERT_ICON.exit}</i></span>
+      <span class="anf-alert-txt">
+        <small>${ALERT_KICK[h.kind] || 'Aviso'}<em>${esc(h.r.grade)}${q ? ` · pregunta ${q}` : ''}</em></small>
+        <b>${esc(h.r.name)}</b>
+        <span>${esc(h.why)}</span>
+        <span class="anf-alert-acts">
+          <button type="button" data-alert-mirror>Ver su pantalla</button>
+          ${h.kind === 'lock' ? '<button type="button" class="is-pri" data-alert-unlock>Desbloquear</button>' : ''}
+        </span>
+      </span>
+      <button type="button" class="anf-alert-x" aria-label="Cerrar aviso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <i class="anf-alert-timer" aria-hidden="true"></i>`;
+    const close = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 450); };
+    el.querySelector('.anf-alert-x').addEventListener('click', close);
+    // Los botones usan los mismos controles del tablero (si la fila está a la vista)
+    const proxy = (sel) => { const t = document.querySelector(`#view ${sel}`); if (t) { t.click(); close(); } else toast('Abra «Durante el examen» para atenderlo'); };
+    el.querySelector('[data-alert-mirror]').addEventListener('click', () => proxy(`[data-bo-mirror="${CSS.escape(h.r.id)}"]`));
+    el.querySelector('[data-alert-unlock]')?.addEventListener('click', () => proxy(`[data-bo-unlock="${CSS.escape(h.r.id)}"]`));
+    let left = 10000;
+    let since = Date.now();
+    let timer = setTimeout(close, left);
+    el.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - since; el.classList.add('is-held'); });
+    el.addEventListener('mouseleave', () => { since = Date.now(); timer = setTimeout(close, Math.max(1500, left)); el.classList.remove('is-held'); });
     stack.prepend(el);
-    setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 600); }, 9000);
   }
+  while (stack.children.length > 4) stack.lastElementChild.remove();
 }
 
 const ST_LABEL = {
@@ -1479,7 +1511,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205e');
+        const rv = await import('../fx/exam-review.js?v=20261205f');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

@@ -6,17 +6,17 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205e';
-import { esc, toast } from '../ui.js?v=20261205e';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205e';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205e';
-import { isDemo } from '../fx/demo-mode.js?v=20261205e';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205e';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205f';
+import { esc, toast } from '../ui.js?v=20261205f';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205f';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205f';
+import { isDemo } from '../fx/demo-mode.js?v=20261205f';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205f';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261205e';
+} from '../expediente.js?v=20261205f';
 
 const G_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];

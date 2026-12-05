@@ -1,6 +1,6 @@
-import { icon } from '../icons.js?v=20261205e';
-import { esc, placeSeg } from '../ui.js?v=20261205e';
-import * as S from '../scroll.js?v=20261205e';
+import { icon } from '../icons.js?v=20261205f';
+import { esc, placeSeg } from '../ui.js?v=20261205f';
+import * as S from '../scroll.js?v=20261205f';
 
 export const section = 'escalas';
 

@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205e';
+import { esc } from '../ui.js?v=20261205f';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -39,15 +39,53 @@ export function stepperHTML(step, { live = 0, done = 0 } = {}) {
 }
 
 /* ---------------- 2 · Durante el examen (Vista Bloques) ---------------- */
-const ST_TXT = {
-  idle: 'Sin entrar', nav: 'En espera', exam: 'Contestando', out: 'Salió de la pantalla', locked: 'Bloqueado', done: 'Terminó',
-};
 
 function blocksHTML(r, st) {
   const n = Math.max(1, Math.min(60, Number(r.qTotal) || 1));
   const filled = st === 'done' ? n : Math.min(n, Number(r.answered) || 0);
   const here = (st === 'exam' || st === 'out') ? Math.min(n - 1, Number(r.qIndex) || 0) : -1;
   return `<span class="ex-blocks" style="--n:${n}" aria-label="${filled} de ${n} contestadas">${Array.from({ length: n }, (_, i) => `<i class="${i < filled ? 'is-on' : ''}${i === here ? ' is-here' : ''}"></i>`).join('')}</span>`;
+}
+
+const LV_ICON = {
+  exam: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/></svg>',
+  out: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8s2.3-4.2 6-4.2S14 8 14 8s-2.3 4.2-6 4.2S2 8 2 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  locked: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="2" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  done: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  nav: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.3l2.1 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  idle: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.2"/></svg>',
+};
+const LV_STATE = { idle: 'Sin entrar', nav: 'En sala de espera', exam: 'Contestando', out: 'Fuera de la pantalla', locked: 'Bloqueado', done: 'Entregó' };
+
+// Fila de un residente durante el examen: aro de avance, nombre grande y estado con color
+function liveRowHTML(r, s, i) {
+  const n = Math.max(1, Number(r.qTotal) || 1);
+  const ans = s.st === 'done' ? n : Math.min(n, Number(r.answered) || 0);
+  const pct = Math.round((ans / n) * 100);
+  const q = Math.min(n, (r.qIndex || 0) + 1);
+  const live = s.st === 'exam' || s.st === 'out' || s.st === 'locked';
+  const score = s.st === 'done' && r.scorePct != null ? (r.scorePct / 10).toFixed(1) : null;
+  const scoreTone = r.scorePct == null ? '' : r.scorePct >= 80 ? 'is-good' : r.scorePct >= 60 ? 'is-mid' : 'is-low';
+  const sub = live ? `Pregunta ${q} de ${n}` : s.st === 'done' ? `${r.correct ?? '—'} de ${r.total || n} aciertos` : s.st === 'nav' ? 'Esperando que empiece' : 'Todavía no entra';
+  return `<li class="ex-row lv-row s-${s.st}" data-rid="${esc(r.id)}" style="--g:${G_INK[r.grade]};--i:${i};--p:${pct}">
+    <button type="button" class="lv-ava" data-bo-mirror="${esc(r.id)}" title="Ver pantalla en vivo de ${esc(r.name)}" aria-label="Ver pantalla de ${esc(r.name)}">
+      <span>${esc(r.ini)}</span>${s.st === 'locked' || s.st === 'done' || s.st === 'out' ? `<i class="lv-ava-badge">${LV_ICON[s.st]}</i>` : ''}
+    </button>
+    <span class="lv-id">
+      <b class="lv-name">${esc(r.name)}</b>
+      <span class="lv-meta"><em class="lv-grade">${r.grade}</em><span>${sub}</span>${s.exits ? `<em class="lv-exits">${s.exits} ${s.exits === 1 ? 'salida' : 'salidas'}</em>` : ''}</span>
+    </span>
+    <span class="lv-prog">
+      ${blocksHTML(r, s.st)}
+      <small>${s.st === 'idle' ? '' : `${ans} de ${n} contestadas`}</small>
+    </span>
+    ${score ? `<span class="lv-score ${scoreTone}" title="Calificación"><b>${score}</b><small>de 10</small></span>` : `<span class="lv-pill is-${s.st}">${LV_ICON[s.st]}<span>${LV_STATE[s.st]}</span></span>`}
+    <span class="ex-acts lv-acts">
+      ${s.st !== 'idle' ? `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Pantalla</button>` : ''}
+      ${r.locked ? `<button type="button" class="nx-btn pri lv-unlock" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
+      ${live ? `<button type="button" class="nx-btn" data-ex-finish="${esc(r.id)}">Entregar ya</button>` : ''}
+    </span>
+  </li>`;
 }
 
 export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, msgHTML = '' } = {}) {
@@ -84,18 +122,8 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
     </div>
     ${msgOpen ? `<div class="ex-msg">${msgHTML}</div>` : ''}
     <p class="ex-legend"><span><i class="is-on"></i>Pregunta contestada</span><span><i></i>Falta</span><span><i class="is-here"></i>Pregunta actual</span><span class="ex-legend-note">Toque las iniciales de un residente para espiar su pantalla en vivo.</span></p>
-    <ul class="ex-roster">
-      ${sorted.map(({ r, s }, i) => `<li class="ex-row s-${s.st}" data-rid="${esc(r.id)}" style="--g:${G_INK[r.grade]};--i:${i}">
-        <button type="button" class="ex-ini is-btn" data-bo-mirror="${esc(r.id)}" title="Ver pantalla en vivo de ${esc(r.name)}">${esc(r.ini)}</button>
-        <span class="ex-name"><b>${esc(r.name)}</b><small>${r.grade}${s.exits ? ` · ${s.exits} ${s.exits === 1 ? 'salida' : 'salidas'} de pantalla` : ''}</small></span>
-        ${blocksHTML(r, s.st)}
-        <span class="ex-state">${s.st === 'exam' || s.st === 'out' ? `${ST_TXT[s.st]} · ${Math.min(r.qTotal, (r.qIndex || 0) + 1)} de ${r.qTotal}` : s.st === 'done' ? `Terminó · ${r.answered || r.qTotal} de ${r.qTotal}` : ST_TXT[s.st]}</span>
-        <span class="ex-acts">
-          ${s.st !== 'idle' ? `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Pantalla</button>` : ''}
-          ${r.locked ? `<button type="button" class="nx-btn pri" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
-          ${(s.st === 'exam' || s.st === 'out' || s.st === 'locked') ? `<button type="button" class="nx-btn" data-ex-finish="${esc(r.id)}">Entregar ya</button>` : ''}
-        </span>
-      </li>`).join('')}
+    <ul class="ex-roster lv">
+      ${sorted.map(({ r, s }, i) => liveRowHTML(r, s, i)).join('')}
     </ul>
   </section>`;
 }
