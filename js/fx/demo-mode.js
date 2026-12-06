@@ -3,7 +3,8 @@
    (examen en vivo, entregas, expediente y estadísticas). Con ?demo=0 se apaga.
    Mientras está activo, ninguna llamada a /api/examen sale del teléfono: las responde este
    archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales. */
-import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261205j';
+import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261205n';
+import { demoHojas } from './demo-hojas.js?v=20261205n';
 
 const KEY = 'anf:demo';
 const ENDPOINT = '/api/examen';
@@ -42,7 +43,7 @@ async function load() {
     } catch {}
   }
   if (!loading) {
-    loading = import('../data/demo-anfiteatro.js?v=20261205j').then(({ DEMO_SNAPSHOT }) => {
+    loading = import('../data/demo-anfiteatro.js?v=20261205n').then(({ DEMO_SNAPSHOT }) => {
       const copy = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
       // El examen empezó hace unos minutos: los relojes del panel corren de verdad
       shiftTimes(copy, Date.now() - copy.at);
@@ -95,6 +96,7 @@ async function answer(method, url, body) {
   }
 
   const action = String(body?.action || '');
+  if (action.startsWith('hojas_')) { const [res, status] = demoHojas(action, body || {}); return json(res, status); }
   if (isAdminAction(action)) {
     if (action === 'results') return json({ ...s.results, ok: true, serverNow: now });
     if (action === 'get_exam') {

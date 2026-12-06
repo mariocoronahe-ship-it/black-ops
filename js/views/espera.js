@@ -1,6 +1,6 @@
-import * as S from '../scroll.js?v=20261205j';
-import { esc } from '../ui.js?v=20261205j';
-import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261205j';
+import * as S from '../scroll.js?v=20261205n';
+import { esc } from '../ui.js?v=20261205n';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261205n';
 
 export const section = 'espera';
 
@@ -40,6 +40,7 @@ export function render() {
 
         <p class="nx-wait-copy" data-wait-copy>No cierres esta pantalla. El examen aparecerá aquí solo en cuanto la Dra. Hernández lo inicie.</p>
 
+        <a class="nx-btn nx-wait-hojas" href="#/hojas">Mis hojas de evaluación</a>
         <button type="button" class="nx-btn" data-wait-switch style="font-size:12.5px;padding:9px 16px">← Cambiar de perfil</button>
       </div>
     </section>

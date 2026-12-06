@@ -1,0 +1,217 @@
+/* ==========================================================================
+   Anfiteatro · Hojas de evaluación mensuales
+   Residente (#/hojas) y pestaña «Hojas» del expediente de la Dra.
+   Solo usa las variables --nx-*: en modo claro es papel y tinta, en Negro OLED Órbita.
+   Estados: validada verde · por validar ámbar · regresada rojo · falta línea tenue.
+   ========================================================================== */
+:is(.hj-view, .ha-view, .hj-photo) {
+  --hj-ok: var(--nx-ok, #3f7a5c);
+  --hj-wait: var(--nx-warn, #a8741a);
+  --hj-bad: var(--nx-bad, #b3263e);
+  --hj-off: var(--nx-line2, rgb(90 60 40 / 30%));
+  --hj-card: var(--nx-soft, rgb(90 60 40 / 5%));
+  --hj-head: var(--orb-display, var(--nx-sans));
+}
+:is(.hj-row, .ha-h).is-validada { --st: var(--hj-ok); }
+:is(.hj-row, .ha-h).is-pendiente { --st: var(--hj-wait); }
+:is(.hj-row, .ha-h).is-devuelta { --st: var(--hj-bad); }
+:is(.hj-row, .ha-h).is-falta { --st: var(--hj-off); }
+
+/* ---------- Controles compartidos ---------- */
+.hj-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; padding: 8px 16px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--nx-acc); color: #fff; font: 600 .9rem/1.1 var(--nx-sans); cursor: pointer; white-space: nowrap;
+}
+.hj-btn.is-ghost { background: transparent; border-color: var(--nx-line2); color: var(--nx-ink); }
+.hj-btn:disabled { opacity: .55; cursor: progress; }
+.hj-link {
+  padding: 6px 4px; border: 0; background: none; color: var(--nx-ink); cursor: pointer;
+  font: 500 .88rem/1.2 var(--nx-sans); text-decoration: underline; text-decoration-color: var(--nx-line2); text-underline-offset: 3px;
+}
+.hj-link.is-bad { color: var(--hj-bad); }
+:is(.hj-btn, .hj-link, .hj-month button, .ha-row, .ha-stats button):focus-visible { outline: 2px solid var(--nx-acc); outline-offset: 2px; }
+.hj-month { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--nx-line); border-radius: 999px; padding: 3px; }
+.hj-month b { min-width: 9.5em; text-align: center; color: var(--nx-ink); font: 600 .95rem/1 var(--nx-sans); text-transform: capitalize; }
+.hj-month button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--nx-ink); font-size: 1.25rem; cursor: pointer; }
+.hj-month button:hover:not(:disabled) { background: var(--hj-card); }
+.hj-month button:disabled { opacity: .3; cursor: default; }
+.hj-empty { padding: 28px 0; color: var(--nx-mut); }
+.hj-note { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--hj-bad); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--hj-bad) 9%, transparent); color: var(--nx-ink); font-size: .9rem; }
+.hj-note b { color: var(--hj-bad); }
+
+/* ---------- Residente ---------- */
+.hj-view { width: min(860px, 100%); margin: 0 auto; padding: 18px 16px 72px; color: var(--nx-ink); font-family: var(--nx-sans); }
+.hj-back { display: inline-block; margin-bottom: 14px; color: var(--nx-mut); font-size: .9rem; text-decoration: none; }
+.hj-back:hover { color: var(--nx-ink); }
+.hj-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; }
+.hj-head h1 { margin: 0; font: 500 clamp(1.6rem, 5vw, 2.3rem)/1.08 var(--hj-head); letter-spacing: -.02em; color: var(--nx-ink); }
+.hj-lead { max-width: 56ch; margin: 8px 0 0; color: var(--nx-mut); font-size: .97rem; line-height: 1.5; }
+
+.hj-progress { margin: 22px 0 6px; }
+.hj-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.hj-bar i { height: 6px; border-radius: 3px; background: var(--hj-off); }
+.hj-bar i.is-validada { background: var(--hj-ok); }
+.hj-bar i.is-pendiente { background: var(--hj-wait); }
+.hj-bar i.is-devuelta { background: var(--hj-bad); }
+.hj-progress p { margin: 8px 0 0; color: var(--nx-mut); font-size: .9rem; }
+.hj-progress b { color: var(--nx-ink); }
+.hj-progress .is-bad { color: var(--hj-bad); font-weight: 600; }
+
+.hj-sem { margin-top: 26px; }
+.hj-sem h2, .hj-conc h2 { margin: 0 0 8px; font: 600 1.05rem/1.2 var(--hj-head); color: var(--nx-ink); }
+.hj-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--nx-line); }
+.hj-row { padding: 12px 0; border-bottom: 1px solid var(--nx-line); }
+.hj-main {
+  display: grid; align-items: center; gap: 4px 12px;
+  grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-areas: "dot name state" "dot meta act";
+}
+.hj-dot { grid-area: dot; align-self: start; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--st); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 18%, transparent); }
+.hj-row.is-falta .hj-dot { background: transparent; border: 1.5px solid var(--hj-off); box-shadow: none; }
+.hj-name { grid-area: name; min-width: 0; }
+.hj-name b { display: block; font-weight: 600; font-size: 1rem; }
+.hj-name small { color: var(--nx-mut); font-size: .82rem; }
+.hj-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--nx-mut); font-size: .88rem; }
+.hj-cal b { color: var(--nx-ink); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.hj-state { grid-area: state; justify-self: end; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; color: var(--st); background: color-mix(in srgb, var(--st) 13%, transparent); }
+.hj-row.is-falta .hj-state { color: var(--nx-mut); background: transparent; border: 1px dashed var(--hj-off); }
+.hj-act { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+.hj-lock { color: var(--hj-ok); font-size: .85rem; font-weight: 600; }
+.hj-row .hj-note { margin-left: 24px; }
+
+.hj-form {
+  display: grid; grid-template-columns: 1fr; gap: 12px; margin: 12px 0 4px 24px; padding: 16px;
+  border: 1px solid var(--nx-line); border-radius: 14px; background: var(--hj-card);
+}
+.hj-f { display: grid; gap: 6px; }
+.hj-f > span { color: var(--nx-ink); font-size: .9rem; font-weight: 600; }
+.hj-f small { color: var(--nx-mut); font-weight: 400; }
+.hj-f .nx-input { width: 100%; min-height: 42px; font-size: 1rem; }
+.hj-f-photo input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.hj-drop {
+  display: grid; place-items: center; min-height: 110px; padding: 10px; border: 1.5px dashed var(--nx-line2); border-radius: 12px;
+  color: var(--nx-mut); font-size: .92rem; text-align: center; cursor: pointer;
+}
+.hj-drop i { font-style: normal; font-size: 1.2rem; }
+.hj-drop img { max-width: 100%; max-height: 240px; border-radius: 8px; }
+.hj-f-photo:focus-within .hj-drop { outline: 2px solid var(--nx-acc); outline-offset: 2px; }
+.hj-err { min-height: 1.2em; margin: 0; color: var(--hj-bad); font-size: .88rem; }
+.hj-err:empty { display: none; }
+.hj-form-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.hj-form-act .is-bad { margin-right: auto; }
+
+.hj-conc { margin-top: 34px; padding: 18px; border: 1px solid var(--nx-line); border-radius: 16px; }
+.hj-conc-sub { margin: 0 0 14px; color: var(--nx-mut); font-size: .88rem; }
+.hj-conc-grid, .ha-conc { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; }
+.hj-conc-grid div, .ha-conc div { padding: 10px 12px; border-radius: 12px; background: var(--hj-card); }
+.hj-conc-grid dt, .ha-conc dt { color: var(--nx-mut); font-size: .8rem; }
+.hj-conc-grid dd, .ha-conc dd { margin: 2px 0 0; color: var(--nx-ink); font: 600 1.35rem/1.1 var(--hj-head); font-variant-numeric: tabular-nums; }
+:is(.hj-conc-grid, .ha-conc) .is-final { background: color-mix(in srgb, var(--nx-acc) 14%, transparent); }
+:is(.hj-conc-grid, .ha-conc) .is-final dd { color: var(--nx-acc); }
+html.anf-dark :is(.hj-conc-grid, .ha-conc) .is-final dd { color: var(--orb-acc, #a493ff); }
+
+@media (min-width: 640px) {
+  .hj-view { padding-top: 28px; }
+  .hj-main { grid-template-columns: 12px minmax(0, 1fr) auto auto auto; grid-template-areas: "dot name meta state act"; }
+  .hj-meta { justify-content: flex-end; text-align: right; }
+  .hj-act { min-width: 150px; }
+  .hj-form { grid-template-columns: 1fr 1fr; }
+  .hj-f-photo { grid-row: span 2; }
+  .hj-f-wide, .hj-err, .hj-form-act { grid-column: 1 / -1; }
+  .hj-conc-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Foto de la hoja en grande */
+.hj-photo { max-width: min(860px, 94vw); max-height: 92vh; padding: 12px; border: 1px solid var(--nx-line); border-radius: 16px; background: var(--nx-bg, #fff); color: var(--nx-ink); }
+.hj-photo::backdrop { background: rgb(0 0 0 / 72%); }
+.hj-photo img { display: block; max-width: 100%; max-height: calc(92vh - 90px); margin: 0 auto; border-radius: 8px; }
+.hj-photo form { display: flex; justify-content: center; margin-top: 10px; }
+
+/* Botón en la sala de espera */
+.nx-wait-hojas { text-decoration: none; font-size: 13px; padding: 10px 18px; }
+
+/* ---------- Dra. · pestaña Hojas ---------- */
+.ha-view { color: var(--nx-ink); font-family: var(--nx-sans); }
+.ha-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 6px 0 16px; }
+.ha-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.ha-stats button {
+  padding: 7px 12px; border: 1px solid var(--nx-line); border-radius: 999px; background: transparent;
+  color: var(--nx-mut); font: 500 .86rem/1.1 var(--nx-sans); cursor: pointer;
+}
+.ha-stats button b { color: var(--nx-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ha-stats button:first-child b { color: var(--hj-wait); }
+.ha-stats button.is-on { border-color: var(--nx-acc); color: var(--nx-ink); background: color-mix(in srgb, var(--nx-acc) 10%, transparent); }
+.ha-valid { align-self: center; padding: 0 6px; color: var(--nx-mut); font-size: .86rem; }
+.ha-valid b { color: var(--hj-ok); }
+.ha-bar .bx-seg { margin-left: auto; }
+.ha-inline { padding: 10px 0 14px; border-bottom: 1px solid var(--nx-line); }
+.ha-side { display: none; }
+
+.ha-grid { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+.ha-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--nx-line); }
+.ha-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ava who final" "ava pips pend";
+  align-items: center; gap: 4px 12px; width: 100%; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--nx-line);
+  background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.ha-row:hover { background: var(--hj-card); }
+.ha-row.is-on { background: color-mix(in srgb, var(--g) 12%, transparent); box-shadow: inset 3px 0 var(--g); }
+.ha-row .bx-ava { grid-area: ava; }
+.ha-who { grid-area: who; min-width: 0; }
+.ha-who b { display: block; font-weight: 600; }
+.ha-who small { color: var(--nx-mut); font-size: .8rem; }
+.ha-pips { grid-area: pips; display: flex; gap: 3px; }
+.ha-pips i { width: 14px; height: 6px; border-radius: 3px; background: var(--hj-off); }
+.ha-pips i.is-validada { background: var(--hj-ok); }
+.ha-pips i.is-pendiente { background: var(--hj-wait); }
+.ha-pips i.is-devuelta { background: var(--hj-bad); }
+.ha-pend { grid-area: pend; justify-self: end; color: var(--hj-wait); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.ha-final { grid-area: final; justify-self: end; font: 600 1.1rem/1 var(--hj-head); font-variant-numeric: tabular-nums; }
+
+.ha-detail { padding: 18px; border: 1px solid var(--nx-line); border-radius: 18px; background: var(--hj-card); }
+.ha-detail.is-empty { display: grid; place-items: center; min-height: 180px; color: var(--nx-mut); text-align: center; }
+.ha-d-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--nx-line); }
+.ha-d-head > div { flex: 1; min-width: 12em; }
+.ha-d-head h3 { margin: 0; font: 500 1.2rem/1.2 var(--hj-head); color: var(--nx-ink); }
+.ha-d-head small { color: var(--nx-mut); }
+.ha-sem { margin-top: 16px; }
+.ha-sem h4 { display: flex; justify-content: space-between; margin: 0 0 6px; color: var(--nx-ink); font: 600 1rem/1.2 var(--hj-head); }
+.ha-sem h4 b { font-variant-numeric: tabular-nums; }
+.ha-sem ul { margin: 0; padding: 0; list-style: none; }
+.ha-h {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name cal" "who who" "act act" "note note";
+  gap: 4px 12px; padding: 10px 0 10px 12px; border-left: 3px solid var(--st); border-bottom: 1px solid var(--nx-line);
+}
+.ha-h-name { grid-area: name; }
+.ha-h-name b { display: block; font-weight: 600; }
+.ha-h-name small, .ha-h-who small { color: var(--nx-mut); font-size: .8rem; }
+.ha-h-cal { grid-area: cal; text-align: right; }
+.ha-h-cal b { font: 600 1.2rem/1 var(--hj-head); font-variant-numeric: tabular-nums; }
+.ha-h-cal small { color: var(--nx-mut); }
+.ha-h-who { grid-area: who; font-size: .9rem; }
+.ha-h-who small { margin-right: 6px; }
+.ha-h-who em { display: block; color: var(--nx-mut); font-size: .85rem; }
+.ha-h-act { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.ha-h-act .hj-btn { min-height: 34px; padding: 6px 14px; font-size: .85rem; background: var(--hj-ok); }
+html.anf-dark .ha-h-act .hj-btn { color: #03140c; }
+.ha-h-st { color: var(--st); font-size: .85rem; font-weight: 600; }
+.ha-h.is-falta .ha-h-st { color: var(--nx-mut); font-weight: 400; grid-area: cal; }
+.ha-h .hj-note { grid-area: note; margin-top: 4px; }
+.ha-ex { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--nx-line2); }
+.ha-ex span { font-size: .9rem; font-weight: 600; }
+.ha-ex small { color: var(--nx-mut); font-weight: 400; }
+.ha-ex .nx-input { width: 6.5em; min-height: 38px; text-align: center; font-size: 1rem; }
+.ha-conc { margin-top: 18px; }
+.ha-conc div { background: transparent; border: 1px solid var(--nx-line); }
+.ha-foot { margin: 12px 0 0; color: var(--nx-mut); font-size: .82rem; }
+
+@media (min-width: 900px) {
+  .ha-grid { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+  .ha-side { display: block; position: sticky; top: 84px; }
+  .ha-inline { display: none; }
+  .ha-h { grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) auto; grid-template-areas: "name cal who act" "note note note note"; align-items: center; }
+  .ha-conc { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 640px) {
+  .ha-bar .bx-seg { margin-left: 0; }
+}

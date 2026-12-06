@@ -1,5 +1,5 @@
-import { CUE, TOTAL, REDUCED_TOTAL, BEEPS } from './android-timeline.js?v=20261205j';
-import { mountUi } from './android-ui.js?v=20261205j';
+import { CUE, TOTAL, REDUCED_TOTAL, BEEPS } from './android-timeline.js?v=20261205n';
+import { mountUi } from './android-ui.js?v=20261205n';
 
 export { CUE, TOTAL, REDUCED_TOTAL, BEEPS };
 
@@ -15,7 +15,7 @@ const loadThree = (vendorBase) => {
   return threeCache.get(url);
 };
 let stageModule = null;
-const loadStage = () => (stageModule ||= import('./android-stage.js?v=20261205j').catch((err) => { stageModule = null; throw err; }));
+const loadStage = () => (stageModule ||= import('./android-stage.js?v=20261205n').catch((err) => { stageModule = null; throw err; }));
 
 let webglOk = null;
 export function canRunAndroidIntro() {

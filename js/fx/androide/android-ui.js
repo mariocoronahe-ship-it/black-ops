@@ -1,4 +1,4 @@
-import { cueList, heartRate, BEEPS } from './android-timeline.js?v=20261205j';
+import { cueList, heartRate, BEEPS } from './android-timeline.js?v=20261205n';
 
 const STYLE_ID = 'ci-an-style';
 const BAR_RATIO = 2.39;
