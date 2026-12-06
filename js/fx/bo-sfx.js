@@ -1,7 +1,7 @@
 // Sonido compartido de Sala de Control. Los avisos del residente se silencian
 // también en el dispositivo docente, incluso al previsualizar un examen.
-import { getAudioState, onAudioChange } from './audio.js?v=20261205p';
-import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261205p';
+import { getAudioState, onAudioChange } from './audio.js?v=20261205q';
+import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261205q';
 
 const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage']);
 const gradeNotes = { R1: 72, R2: 82, R3: 98, R4: 110 };
@@ -44,14 +44,30 @@ function engine() {
     dynamics.release.value = 0.2;
     input.connect(tone);
     tone.connect(dynamics);
+    // Espacio: una sala larga y un eco que se va apagando, como en el vacío.
     try {
       const room = ctx.createConvolver();
-      room.buffer = impulse(ctx);
+      room.buffer = impulse(ctx, 3.8, 2.4);
       const send = ctx.createGain();
-      send.gain.value = 0.28;
+      send.gain.value = 0.46;
       tone.connect(send);
       send.connect(room);
       room.connect(dynamics);
+      const echo = ctx.createDelay(1);
+      echo.delayTime.value = 0.34;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.36;
+      const dark = ctx.createBiquadFilter();
+      dark.type = 'lowpass';
+      dark.frequency.value = 3600;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.22;
+      tone.connect(echo);
+      echo.connect(dark);
+      dark.connect(fb);
+      fb.connect(echo);
+      dark.connect(wet);
+      wet.connect(dynamics);
     } catch {}
     dynamics.connect(ctx.destination);
     const len = ctx.sampleRate;
@@ -92,11 +108,19 @@ function voice(t, f, dur, vol, type = 'sine', attack = 0.004, glideTo = 0) {
   o.stop(t + dur + 0.02);
 }
 
-// Campana de cristal: fundamental y dos parciales inarmónicos que se apagan antes.
+// Campanita estelar: dos senos casi iguales que titilan, una octava de brillo y
+// un parcial inarmónico muy corto; colas largas que se pierden en el eco.
 function bell(t, f, dur = 0.9, vol = 0.05) {
-  voice(t, f, dur, vol);
-  voice(t, f * 2.756, dur * 0.45, vol * 0.2);
-  voice(t, f * 5.404, dur * 0.22, vol * 0.07);
+  const d = dur * 1.5;
+  voice(t, f, d, vol * 0.8, 'sine', 0.006);
+  voice(t, f * 1.0035, d, vol * 0.55, 'sine', 0.01);
+  voice(t, f * 2, d * 0.55, vol * 0.16, 'sine', 0.004);
+  voice(t, f * 4.07, d * 0.16, vol * 0.05, 'sine', 0.002);
+}
+// Destellos: notas altas y breves, como estrellas que parpadean
+function twinkle(t, n = 4, vol = 0.018) {
+  const STARS = [1567.98, 1760, 2093, 2349.32, 2637.02, 3135.96];
+  for (let i = 0; i < n; i++) bell(t + i * 0.085 + Math.random() * 0.03, STARS[(i * 2 + Math.floor(Math.random() * 2)) % STARS.length], 0.5, vol * (1 - i * 0.12));
 }
 function arp(t, freqs, gap = 0.07, dur = 1.1, vol = 0.045) {
   freqs.forEach((f, i) => bell(t + i * gap, f, dur, vol * (1 - i * 0.06)));
@@ -126,11 +150,29 @@ const tick = (t, f = 2600, vol = 0.02) => voice(t, f, 0.03, vol, 'sine', 0.002);
 const sub = (t, from = 110, to = 55, dur = 0.8, vol = 0.12) => voice(t, from, dur, vol, 'sine', 0.01, to);
 
 const GRADE_ROOT = { R1: 523.25, R2: 587.33, R3: 659.25, R4: 698.46 };
-const swap = (t) => { air(t, 0.32, 0.045, 420, 2400); bell(t + 0.06, 1318.5, 0.35, 0.016); };
-const access = (t) => { air(t, 0.5, 0.04, 300, 1800); arp(t + 0.05, [440, 554.37, 659.25, 880], 0.075, 1.3, 0.05); pad(t, [220, 329.63], 1.8, 0.014); };
+// Escala lidia: suena abierta, «espacial»
+const swap = (t) => { air(t, 0.5, 0.028, 2600, 700); twinkle(t + 0.02, 2, 0.016); };
+const access = (t) => {
+  air(t, 1.2, 0.035, 200, 4200);
+  arp(t + 0.08, [440, 554.37, 622.25, 659.25, 880, 1108.73], 0.08, 1.6, 0.04);
+  pad(t, [220, 329.63, 493.88], 2.6, 0.012);
+  twinkle(t + 0.6, 3, 0.014);
+};
 const warning = (t) => { bell(t, 987.77, 0.5, 0.07); bell(t + 0.18, 739.99, 0.7, 0.065); };
-const seal = (t) => { sub(t, 98, 49, 1, 0.13); pad(t + 0.02, [293.66, 440, 587.33], 2, 0.016); air(t, 0.7, 0.035, 2600, 400); };
-const unlocked = (t) => arp(t, [659.25, 987.77, 1318.5], 0.08, 0.9, 0.045);
+const seal = (t) => { sub(t, 98, 49, 1.4, 0.12); pad(t + 0.02, [293.66, 440, 622.25], 2.6, 0.015); air(t, 1.1, 0.035, 3200, 300); twinkle(t + 0.4, 3, 0.012); };
+const unlocked = (t) => { arp(t, [659.25, 987.77, 1318.5, 1975.53], 0.08, 1.1, 0.04); };
+// Entrada de la Dra. (5 s): el vacío se enciende, la luz se abre y aparecen las estrellas
+const entrance = (t) => {
+  sub(t, 82, 41, 2.6, 0.1);
+  pad(t, [110, 164.81, 246.94], 4.6, 0.016);
+  pad(t + 0.6, [329.63, 493.88], 4, 0.01);
+  air(t + 0.1, 1.8, 0.03, 180, 2600);
+  twinkle(t + 0.9, 3, 0.01);
+  air(t + 1.9, 2.2, 0.03, 500, 5200);
+  arp(t + 1.95, [440, 554.37, 659.25, 830.61, 987.77, 1318.51], 0.14, 2.2, 0.036);
+  twinkle(t + 3.4, 5, 0.014);
+  [1760, 2217.46, 2637.02].forEach((f, i) => bell(t + 4.1 + i * 0.04, f, 1.4, 0.02));
+};
 const CUES = {
   hover(t) {
     if (t - lastHover < 0.085) return;
@@ -138,12 +180,14 @@ const CUES = {
     tick(t, 3400, 0.01);
   },
   grade: swap, back: swap, tab: swap,
-  pick: (t) => { bell(t, 880, 0.45, 0.045); bell(t + 0.05, 1318.5, 0.4, 0.028); },
+  pick: (t) => { bell(t, 1318.51, 0.35, 0.032); bell(t + 0.06, 1975.53, 0.35, 0.018); },
+  entrance,
   reveal(t, grade) {
     const r = GRADE_ROOT[grade] ?? GRADE_ROOT.R2;
     air(t, 0.6, 0.04, 400, 3000);
     sub(t, 110, 55, 0.9, 0.08);
-    arp(t + 0.08, [r, r * 1.5, r * 2, r * 2.52], 0.09, 1.6, 0.05);
+    arp(t + 0.08, [r, r * 1.26, r * 1.5, r * 2, r * 2.52], 0.09, 1.6, 0.045);
+    twinkle(t + 0.5, 3, 0.012);
   },
   confirm: access, cancel: (t) => { bell(t, 659.25, 0.4, 0.04); bell(t + 0.08, 493.88, 0.55, 0.035); },
   docenteOpen: access, denied: warning, granted: access,

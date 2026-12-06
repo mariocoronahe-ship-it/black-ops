@@ -250,3 +250,103 @@ html.anf-dark .anf-nv-steps li.is-on i { background: var(--orb-acc-btn, #7466f0)
 
 /* La píldora del modo demostración no tapa el pie del panel */
 html.anf-drawer-open .anf-demo-pill { visibility: hidden !important; }
+
+/* ==========================================================================
+   Inicio de la Dra.: dos arcos con cúpula (puertas de observatorio)
+   La cúpula guarda el dibujo del módulo con una órbita lenta; abajo, el
+   estado y la entrada. Claro = papel; Negro OLED = noche con nebulosa.
+   ========================================================================== */
+.anf-hub {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; gap: 28px;
+  margin: 26px auto 10px;
+}
+html.nx-on .anf-arch {
+  --d: var(--nx-acc, #8e2440);
+  --arch-bg: color-mix(in srgb, var(--nx-bg, #f6efe6) 70%, #fff);
+  --arch-line: var(--nx-line2, rgb(90 60 40 / 26%));
+  --arch-glow: color-mix(in srgb, var(--d) 16%, transparent);
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 8px;
+  width: 100%; min-height: 470px; padding: 26px 26px 26px; margin: 0;
+  border: 1px solid var(--arch-line); border-radius: 180px 180px 28px 28px;
+  background:
+    radial-gradient(120% 60% at 50% 0%, var(--arch-glow), transparent 70%),
+    var(--arch-bg);
+  color: var(--nx-ink); text-align: center; cursor: pointer; font-family: var(--nx-sans);
+  box-shadow: 0 30px 60px -44px rgb(60 30 20 / 60%);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .4s, border-color .3s;
+}
+html.nx-on .anf-arch.is-base { --d: #3d5f86; }
+html.nx-on .anf-arch:is(:hover, :focus-visible) { transform: translateY(-6px); border-color: var(--d); box-shadow: 0 40px 70px -40px rgb(60 30 20 / 70%); }
+html.nx-on .anf-arch:focus-visible { outline: 2px solid var(--d); outline-offset: 4px; }
+
+/* Cúpula con órbita */
+.anf-arch-dome { position: relative; display: grid; place-items: center; width: 190px; height: 190px; margin-bottom: 6px; }
+.anf-arch-orbit {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--d) 45%, transparent);
+  animation: archSpin 26s linear infinite;
+}
+.anf-arch-orbit::before {
+  content: ""; position: absolute; inset: 22px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--d) 18%, transparent);
+}
+.anf-arch-orbit i {
+  position: absolute; top: -5px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%;
+  background: var(--d); box-shadow: 0 0 12px var(--d);
+}
+.anf-arch:is(:hover, :focus-visible) .anf-arch-orbit { animation-duration: 6s; }
+@keyframes archSpin { to { transform: rotate(360deg); } }
+.anf-arch-art { position: relative; display: grid; place-items: center; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.anf-arch:is(:hover, :focus-visible) .anf-arch-art { transform: scale(1.06); }
+
+html.nx-on .anf-arch .anf-arch-kick { color: var(--nx-mut); font: italic 400 1rem/1.2 var(--nx-sans); }
+html.nx-on .anf-arch strong { font: 400 clamp(1.7rem, 2.6vw, 2.2rem)/1.05 var(--nx-sans); color: var(--nx-ink); letter-spacing: -.01em; }
+html.nx-on .anf-arch .anf-arch-line { max-width: 28ch; color: var(--d); font: 500 1rem/1.35 var(--nx-sans); }
+.anf-arch.is-live .anf-arch-line::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%;
+  background: var(--nx-ok, #3f7a5c); vertical-align: 1px; animation: pnPulse 1.6s ease-in-out infinite;
+}
+.anf-arch-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%;
+  margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--arch-line);
+}
+html.nx-on .anf-arch .anf-arch-stats span { display: grid; gap: 4px; color: var(--nx-mut); font: italic 400 .86rem/1.1 var(--nx-sans); }
+html.nx-on .anf-arch .anf-arch-stats b { color: var(--nx-ink); font: 400 1.75rem/1 var(--nx-sans); font-style: normal; font-variant-numeric: tabular-nums; }
+html.nx-on .anf-arch .anf-arch-stats .is-hot b { color: var(--nx-bad, #b3263e); }
+html.nx-on .anf-arch .anf-arch-note { color: var(--nx-ink2); font: 400 .9rem/1.35 var(--nx-sans); max-width: 30ch; }
+html.nx-on .anf-arch .anf-arch-go {
+  margin-top: auto; padding: 10px 26px; border: 1px solid var(--d); border-radius: 999px;
+  color: var(--d); font: italic 500 1rem/1 var(--nx-sans); transition: background .25s, color .25s;
+}
+html.nx-on .anf-arch:is(:hover, :focus-visible) .anf-arch-go { background: var(--d); color: #fff; }
+
+/* Negro OLED: la cúpula es un cielo con nebulosa */
+html.anf-dark .anf-arch { --d: var(--orb-acc, #a493ff); --arch-bg: #04050a; --arch-line: var(--orb-line2, rgb(255 255 255 / 13%)); --arch-glow: rgb(164 147 255 / 20%); }
+html.anf-dark .anf-arch.is-base { --d: #6fa9ff; --arch-glow: rgb(111 169 255 / 18%); }
+html.anf-dark .anf-arch {
+  background:
+    radial-gradient(1.2px 1.2px at 30% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 68% 22%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 52% 8%, #dfe4ff, transparent),
+    radial-gradient(1px 1px at 20% 30%, #c9c2ff, transparent),
+    radial-gradient(1px 1px at 80% 34%, #fff, transparent),
+    radial-gradient(120% 60% at 50% 0%, var(--arch-glow), transparent 70%),
+    var(--arch-bg) !important;
+  box-shadow: 0 0 60px -30px var(--d), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+html.anf-dark .anf-arch :is(strong, .anf-arch-stats b) { font-family: var(--orb-display, var(--nx-sans)) !important; color: var(--orb-ink) !important; }
+html.anf-dark .anf-arch strong { font-size: clamp(1.4rem, 2.2vw, 1.8rem) !important; font-weight: 500 !important; }
+html.anf-dark .anf-arch :is(.anf-arch-kick, .anf-arch-stats span, .anf-arch-note) { font-family: var(--orb-text, var(--nx-sans)) !important; font-style: normal !important; }
+html.anf-dark .anf-arch .anf-arch-go { font-family: var(--orb-text, var(--nx-sans)) !important; font-style: normal !important; }
+html.anf-dark .anf-arch:is(:hover, :focus-visible) .anf-arch-go { background: var(--d); color: #05060a; }
+
+@media (max-width: 760px) {
+  .anf-hub { grid-template-columns: minmax(0, 420px); gap: 18px; }
+  html.nx-on .anf-arch { min-height: 0; padding: 22px 20px; border-radius: 150px 150px 24px 24px; }
+  .anf-arch-dome { width: 150px; height: 150px; }
+  .anf-arch-dome .ink-mark { width: 96px; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anf-arch-orbit { animation: none; }
+  html.nx-on .anf-arch { transition: none; }
+}

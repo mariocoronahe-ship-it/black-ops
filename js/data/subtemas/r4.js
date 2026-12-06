@@ -1,5 +1,5 @@
 // R4 · vascular, tórax y trasplante: desarrollo completo por subtema. Ver hoja.js.
-import { sheet } from './hoja.js?v=20261205p';
+import { sheet } from './hoja.js?v=20261205q';
 
 export const R4 = {
   'ap-r4-vascular': [

@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205p';
-import { esc, toast } from '../ui.js?v=20261205p';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205p';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205p';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205p';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205p';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205p';
-import { inkMark } from '../fx/atlas.js?v=20261205p';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205p';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205p';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205p';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205p';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205p';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205p';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205p';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205p';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205q';
+import { esc, toast } from '../ui.js?v=20261205q';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205q';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205q';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205q';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205q';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205q';
+import { inkMark } from '../fx/atlas.js?v=20261205q';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205q';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205q';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205q';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205q';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205q';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205q';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205q';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205q';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -806,27 +806,25 @@ function hubHTML(rows, ex) {
   const b = baseTeaser();
   const anyLive = liveLanes().length;
   const evalLine = anyLive ? `Examen en curso · ${esc(ex.topicLabel || '')}` : (ex.ended || done) ? `Examen terminado · toque para ver las generalidades` : 'Listo para preparar un examen';
-  return `<section class="bx-hub" aria-label="Módulos del panel">
-    <button type="button" class="bx-door is-eval${ex.active ? ' is-live' : ''}" data-bo-mode="eval" data-nx-stagger>
-      <span class="bx-door-art">${inkMark('exam', { size: 150, cls: 'ink-door' })}</span>
-      <span class="bx-door-num">I</span>
-      <span class="bx-door-kick">Modo evaluación</span>
-      <strong>Examen en vivo</strong>
-      <span class="bx-door-line">${evalLine}</span>
-      <span class="bx-door-stats"><span><b>${joined}</b> conectados</span><span><b>${done}</b> entregados</span><span class="${alerts ? 'is-hot' : ''}"><b>${alerts}</b> alertas</span></span>
-      <span class="bx-door-copy">1 · Preparar  ·  2 · Ver quién va contestando  ·  3 · Resultados y revisión.</span>
-      <span class="bx-door-go">Entrar</span>
-    </button>
-    <button type="button" class="bx-door is-base" data-bo-mode="base" data-nx-stagger>
-      <span class="bx-door-art">${inkMark('folder', { size: 150, cls: 'ink-door' })}</span>
-      <span class="bx-door-num">II</span>
-      <span class="bx-door-kick">Residentes y estadísticas</span>
-      <strong>Expediente del servicio</strong>
-      <span class="bx-door-line">Hoy de guardia: grupo ${b.group} · ${b.count} residentes</span>
-      <span class="bx-door-stats"><span><b>41</b> residentes</span><span><b>4</b> grados</span><span><b>${b.group}</b> guardia</span></span>
-      <span class="bx-door-copy">Próxima exposición: ${esc(b.talk)}</span>
-      <span class="bx-door-go">Entrar</span>
-    </button>
+  // Dos arcos con cúpula, como puertas de observatorio: la cúpula guarda el dibujo y su órbita
+  const arch = (cls, mode, art, kick, title, line, stats, note = '') => `
+    <button type="button" class="anf-arch ${cls}" data-bo-mode="${mode}" data-nx-stagger>
+      <span class="anf-arch-dome" aria-hidden="true">
+        <span class="anf-arch-orbit"><i></i></span>
+        <span class="anf-arch-art">${art}</span>
+      </span>
+      <span class="anf-arch-kick">${kick}</span>
+      <strong>${title}</strong>
+      <span class="anf-arch-line">${line}</span>
+      <span class="anf-arch-stats">${stats}</span>
+      ${note ? `<span class="anf-arch-note">${note}</span>` : ''}
+      <span class="anf-arch-go">Entrar</span>
+    </button>`;
+  return `<section class="anf-hub" aria-label="Módulos del panel">
+    ${arch(`is-eval${ex.active ? ' is-live' : ''}`, 'eval', inkMark('exam', { size: 120, cls: 'ink-door' }), 'Modo evaluación', 'Examen en vivo', evalLine,
+      `<span><b>${joined}</b> conectados</span><span><b>${done}</b> entregados</span><span class="${alerts ? 'is-hot' : ''}"><b>${alerts}</b> alertas</span>`)}
+    ${arch('is-base', 'base', inkMark('folder', { size: 120, cls: 'ink-door' }), 'Residentes y estadísticas', 'Expediente del servicio', `Hoy de guardia: grupo ${b.group}, ${b.count} residentes`,
+      `<span><b>41</b> residentes</span><span><b>4</b> grados</span><span><b>${b.group}</b> guardia</span>`, `Próxima exposición: ${esc(b.talk)}`)}
   </section>`;
 }
 
@@ -1555,7 +1553,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205p');
+        const rv = await import('../fx/exam-review.js?v=20261205q');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

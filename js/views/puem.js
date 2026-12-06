@@ -1,14 +1,14 @@
-import { icon } from '../icons.js?v=20261205p';
-import { store } from '../store.js?v=20261205p';
-import { PUEM_SERIAL_CASES } from '../data/repaso_alto_rendimiento.js?v=20261205p';
-import { PUEM_REPASO_2013 } from '../data/puem_repaso_2013.js?v=20261205p';
-import { DRIVE_CASES } from '../data/casos_drive.js?v=20261205p';
-import { normalizeCases } from '../casos.js?v=20261205p';
-import { esc, toast } from '../ui.js?v=20261205p';
-import { playUiSfx } from '../fx/audio.js?v=20261205p';
-import { startWaitingTaunts, playCalotEvaluation } from '../fx/eval-cinematic.js?v=20261205p';
-import * as S from '../scroll.js?v=20261205p';
-import { canSee } from '../perfil.js?v=20261205p';
+import { icon } from '../icons.js?v=20261205q';
+import { store } from '../store.js?v=20261205q';
+import { PUEM_SERIAL_CASES } from '../data/repaso_alto_rendimiento.js?v=20261205q';
+import { PUEM_REPASO_2013 } from '../data/puem_repaso_2013.js?v=20261205q';
+import { DRIVE_CASES } from '../data/casos_drive.js?v=20261205q';
+import { normalizeCases } from '../casos.js?v=20261205q';
+import { esc, toast } from '../ui.js?v=20261205q';
+import { playUiSfx } from '../fx/audio.js?v=20261205q';
+import { startWaitingTaunts, playCalotEvaluation } from '../fx/eval-cinematic.js?v=20261205q';
+import * as S from '../scroll.js?v=20261205q';
+import { canSee } from '../perfil.js?v=20261205q';
 
 export const section = 'repaso';
 
