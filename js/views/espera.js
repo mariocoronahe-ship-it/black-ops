@@ -1,6 +1,6 @@
-import * as S from '../scroll.js?v=20261205v';
-import { esc } from '../ui.js?v=20261205v';
-import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261205v';
+import * as S from '../scroll.js?v=20261206a';
+import { esc } from '../ui.js?v=20261206a';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261206a';
 
 export const section = 'espera';
 

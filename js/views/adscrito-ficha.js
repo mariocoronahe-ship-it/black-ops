@@ -6,18 +6,18 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205v';
-import { esc, toast } from '../ui.js?v=20261205v';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205v';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205v';
-import { isDemo } from '../fx/demo-mode.js?v=20261205v';
-import { glowCols, pillRows } from '../fx/hyper.js?v=20261205v';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205v';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261206a';
+import { esc, toast } from '../ui.js?v=20261206a';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261206a';
+import { boSfx } from '../fx/bo-sfx.js?v=20261206a';
+import { isDemo } from '../fx/demo-mode.js?v=20261206a';
+import { glowCols, pillRows } from '../fx/hyper.js?v=20261206a';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261206a';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261205v';
+} from '../expediente.js?v=20261206a';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
@@ -102,6 +102,11 @@ export function fichaHTML() {
         <div class="fx-actions"><button type="button" class="nx-btn" data-fx-roster-reset>Restaurar original</button><button class="nx-btn pri" type="submit">Guardar cambios</button></div>
         <p class="fx-note">Si cambia la guardia o el tema por un ajuste del rol, se actualiza al momento en todos los equipos. La exposición también se agrega al programa académico.</p>
       </form>
+
+      ${r.datos && Object.keys(r.datos).length ? `<section class="fx-plate fx-datos-forms" data-nx-stagger>
+        <h3>Datos del formulario <small>de su base de Google Forms · solo usted los ve</small></h3>
+        <dl class="fx-dl">${Object.entries(r.datos).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      </section>` : ''}
 
       <section class="fx-plate" data-nx-stagger>
         <h3>Calificaciones <small>escala 0–10 como la UNAM</small></h3>

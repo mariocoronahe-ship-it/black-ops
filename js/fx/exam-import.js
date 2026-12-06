@@ -242,6 +242,14 @@ export async function parseExamFile(file) {
     });
     return parseBlocks(blocksFromHtml(res.value));
   }
+  if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
+    // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
+    const { readTables, analizar } = await import('./forms-import.js?v=20261206a');
+    const { hojas } = analizar(await readTables(file));
+    const h = hojas.find((x) => x.preguntas.length);
+    if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');
+    return { title: h.name, questions: h.preguntas.map(({ stem, options, answer, answerFrom }) => ({ stem, options, answer, answerFrom })), warnings: [] };
+  }
   if (name.endsWith('.doc')) {
     throw new Error('Ese es un Word antiguo (.doc). Ábrelo en Word y «Guardar como» .docx');
   }

@@ -1,20 +1,22 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205v';
-import { esc, toast } from '../ui.js?v=20261205v';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205v';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205v';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205v';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205v';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205v';
-import { inkMark } from '../fx/atlas.js?v=20261205v';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205v';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205v';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205v';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205v';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205v';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205v';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205v';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205v';
-import { mountAsistente } from '../fx/asistente.js?v=20261205v';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261206a';
+import { esc, toast } from '../ui.js?v=20261206a';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261206a';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261206a';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261206a';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261206a';
+import { bindFormsImport } from './forms-ui.js?v=20261206a';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261206a';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261206a';
+import { inkMark } from '../fx/atlas.js?v=20261206a';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261206a';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261206a';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261206a';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261206a';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261206a';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261206a';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261206a';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261206a';
+import { mountAsistente } from '../fx/asistente.js?v=20261206a';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -381,11 +383,12 @@ function customExamCardHTML(ex) {
   } else {
     body = `
       <div class="bo-import-empty" data-bo-import>
-        <p class="muted">Sube el Word (.docx) con sus preguntas. La respuesta correcta se detecta si el inciso está en <b>negritas</b> o con una marca al lado, si hay una línea «Respuesta: C», una hoja de respuestas al final («1-A, 2-C») o una nota como «la respuesta correcta es siempre el inciso A». Antes de guardar podrá revisar y corregir todo.</p>
+        <p class="muted">Sube el Word (.docx) con sus preguntas, o el Excel/CSV de Google Forms con columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta». La respuesta correcta se detecta si el inciso está en <b>negritas</b> o con una marca al lado, si hay una línea «Respuesta: C», una hoja de respuestas al final («1-A, 2-C») o una nota como «la respuesta correcta es siempre el inciso A». Antes de guardar podrá revisar y corregir todo.</p>
         <label class="btn btn-glow bo-file-btn">
-          ${importBusy ? 'Leyendo…' : 'Elegir archivo Word (.docx)'}
-          <input type="file" accept=".docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" data-bo-imp-file hidden />
+          ${importBusy ? 'Leyendo…' : 'Elegir archivo (Word, o Excel/CSV de Google Forms)'}
+          <input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden />
         </label>
+        ${(() => { const pf = preguntasPendientes(); return pf?.preguntas?.length ? `<button type="button" class="btn btn-glow bo-forms-q" data-bo-act="import-forms">Usar las ${pf.preguntas.length} preguntas de «${esc(pf.titulo)}» (Google Forms)</button>` : ''; })()}
         <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-paste-toggle">${pasteOpen ? 'Ocultar' : 'o pegar el texto'}</button>
         ${pasteOpen ? `
           <textarea class="input bo-paste" rows="8" data-bo-imp-paste placeholder="1. Enunciado…&#10;A) …&#10;B) …&#10;C) …&#10;D) …&#10;Respuesta: B"></textarea>
@@ -397,7 +400,7 @@ function customExamCardHTML(ex) {
     <div class="ads-sec-head">
       <div>
         <p class="mono ads-kicker">Preguntas de la Dra. Hernández ${gradeFilter === 'ALL' ? 'para R1–R4' : `solo para ${gradeFilter}`}</p>
-        <h2>Subir examen (Word)</h2>
+        <h2>Subir examen (Word o Google Forms)</h2>
       </div>
     </div>
     ${body}
@@ -681,7 +684,7 @@ const SECTIONS = [
   { id: 'perfiles', title: 'Residentes', sub: 'Detalle, respuestas y temas de cada residente', c: '#8ab4ff' },
   { id: 'vigilancia', title: 'Vigilancia en vivo', sub: 'Salidas de pantalla, interrupciones y bloqueos', c: 'var(--crimson)' },
   { id: 'mensajes', title: 'Mensajes y alertas', sub: 'Escriba a todos o a un residente', c: '#c38bff' },
-  { id: 'consola', title: 'Consola de examen', sub: 'Subir examen (Word), configurar y lanzar', c: '#ff8a5c' },
+  { id: 'consola', title: 'Consola de examen', sub: 'Subir examen (Word o Google Forms), configurar y lanzar', c: '#ff8a5c' },
 ];
 const secById = (id) => SECTIONS.find((x) => x.id === id) || null;
 function getSec() {
@@ -1197,12 +1200,14 @@ function vigilanceSummaryHTML(rows, ex) {
 export function mount(root, rerender) {
   const visual = root.querySelector('.bo-panel');
   // Asistente con IA (la carita con ojos): puede abrir secciones y refrescar tras cambiar el rol
-  mountAsistente((target) => {
+  const navTo = (target) => {
     if (target === 'refresh') { if (root.isConnected) rerender({ keepScroll: true }); return; }
     const b = document.createElement('button');
     b.type = 'button'; b.hidden = true; b.dataset.anfNav = target;
     root.appendChild(b); b.click(); b.remove();
-  });
+  };
+  mountAsistente(navTo);
+  bindFormsImport(root, navTo);
   let nextRender;
   const transitionPanel = (update, options = {}) => {
     update();
@@ -1416,7 +1421,7 @@ export function mount(root, rerender) {
       rerenderNow();
       try {
         const parsed = await parseExamFile(file);
-        loadDraft(parsed, file.name.replace(/\.(docx|txt|md)$/i, ''));
+        loadDraft(parsed, parsed.title || file.name.replace(/\.(docx|txt|md|xlsx|xls|csv)$/i, ''));
       } catch (err) {
         toast(err?.message || 'No se pudo leer el archivo');
       }
@@ -1601,7 +1606,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205v');
+        const rv = await import('../fx/exam-review.js?v=20261206a');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1755,6 +1760,12 @@ export function mount(root, rerender) {
     }
 
     if (act === 'import-paste-toggle') { pasteOpen = !pasteOpen; rerenderNow(); return; }
+    if (act === 'import-forms') {
+      const pf = preguntasPendientes();
+      if (pf?.preguntas?.length) { loadDraft({ questions: pf.preguntas.map(({ stem, options, answer, answerFrom }) => ({ stem, options, answer, answerFrom })), warnings: [] }, pf.titulo); olvidarPreguntas(); }
+      rerenderNow();
+      return;
+    }
     if (act === 'import-paste-read') {
       const txt = root.querySelector('[data-bo-imp-paste]')?.value || '';
       loadDraft(parseExamText(txt), 'Examen departamental');

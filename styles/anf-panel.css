@@ -624,3 +624,49 @@ html.anf-dark .hy-ptrack i.is-hot { background: color-mix(in srgb, var(--c) 60%,
 
 /* Con el chat abierto, la pastilla de «Datos de ejemplo» no tapa la caja de texto */
 body:has(.as-root.is-open) .anf-demo-pill { display: none; }
+
+/* ==========================================================================
+   Cargar base de Google Forms (ventana de vista previa)
+   ========================================================================== */
+.fm-open { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.fm-root { --fm-bg: #fbf8f3; --fm-ink: #1f1a17; --fm-mut: #6f6257; --fm-line: rgb(31 26 23 / 12%); --fm-chip: rgb(31 26 23 / 6%); --fm-acc: var(--nx-acc, #8e2440);
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 18px; font-family: var(--nx-sans, system-ui); }
+html.anf-dark .fm-root { --fm-bg: #0b0d10; --fm-ink: #eef0f3; --fm-mut: #98a0ab; --fm-line: rgb(255 255 255 / 10%); --fm-chip: rgb(255 255 255 / 7%); --fm-acc: #8ea8ff; }
+.fm-back { position: absolute; inset: 0; background: rgb(10 8 6 / 45%); backdrop-filter: blur(4px); }
+.fm-card { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); max-height: min(86vh, 860px); border-radius: 22px; background: var(--fm-bg); color: var(--fm-ink); border: 1px solid var(--fm-line); box-shadow: 0 30px 90px rgb(0 0 0 / 35%); animation: asIn .26s cubic-bezier(.2, .8, .2, 1); }
+.fm-head { display: flex; gap: 12px; align-items: flex-start; padding: 20px 22px 12px; border-bottom: 1px solid var(--fm-line); }
+.fm-head > div { flex: 1; min-width: 0; }
+.fm-head h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.fm-head p { margin: 2px 0 0; color: var(--fm-mut); font-size: .86rem; overflow-wrap: anywhere; }
+.fm-x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--fm-line); background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.fm-body { overflow: auto; padding: 14px 22px; display: grid; gap: 14px; }
+.fm-sheet { border: 1px solid var(--fm-line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 8px; }
+.fm-sheet-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.fm-sheet-head input { width: 18px; height: 18px; accent-color: var(--fm-acc); }
+.fm-sheet-head b { display: block; font-size: 1rem; }
+.fm-sheet-head small { color: var(--fm-mut); font-size: .8rem; }
+.fm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fm-chips li { padding: 4px 10px; border-radius: 999px; background: var(--fm-chip); font-size: .8rem; }
+.fm-line { margin: 0; font-size: .9rem; line-height: 1.45; }
+.fm-note { margin: 0; color: var(--fm-mut); font-size: .8rem; line-height: 1.45; }
+.fm-empty { margin: 0; }
+.fm-doubt { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fm-doubt li { display: grid; grid-template-columns: 1fr minmax(150px, 220px); gap: 10px; align-items: center; font-size: .88rem; }
+.fm-doubt select { padding: 7px 10px; font-size: .86rem; }
+.fm-who summary { cursor: pointer; color: var(--fm-mut); font-size: .84rem; }
+.fm-who ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .84rem; }
+.fm-who li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--fm-line); padding-bottom: 3px; }
+.fm-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 22px 18px; border-top: 1px solid var(--fm-line); }
+@media (max-width: 560px) {
+  .fm-root { padding: 0; align-items: end; }
+  .fm-card { border-radius: 22px 22px 0 0; max-height: 92vh; }
+  .fm-doubt li { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .fm-card { animation: none; } }
+.fx-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 18px; margin: 0; }
+.fx-dl div { min-width: 0; }
+.fx-dl dt { color: var(--nx-mut, #76675a); font-size: .76rem; }
+.fx-dl dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.bo-forms-q { margin: 6px 0; }
+.fm-root .fm-card h2, .fm-root .fm-card b, .fm-root .fm-card p { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
+.fm-root .fm-card .fm-head p, .fm-root .fm-card .fm-note { color: var(--fm-mut); }

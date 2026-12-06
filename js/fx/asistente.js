@@ -6,13 +6,13 @@
    («pon a Dulce en piso en enero»); los cambios llegan como propuestas que
    ella aplica con un botón.
    ========================================================================== */
-import { esc, toast } from '../ui.js?v=20261205v';
-import { boSfx } from './bo-sfx.js?v=20261205v';
-import { perfilCode } from './exam-lockdown.js?v=20261205v';
-import { isDemo } from './demo-mode.js?v=20261205v';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261205v';
-import { expState, demoState, globalStats, residentSummary, TESIS_ETAPAS, fmt1 } from '../expediente.js?v=20261205v';
-import { rolContexto, rolAplicar, rolMesActual } from '../views/adscrito-rol.js?v=20261205v';
+import { esc, toast } from '../ui.js?v=20261206a';
+import { boSfx } from './bo-sfx.js?v=20261206a';
+import { perfilCode } from './exam-lockdown.js?v=20261206a';
+import { isDemo } from './demo-mode.js?v=20261206a';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261206a';
+import { expState, demoState, globalStats, residentSummary, TESIS_ETAPAS, fmt1 } from '../expediente.js?v=20261206a';
+import { rolContexto, rolAplicar, rolMesActual } from '../views/adscrito-rol.js?v=20261206a';
 
 const KEY = 'anf:asistente:v1';
 const SUGERENCIAS = [

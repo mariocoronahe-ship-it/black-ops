@@ -2,7 +2,7 @@
    - glowCols: columnas delgadas que brillan (en Negro OLED) con su valor encima.
    - pillRows: filas de cápsulas, una por unidad (como un contador de días).
    Solo HTML/CSS: se ven igual en el celular y respetan «reducir movimiento». */
-import { esc } from '../ui.js?v=20261205v';
+import { esc } from '../ui.js?v=20261206a';
 
 const fmt = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1));
 
