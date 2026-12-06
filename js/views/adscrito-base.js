@@ -1,16 +1,16 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205t';
-import { esc, toast } from '../ui.js?v=20261205t';
-import { inkRing } from '../fx/atlas.js?v=20261205t';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205t';
-import { isDemo } from '../fx/demo-mode.js?v=20261205t';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205t';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205t';
-import { topbarHTML } from './anf-topbar.js?v=20261205t';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205t';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261205t';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205u';
+import { esc, toast } from '../ui.js?v=20261205u';
+import { inkRing } from '../fx/atlas.js?v=20261205u';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205u';
+import { isDemo } from '../fx/demo-mode.js?v=20261205u';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205u';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205u';
+import { topbarHTML } from './anf-topbar.js?v=20261205u';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205u';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261205u';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';

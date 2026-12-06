@@ -1,11 +1,11 @@
 // Liga CALOT · ranking entre Chantal, Areli y Daniela (Mario también lo ve). Datos: js/ranking.js.
-import { icon } from '../icons.js?v=20261205t';
-import { esc, modal, toast } from '../ui.js?v=20261205t';
-import { playUiSfx } from '../fx/audio.js?v=20261205t';
-import * as S from '../scroll.js?v=20261205t';
+import { icon } from '../icons.js?v=20261205u';
+import { esc, modal, toast } from '../ui.js?v=20261205u';
+import { playUiSfx } from '../fx/audio.js?v=20261205u';
+import * as S from '../scroll.js?v=20261205u';
 import {
   loadBoard, markCrown, publishSoon, savePremio, accuracy, fmtWeek, BADGES, TITLES,
-} from '../ranking.js?v=20261205t';
+} from '../ranking.js?v=20261205u';
 
 export const section = 'stats';
 

@@ -896,12 +896,13 @@ export default async function handler(req, res) {
         if (action === 'rol_ia') {
           const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
           if (!apiKey) return send(res, 200, { ok: false, error: 'ia_sin_configurar' });
-          const datos = JSON.stringify({ mes: String(body.mes || '').slice(0, 7), piso: body.piso, propuesta: body.propuesta, descubiertos: body.descubiertos, carga: body.carga, nochesSinR3: body.nochesSinR3 }).slice(0, 60000);
+          const datos = JSON.stringify({ mes: String(body.mes || '').slice(0, 7), piso: body.piso, propuesta: body.propuesta, descubiertos: body.descubiertos, carga: body.carga, nochesSinR3: body.nochesSinR3, guardias: body.guardias }).slice(0, 60000);
           const sys = [
             'Eres el asistente de la Coordinación de Cirugía General del HGR No. 72 (IMSS) y ayudas a la Dra. Araceli Hernández a cerrar el rol mensual de piso.',
             'Reglas: guardias A→B→C→D día por día; la posguardia (letra del día anterior) falta ese día; vacaciones por quincena (1 = días 1-15, 2 = 16 al fin);',
             'Las rotaciones salen del programa operativo 2026-2027: el R1 de piso tiene su sector; el R2 de piso es comodín; el R1 de Urgencias o Electiva suple al R1 de piso que falta.',
             'Si hay noches sin R3 (nochesSinR3), menciónalo en notas para que la Dra. lo resuelva.',
+            'Las guardias corren todos los días, sábados y domingos incluidos («guardias» trae el equipo de cada día). Señala en notas los días sin R1, R2 o R3 de guardia y quién podría cambiar.',
             'cada sector de camas debe tener un residente R1 o R2 (de piso, Urgencias o Electiva) cada día hábil; nadie cubre dos sectores el mismo día; nadie de posguardia ni de vacaciones puede cubrir.',
             'Los R3 que están en Oncología no hacen guardias; los R2 en Oncología sí las hacen. Fanny y Viornery son la misma persona (R3).',
             'No cuentan para el rol y nunca deben proponerse: Brenda y Jessica (R1, baja), Ángel González y Diana (R2, en La Quebrada).',

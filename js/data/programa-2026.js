@@ -126,7 +126,7 @@ export function cfgDelPrograma(mes) {
       sector: r.grado === 'R1' && lugar === 'Piso' ? (r.sector ?? null) : null,
     };
   });
-  // Noches de R3: los que están en Cirugía General del 72 (no externos ni Oncología)
+  // Noches de R3 (respaldo; el generador las recalcula con nocheAuto): los que están en Cirugía General del 72
   const nocheR3 = { A: [], B: [], C: [], D: [] };
   for (const p of piso) if (p.grado === 'R3' && p.lugar === CG && p.guardia) nocheR3[p.guardia].push(p.nombre);
   return { mes, fuente: 'programa', nocheAuto: true, piso, nocheR3, notas: NOTAS };

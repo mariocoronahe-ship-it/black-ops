@@ -6,17 +6,17 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205t';
-import { esc, toast } from '../ui.js?v=20261205t';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205t';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205t';
-import { isDemo } from '../fx/demo-mode.js?v=20261205t';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205t';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205u';
+import { esc, toast } from '../ui.js?v=20261205u';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205u';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205u';
+import { isDemo } from '../fx/demo-mode.js?v=20261205u';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205u';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261205t';
+} from '../expediente.js?v=20261205u';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
@@ -510,39 +510,64 @@ function simulateReport(kind, target, data) {
 }
 
 function mdToHTML(md) {
-  return md.split('\n').map((line) => {
-    const l = esc(line).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-    if (/^##\s/.test(line)) return `<h3>${l.replace(/^##\s*/, '')}</h3>`;
-    if (/^-\s/.test(line)) return `<li>${l.replace(/^-\s*/, '')}</li>`;
-    return l.trim() ? `<p>${l}</p>` : '';
-  }).join('').replace(/(<li>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const out = [];
+  let depth = -1; // nivel de lista abierta (-1 = ninguna)
+  const closeTo = (d) => { while (depth > d) { out.push('</ul>'); depth -= 1; } };
+  for (const raw of String(md || '').split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    const li = line.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (h) { closeTo(-1); out.push(h[1].length <= 2 ? `<h3>${inline(h[2])}</h3>` : `<h4>${inline(h[2])}</h4>`); continue; }
+    if (li) {
+      const d = Math.min(2, Math.floor(li[1].replace(/\t/g, '  ').length / 2));
+      while (depth < d) { out.push('<ul>'); depth += 1; }
+      closeTo(d);
+      out.push(`<li>${inline(li[2])}</li>`);
+      continue;
+    }
+    closeTo(-1);
+    if (/^\s*(-{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); continue; }
+    if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+  }
+  closeTo(-1);
+  return out.join('');
 }
 
 async function generateReport(value) {
   const [kind, target] = String(value || 'global').split(':');
   const data = reportData(kind, target);
   let text = '';
-  let simulated = false;
+  const meta = { simulated: false, model: '', why: '' };
   try {
     const r = await fetch('/api/reporte', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code: perfilCode(), kind, data }),
     });
-    const j = r.ok ? await r.json() : null;
-    if (j?.ok && j.report) text = j.report;
-  } catch {}
-  if (!text) { text = simulateReport(kind, target, data); simulated = true; }
-  showReport(text, simulated);
+    const j = await r.json().catch(() => null);
+    if (j?.ok && j.report) { text = j.report; meta.model = j.model || ''; }
+    else meta.why = j?.configured === false ? 'sin_clave' : (j?.error || `http_${r.status}`);
+  } catch { meta.why = 'sin_conexion'; }
+  if (!text) { text = simulateReport(kind, target, data); meta.simulated = true; }
+  showReport(text, meta);
 }
 
-function showReport(text, simulated) {
+const WHY = {
+  sin_clave: 'La IA no está configurada en el servidor; esta es una versión armada en el panel.',
+  sin_conexion: 'No hubo conexión con el servidor; esta es una versión armada en el panel.',
+  timeout: 'La IA tardó demasiado; esta es una versión armada en el panel. Intente de nuevo.',
+};
+
+function showReport(text, meta = {}) {
+  const simulated = !!meta.simulated;
   document.querySelector('.fx-report')?.remove();
   const box = document.createElement('div');
   box.className = 'fx-report';
   box.innerHTML = `<div class="fx-report-sheet" role="dialog" aria-label="Reporte académico">
-    <header><span class="fx-kick">${simulated ? 'Simulación · se conectará a OpenAI al cargar la clave' : 'Redactado por IA'}</span>
+    <header><span class="fx-kick">${simulated ? 'Versión del panel, sin IA' : `Redactado por IA${meta.model ? ` (${esc(meta.model)})` : ''}`}</span>
       <div><button type="button" class="nx-btn" data-fx-copy>Copiar</button><button type="button" class="nx-btn" data-fx-print>Imprimir / PDF</button><button type="button" class="nx-btn" data-fx-close>Cerrar</button></div></header>
+    ${simulated ? `<p class="fx-report-why">${esc(WHY[meta.why] || 'La IA no respondió; esta es una versión armada en el panel. Intente de nuevo en un momento.')}</p>` : ''}
     <article class="fx-report-body" data-fx-body></article>
     <footer>Revise las cifras antes de compartir el reporte. Los datos salen del Expediente de Anfiteatro.</footer>
   </div>`;

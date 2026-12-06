@@ -7,13 +7,13 @@
    «Revisar con IA» manda la propuesta al servidor y regresa cambios sugeridos
    con su motivo; ella decide cuáles acepta.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205t';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205t';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261205t';
-import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261205t';
-import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261205t';
-import { cfgDelPrograma } from '../data/programa-2026.js?v=20261205t';
-import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261205t';
+import { esc } from '../ui.js?v=20261205u';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205u';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261205u';
+import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261205u';
+import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261205u';
+import { cfgDelPrograma } from '../data/programa-2026.js?v=20261205u';
+import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261205u';
 
 const KEY = 'anf:rol:v3';
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -66,24 +66,91 @@ function pisoHTML() {
   </details>`;
 }
 
-function semanasHTML(r) {
-  const fueraTxt = (d) => d.fuera.map((x) => `${x.nombre} (${x.por})`).join(', ');
-  return r.semanas.map((w) => `
-    <div class="rl-week">
-      <table class="rl-grid">
-        <thead><tr><th>Sector</th>${w.map((d) => `<th><b>${d.dowTxt} ${d.dia}</b><small>Guardia ${d.letra} · posguardia ${d.post}</small></th>`).join('')}</tr></thead>
-        <tbody>${SECTORES.map((s) => `<tr><th><b>${s.id}</b><small>${s.camas}${s.nota ? ` (${s.nota})` : ''}</small></th>${w.map((d) => {
-          const c = d.celdas[s.id];
-          return `<td class="is-${c.tipo}${c.fijo ? ' is-fijo' : ''}" title="${esc(c.motivo || 'Titular del sector')}">${c.nombre ? esc(c.nombre) : 'Sin cubrir'}${c.tipo === 'cubre' ? `<small>${esc(c.motivo)}</small>` : ''}</td>`;
-        }).join('')}</tr>`).join('')}
-        <tr class="rl-out"><th>Faltan</th>${w.map((d) => `<td>${esc(fueraTxt(d)) || '—'}</td>`).join('')}</tr>
-        </tbody>
-      </table>
-    </div>`).join('');
+const DOW_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fechaLarga = (d) => `${DOW_LARGO[d.dow]} ${d.dia} de ${MES_LARGO[Number(d.fecha.slice(5, 7)) - 1]}`;
+// «Nadie» en rojo solo donde sí hace falta alguien (R1, R2 y R3 de guardia)
+const lista = (xs, falta = false) => (xs.length ? xs.map(esc).join(', ') : `<span class="${falta ? 'rl-none' : 'rl-mute'}">Nadie</span>`);
+
+// Mes completo, de lunes a domingo: cada día dice su letra de guardia y si tiene pendientes
+function calendarioHTML(r, sel) {
+  const lead = (r.calendario[0].dow + 6) % 7; // lunes = 0
+  const cells = [
+    ...Array.from({ length: lead }, () => '<span class="rl-day is-blank" aria-hidden="true"></span>'),
+    ...r.calendario.map((d) => {
+      const who = [...d.guardia.R1, ...d.guardia.R2, ...d.guardia.R3].join(' · ');
+      const warn = d.avisos.length;
+      return `<button type="button" class="rl-day is-${d.letra}${d.finde ? ' is-we' : ''}${warn ? ' has-warn' : ''}${d.fecha === sel ? ' is-sel' : ''}" data-rl-dia="${d.fecha}"
+        aria-pressed="${d.fecha === sel}" aria-label="${esc(fechaLarga(d))}, guardia ${d.letra}${warn ? `, ${warn} pendiente${warn > 1 ? 's' : ''}` : ''}">
+        <span class="rl-dn">${d.dia}</span><span class="rl-lt">${d.letra}</span>
+        <span class="rl-who">${esc(who)}</span>
+        ${warn ? `<span class="rl-flag" aria-hidden="true">${warn}</span>` : ''}
+      </button>`;
+    }),
+  ];
+  return `
+  <div class="rl-legend" aria-hidden="true">
+    ${LETRAS.map((l) => `<span class="rl-key is-${l}"><b>${l}</b>Guardia ${l}</span>`).join('')}
+    <span class="rl-key is-warn"><b>!</b>Algo por resolver</span>
+  </div>
+  <div class="rl-cal" role="group" aria-label="Calendario de guardias de ${esc(mesNombre(r.mes))}">
+    ${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((x, i) => `<span class="rl-dow${i > 4 ? ' is-we' : ''}">${x}</span>`).join('')}
+    ${cells.join('')}
+  </div>`;
 }
 
-function nochesHTML(r) {
-  return `<div class="rl-nights">${r.noches.map((n) => `<span class="${n.dow === 0 || n.dow === 6 ? 'is-we' : ''}${n.r3 ? '' : ' is-empty'}" ${n.r3 ? '' : 'title="Ningún R3 de esta letra está en Cirugía General este día"'}><small>${n.dowTxt} ${n.dia}</small><b>${n.letra}</b><em>${esc(n.r3 || 'Sin R3')}</em></span>`).join('')}</div>`;
+// Lo que pasa el día elegido, en lenguaje de pase de visita
+function detalleHTML(d) {
+  const piso = d.piso
+    ? `<ol class="rl-sectors">${SECTORES.map((s) => {
+        const c = d.piso.celdas[s.id];
+        const quien = c.tipo === 'descubierto' ? '<b class="rl-bad">Sin cubrir</b>' : `<b>${esc(c.nombre)}</b>`;
+        const nota = c.tipo === 'base' ? (c.fijo ? 'cambio de la Dra.' : 'titular') : esc(c.motivo || '');
+        return `<li class="is-${c.tipo}"><span class="rl-sec">Sector ${s.id}<small>Camas ${s.camas}</small></span><span>${quien}<small>${c.tipo === 'cubre' ? `Cubre por ${nota}` : nota}</small></span></li>`;
+      }).join('')}</ol>`
+    : `<p class="rl-hint">Fin de semana: el piso lo lleva la guardia ${d.letra}.</p>`;
+  return `
+  <article class="rl-detail" aria-live="polite">
+    <header>
+      <span class="rl-lt is-${d.letra}">${d.letra}</span>
+      <div><h3>${esc(fechaLarga(d))}</h3><small>Guardia ${d.letra}. Sale de posguardia la ${d.post}.</small></div>
+    </header>
+    ${d.avisos.length ? `<ul class="rl-avisos">${d.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '<p class="rl-ok">Todo cubierto este día.</p>'}
+    <div class="rl-cols">
+      <section>
+        <h4>De guardia</h4>
+        <dl class="rl-team">
+          <div><dt>R1</dt><dd>${lista(d.guardia.R1, true)}</dd></div>
+          <div><dt>R2</dt><dd>${lista(d.guardia.R2, true)}</dd></div>
+          <div><dt>R3 (noche)</dt><dd>${lista(d.guardia.R3, true)}</dd></div>
+          <div><dt>R4</dt><dd>${lista(d.guardia.R4)}</dd></div>
+        </dl>
+        <h4>No están</h4>
+        <dl class="rl-team">
+          <div><dt>Posguardia</dt><dd>${lista(d.posguardia)}</dd></div>
+          <div><dt>Vacaciones</dt><dd>${lista(d.vacaciones)}</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h4>Piso por sector</h4>
+        ${piso}
+      </section>
+    </div>
+  </article>`;
+}
+
+// Cuántas guardias le tocan a cada quien en el mes (con las de sábado y domingo)
+function guardiasHTML(r) {
+  const filas = Object.entries(r.guardias).sort((a, b) => a[1].grado.localeCompare(b[1].grado) || a[1].letra.localeCompare(b[1].letra));
+  if (!filas.length) return '';
+  return `
+  <details class="rl-box">
+    <summary><b>Guardias por residente</b><small>Cuenta las de sábado y domingo, y cuántas veces suple en piso</small></summary>
+    <div class="rl-scroll"><table class="rl-tally">
+      <thead><tr><th>Residente</th><th>Grado</th><th>Letra</th><th>Guardias</th><th>En fin de semana</th><th>Suple en piso</th></tr></thead>
+      <tbody>${filas.map(([n, g]) => `<tr><td>${esc(n)}</td><td>${g.grado}</td><td><span class="rl-lt is-${g.letra}">${g.letra}</span></td><td><b>${g.total}</b></td><td>${g.finde}</td><td>${r.carga[n] || '—'}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </details>`;
 }
 
 function iaHTML() {
@@ -103,7 +170,9 @@ function iaHTML() {
 
 export function rolTabHTML() {
   const r = generarRol(st.cfg, st.mes, fijosMes());
-  const cargas = Object.entries(r.carga).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const conAviso = r.calendario.filter((d) => d.avisos.length);
+  const sel = r.calendario.find((d) => d.fecha === st.dia) || conAviso[0] || r.calendario[0];
+  const sinR3 = r.calendario.filter((d) => !d.guardia.R3.length).length;
   return `
   <section class="rl-view">
     <div class="rl-bar">
@@ -113,18 +182,17 @@ export function rolTabHTML() {
         <button type="button" data-rl-mes="${mesSiguiente(st.mes)}" aria-label="Mes siguiente">›</button>
       </div>
       <div class="rl-sum">
-        <span class="${r.descubiertos.length ? 'is-bad' : 'is-ok'}"><b>${r.descubiertos.length}</b> ${r.descubiertos.length === 1 ? 'hueco' : 'huecos'} sin cubrir</span>
-        ${cargas.map(([n, c]) => `<span><b>${c}</b> ${esc(n)} suple</span>`).join('')}
+        <span class="${conAviso.length ? 'is-bad' : 'is-ok'}"><b>${conAviso.length}</b> ${conAviso.length === 1 ? 'día' : 'días'} con algo por resolver</span>
+        <span class="${r.descubiertos.length ? 'is-bad' : ''}"><b>${r.descubiertos.length}</b> huecos de piso</span>
+        <span class="${sinR3 ? 'is-bad' : ''}"><b>${sinR3}</b> ${sinR3 === 1 ? 'noche' : 'noches'} sin R3</span>
       </div>
       <button type="button" class="nx-btn rl-ia-btn" data-rl-ia ${st.iaBusy ? 'disabled' : ''}>Revisar con IA</button>
     </div>
     ${iaHTML()}
+    ${calendarioHTML(r, sel.fecha)}
+    ${detalleHTML(sel)}
+    ${guardiasHTML(r)}
     ${pisoHTML()}
-    <h3 class="rl-h">Cobertura de sectores, días hábiles</h3>
-    <p class="rl-hint">En gris, el titular. En color, quien suple y por qué. En rojo, lo que nadie puede cubrir ese día.</p>
-    ${semanasHTML(r)}
-    <h3 class="rl-h">Guardia nocturna de R3</h3>
-    ${nochesHTML(r)}
     ${st.cfg.notas?.length ? `<ul class="rl-notes">${st.cfg.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
   </section>`;
 }
@@ -146,6 +214,13 @@ export function bindRolTab(root, go) {
     if (!root.querySelector('.rl-view')) return;
     const m = e.target.closest('[data-rl-mes]');
     if (m) { boSfx('tab'); st.mes = m.dataset.rlMes; save(); go(); return; }
+    const dia = e.target.closest('[data-rl-dia]');
+    if (dia) {
+      boSfx('pick'); st.dia = dia.dataset.rlDia; save(); go();
+      // En el celular el detalle queda abajo: se lleva la vista hasta él
+      if (window.matchMedia('(max-width: 760px)').matches) requestAnimationFrame(() => root.querySelector('.rl-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      return;
+    }
     if (e.target.closest('[data-rl-add]')) { st.cfg.piso.push({ nombre: '', grado: 'R1', guardia: '', vac: null, lugar: 'Piso', sector: null }); save(); go(); return; }
     const del = e.target.closest('[data-rl-del]');
     if (del) { st.cfg.piso.splice(Number(del.dataset.rlDel), 1); save(); go(); return; }
@@ -172,6 +247,7 @@ export function bindRolTab(root, go) {
           descubiertos: r.descubiertos,
           carga: r.carga,
           nochesSinR3: r.noches.filter((n) => !n.r3).map((n) => n.fecha),
+          guardias: r.calendario.map((d) => ({ fecha: d.fecha, letra: d.letra, ...d.guardia, avisos: d.avisos })),
         });
         if (!res?.ok) throw new Error(res?.error || 'error');
         st.ia = { mes: st.mes, notas: res.notas || [], cambios: (res.cambios || []).map((c) => { const why = validar(c); return { ...c, ok: !why, why }; }) };
