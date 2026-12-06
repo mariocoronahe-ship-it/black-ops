@@ -1,10 +1,11 @@
 /* Cielo de estrellas del tema Órbita.
    Solo vive mientras el modo Negro OLED (html.anf-dark) está puesto:
-   tres capas con paralaje al cursor, titileo suave y alguna estrella fugaz.
+   tres capas que derivan solas (las cercanas más rápido), titileo suave
+   y de vez en cuando una estrella fugaz. No reacciona al ratón.
    Se pausa con la pestaña oculta y, con «reducir movimiento», se dibuja una vez. */
 const OPT = {
-  count: 260, size: [0.25, 1.1], speed: 0.03, twinkle: 0.5, layers: 3, parallax: 40,
-  colors: ['#e9edf5', '#a493ff', '#6fa9ff'], tint: 0.1, shooting: 2,
+  count: 260, size: [0.25, 1.1], speed: 0.05, twinkle: 0.5, layers: 3,
+  colors: ['#e9edf5', '#a493ff', '#6fa9ff'], tint: 0.1, shooting: 3,
 };
 
 let sky = null;
@@ -22,7 +23,7 @@ function createSky() {
   const o = OPT;
   const ctx = canvas.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, H = 0, pts = [], raf = 0, mx = -9999, my = -9999, px = 0, py = 0, shots = [], last = 0;
+  let W = 0, H = 0, pts = [], raf = 0, shots = [], last = 0;
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function seed() {
@@ -31,7 +32,8 @@ function createSky() {
       const depth = (Math.floor(Math.random() * o.layers) + 1) / o.layers;
       return {
         x: Math.random() * W, y: Math.random() * H,
-        vx: rand(-1, 1) * o.speed * depth, vy: rand(-1, 1) * o.speed * depth,
+        // Deriva común hacia la izquierda y un poco hacia arriba, con algo de variación
+        vx: -(0.6 + Math.random() * 0.4) * o.speed * depth * 2, vy: rand(-0.35, 0.1) * o.speed * depth,
         r: rand(o.size[0], o.size[1]) * (0.6 + depth * 0.6),
         a: rand(0.35, 1), ph: Math.random() * 6.28, sp: rand(0.4, 1.4),
         c: Math.random() < o.tint ? o.colors[1 + Math.floor(Math.random() * (o.colors.length - 1))] : o.colors[0],
@@ -49,8 +51,6 @@ function createSky() {
   }
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
-    px += ((mx > -999 ? mx / W - 0.5 : 0) * o.parallax - px) * 0.04;
-    py += ((my > -999 ? my / H - 0.5 : 0) * o.parallax - py) * 0.04;
     for (const p of pts) {
       if (!calm) {
         p.x += p.vx; p.y += p.vy;
@@ -60,7 +60,7 @@ function createSky() {
       const tw = calm ? 1 : 1 - o.twinkle * 0.5 * (1 + Math.sin(t / 1000 * p.sp + p.ph));
       ctx.globalAlpha = p.a * tw;
       ctx.fillStyle = p.c;
-      ctx.beginPath(); ctx.arc(p.x - px * p.depth, p.y - py * p.depth, p.r, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
     }
     if (!calm) {
       if (t - last > 60000 / o.shooting * rand(0.6, 1.4)) {
@@ -83,11 +83,7 @@ function createSky() {
     ctx.globalAlpha = 1;
   }
   function loop(t) { if (!document.hidden) draw(t); raf = requestAnimationFrame(loop); }
-  const onMove = (e) => { mx = e.clientX; my = e.clientY; };
-  const onLeave = () => { mx = my = -9999; };
   addEventListener('resize', resize);
-  addEventListener('pointermove', onMove, { passive: true });
-  document.addEventListener('pointerleave', onLeave);
   resize();
   if (!calm) raf = requestAnimationFrame(loop);
 
@@ -95,8 +91,6 @@ function createSky() {
     destroy() {
       cancelAnimationFrame(raf);
       removeEventListener('resize', resize);
-      removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerleave', onLeave);
       canvas.remove(); glow.remove();
     },
   };

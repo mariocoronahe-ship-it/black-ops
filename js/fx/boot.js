@@ -1,11 +1,11 @@
-import { store } from '../store.js?v=20261205h';
-import { esc } from '../ui.js?v=20261205h';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205h';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205h';
-import { scrambleText } from './bo-scramble.js?v=20261205h';
-import { playDocenteEntry } from './docente-entry.js?v=20261205h';
-import { gradeSeal } from './atlas.js?v=20261205h';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205h';
+import { store } from '../store.js?v=20261205i';
+import { esc } from '../ui.js?v=20261205i';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205i';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205i';
+import { scrambleText } from './bo-scramble.js?v=20261205i';
+import { playAssemble } from './anf-assemble.js?v=20261205i';
+import { gradeSeal } from './atlas.js?v=20261205i';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205i';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -16,7 +16,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261205h';
+} from '../perfil.js?v=20261205i';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -453,10 +453,12 @@ export function wireBootPortada(container, onEnter) {
     try { store.reloadProfile?.(); } catch {}
     say(`Acceso concedido · ${prof.title}`, 'is-ok');
     nextHash = '#/adscrito';
-    // Secuencia cinematográfica; el panel se monta detrás mientras corre
-    if (prof.id === 'hernandez') playDocenteEntry();
-    else boSfx('confirm');
-    triggerEnter();
+    // La portada se desarma y el panel se arma (≈4 s), sin pantallas intermedias
+    boSfx('confirm');
+    if (entered) return;
+    entered = true;
+    sessionStorage.setItem(BOOT_KEY, '1');
+    playAssemble(go);
   };
 
   const onClick = (e) => {

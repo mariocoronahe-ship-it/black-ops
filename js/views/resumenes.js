@@ -1,10 +1,10 @@
 // Resúmenes · Temario PUEM R1–R4: Portada editorial (Por Año / Por Tema) + Catálogo filtrable.
-import { icon } from '../icons.js?v=20261205h';
-import { store } from '../store.js?v=20261205h';
-import { esc, toast } from '../ui.js?v=20261205h';
-import * as S from '../scroll.js?v=20261205h';
-import { TEMARIO_PUEM, YEARS, SISTEMAS, temaById, temaSistemas, subtemaSistema, isMine } from '../data/temario_puem.js?v=20261205h';
-import { isOwner, perfil, allowedYear } from "../perfil.js?v=20261205h";
+import { icon } from '../icons.js?v=20261205i';
+import { store } from '../store.js?v=20261205i';
+import { esc, toast } from '../ui.js?v=20261205i';
+import * as S from '../scroll.js?v=20261205i';
+import { TEMARIO_PUEM, YEARS, SISTEMAS, temaById, temaSistemas, subtemaSistema, isMine } from '../data/temario_puem.js?v=20261205i';
+import { isOwner, perfil, allowedYear } from "../perfil.js?v=20261205i";
 
 export const section = 'cuaderno';
 

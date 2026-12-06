@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
 const visualFiles = [
-  'js/fx/boot.js', 'js/views/espera.js', 'js/fx/docente-entry.js', 'js/views/adscrito.js',
+  'js/fx/boot.js', 'js/views/espera.js', 'js/fx/anf-assemble.js', 'js/views/adscrito.js',
   'js/views/adscrito-dashboard.js', 'js/fx/exam-lockdown.js', 'js/fx/exam-review.js', 'styles/negatoscopio.css',
 ];
 const findings = [];
@@ -38,7 +38,7 @@ for (const file of ['index.html', 'mockups/estetica.html', ...modules]) {
   read(file).split('\n').forEach((line, index) => {
     for (const entry of line.matchAll(/['"]((?:\.\.?\/|js\/)[\w./-]+\.js)(?:\?v=([\w.-]+))?['"]/g)) {
       const target = resolve(root, dirname(file), entry[1]);
-      if (target.startsWith(modulesDirectory) && entry[2] !== '20261205h') {
+      if (target.startsWith(modulesDirectory) && entry[2] !== '20261205i') {
         findings.push(`${file}:${index + 1} · versión de ${entry[1]}`);
       }
     }

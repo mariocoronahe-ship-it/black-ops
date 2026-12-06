@@ -273,3 +273,17 @@ html.anf-dark .is-top { color: #8de8c1; } html.anf-dark .is-ok { color: #48d79c;
 html.anf-dark .is-mid { color: #f6bb4d; } html.anf-dark .is-low { color: #ff5f7e; }
 html.anf-dark .fx-score.is-low b { color: #ff5f7e !important; }
 html.anf-dark body svg :is(text, tspan):not(#orb-a):not(#orb-b) { font-family: var(--orb-text) !important; font-style: normal !important; font-weight: 600; }
+
+/* Portada: Unbounded es ancha; el título va en una sola línea y más contenido */
+html.anf-dark .anf-portal .anf-brand .nx-title:not(#orb-a):not(#orb-b):not(#orb-c) {
+  font-size: clamp(30px, 4.2vw, 56px) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+html.anf-dark .anf-portal .anf-brand .nx-title em { white-space: nowrap; }
+html.anf-dark .anf-portal .anf-brand p { font-size: .98rem !important; }
+@media (max-width: 420px) {
+  html.anf-dark .anf-portal .anf-brand .nx-title:not(#orb-a):not(#orb-b):not(#orb-c) { font-size: 9.2vw !important; }
+}

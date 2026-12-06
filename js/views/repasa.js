@@ -1,13 +1,13 @@
-import { icon } from '../icons.js?v=20261205h';
-import { store, questions, todayISO } from '../store.js?v=20261205h';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205h';
-import { HIGH_YIELD_BY_TOPIC as HY_BASE, PUEM_PEARL_CATEGORIES } from '../data/repaso_alto_rendimiento.js?v=20261205h';
-import { DRIVE_HIGH_YIELD } from '../data/temario_drive.js?v=20261205h';
+import { icon } from '../icons.js?v=20261205i';
+import { store, questions, todayISO } from '../store.js?v=20261205i';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205i';
+import { HIGH_YIELD_BY_TOPIC as HY_BASE, PUEM_PEARL_CATEGORIES } from '../data/repaso_alto_rendimiento.js?v=20261205i';
+import { DRIVE_HIGH_YIELD } from '../data/temario_drive.js?v=20261205i';
 
-import { esc, toast } from '../ui.js?v=20261205h';
-import { playUiSfx } from '../fx/audio.js?v=20261205h';
-import { voiceReview, voiceForgot } from '../fx/voice.js?v=20261205h';
-import * as S from '../scroll.js?v=20261205h';
+import { esc, toast } from '../ui.js?v=20261205i';
+import { playUiSfx } from '../fx/audio.js?v=20261205i';
+import { voiceReview, voiceForgot } from '../fx/voice.js?v=20261205i';
+import * as S from '../scroll.js?v=20261205i';
 
 // Puntos de alto rendimiento: los citados de ARGOS-MED primero y, después, las perlas de los resúmenes de Drive por tema
 const HIGH_YIELD_BY_TOPIC = Object.fromEntries(

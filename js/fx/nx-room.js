@@ -6,7 +6,7 @@
    sala de espera, examen y panel de la Dra.
    Se activa sola según body[data-section].
    ========================================================================== */
-import { mountNeural } from './bo-neural.js?v=20261205h';
+import { mountNeural } from './bo-neural.js?v=20261205i';
 
 // Atlas anatómico: fondo de papel, sin la red neuronal de neón.
 const ATLAS = true;

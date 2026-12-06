@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205h';
-import { esc, toast } from '../ui.js?v=20261205h';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205h';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205h';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205h';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205h';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205h';
-import { inkMark } from '../fx/atlas.js?v=20261205h';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205h';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205h';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205h';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205h';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205h';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205h';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205h';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205h';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205i';
+import { esc, toast } from '../ui.js?v=20261205i';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205i';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205i';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205i';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205i';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205i';
+import { inkMark } from '../fx/atlas.js?v=20261205i';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205i';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205i';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205i';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205i';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205i';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205i';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205i';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205i';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -1554,7 +1554,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205h');
+        const rv = await import('../fx/exam-review.js?v=20261205i');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
