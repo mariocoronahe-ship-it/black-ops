@@ -6,17 +6,18 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205u';
-import { esc, toast } from '../ui.js?v=20261205u';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205u';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205u';
-import { isDemo } from '../fx/demo-mode.js?v=20261205u';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205u';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205v';
+import { esc, toast } from '../ui.js?v=20261205v';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205v';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205v';
+import { isDemo } from '../fx/demo-mode.js?v=20261205v';
+import { glowCols, pillRows } from '../fx/hyper.js?v=20261205v';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205v';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261205u';
+} from '../expediente.js?v=20261205v';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
@@ -299,6 +300,18 @@ export function registroHTML() {
     </div>
 
     <div class="fx-charts">
+      <section class="fx-plate is-wide hy-plate" data-nx-stagger>
+        <h3>Promedio UNAM por residente <small>${regGrade === 'ALL' ? 'todo el servicio' : regGrade}; la línea marca 8.0</small></h3>
+        ${glowCols(rows.map((x) => ({ label: x.m.short.split(' ')[0], value: x.s.unam, color: G_INK[x.m.grade], title: `${x.m.short} (${x.m.grade}): ${x.s.unam == null ? 'sin promedio' : fmt1(x.s.unam)}` })), { min: 5, max: 10, ref: 8 })}
+      </section>
+      <section class="fx-plate hy-plate" data-nx-stagger>
+        <h3>Hojas de ${MESES[Number(S.monthNow.slice(5)) - 1]} <small>capturadas de cada grado</small></h3>
+        ${pillRows(GRADES.map((g) => {
+          const list = S.res.filter((x) => x.m.grade === g);
+          const n = list.filter((x) => x.s.r.evals.some((e) => e.mes === S.monthNow)).length;
+          return { label: g, n, total: list.length, color: G_INK[g], note: `${n}/${list.length}` };
+        }))}
+      </section>
       <section class="fx-plate" data-nx-stagger>
         <h3>Promedio por grado</h3>
         ${gradeBars(S)}

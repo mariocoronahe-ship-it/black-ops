@@ -1,11 +1,11 @@
-import { icon } from '../icons.js?v=20261205u';
-import { store, streak, weekHours, weekSeries, questions, todayISO } from '../store.js?v=20261205u';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205u';
-import { PUEM_SERIAL_CASES } from '../data/repaso_alto_rendimiento.js?v=20261205u';
-import { esc, modal, toast } from '../ui.js?v=20261205u';
-import { playUiSfx } from '../fx/audio.js?v=20261205u';
-import * as S from '../scroll.js?v=20261205u';
-import { mountRankingCard } from './ranking.js?v=20261205u';
+import { icon } from '../icons.js?v=20261205v';
+import { store, streak, weekHours, weekSeries, questions, todayISO } from '../store.js?v=20261205v';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205v';
+import { PUEM_SERIAL_CASES } from '../data/repaso_alto_rendimiento.js?v=20261205v';
+import { esc, modal, toast } from '../ui.js?v=20261205v';
+import { playUiSfx } from '../fx/audio.js?v=20261205v';
+import * as S from '../scroll.js?v=20261205v';
+import { mountRankingCard } from './ranking.js?v=20261205v';
 
 export const section = 'biblio';
 

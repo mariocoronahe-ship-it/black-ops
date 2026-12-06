@@ -1,19 +1,20 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205u';
-import { esc, toast } from '../ui.js?v=20261205u';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205u';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205u';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205u';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205u';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205u';
-import { inkMark } from '../fx/atlas.js?v=20261205u';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205u';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205u';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205u';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205u';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205u';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205u';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205u';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205u';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205v';
+import { esc, toast } from '../ui.js?v=20261205v';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205v';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205v';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205v';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205v';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205v';
+import { inkMark } from '../fx/atlas.js?v=20261205v';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205v';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205v';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205v';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205v';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205v';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205v';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205v';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205v';
+import { mountAsistente } from '../fx/asistente.js?v=20261205v';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -1195,6 +1196,13 @@ function vigilanceSummaryHTML(rows, ex) {
 
 export function mount(root, rerender) {
   const visual = root.querySelector('.bo-panel');
+  // Asistente con IA (la carita con ojos): puede abrir secciones y refrescar tras cambiar el rol
+  mountAsistente((target) => {
+    if (target === 'refresh') { if (root.isConnected) rerender({ keepScroll: true }); return; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.hidden = true; b.dataset.anfNav = target;
+    root.appendChild(b); b.click(); b.remove();
+  });
   let nextRender;
   const transitionPanel = (update, options = {}) => {
     update();
@@ -1593,7 +1601,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205u');
+        const rv = await import('../fx/exam-review.js?v=20261205v');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

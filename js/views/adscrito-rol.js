@@ -7,13 +7,14 @@
    «Revisar con IA» manda la propuesta al servidor y regresa cambios sugeridos
    con su motivo; ella decide cuáles acepta.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205u';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205u';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261205u';
-import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261205u';
-import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261205u';
-import { cfgDelPrograma } from '../data/programa-2026.js?v=20261205u';
-import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261205u';
+import { esc } from '../ui.js?v=20261205v';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205v';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261205v';
+import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261205v';
+import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261205v';
+import { cfgDelPrograma } from '../data/programa-2026.js?v=20261205v';
+import { pillRows } from '../fx/hyper.js?v=20261205v';
+import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261205v';
 
 const KEY = 'anf:rol:v3';
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -143,9 +144,15 @@ function detalleHTML(d) {
 function guardiasHTML(r) {
   const filas = Object.entries(r.guardias).sort((a, b) => a[1].grado.localeCompare(b[1].grado) || a[1].letra.localeCompare(b[1].letra));
   if (!filas.length) return '';
+  const tope = Math.max(...filas.map(([, g]) => g.total), 1);
+  const G = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
   return `
+  <section class="rl-guards hy-plate">
+    <h3 class="rl-h">Guardias del mes por residente</h3>
+    ${pillRows(filas.map(([n, g]) => ({ label: `${n} · ${g.letra}`, n: g.total, hot: g.finde, total: tope, color: G[g.grado] })), { legend: 'Cada cápsula es una guardia; las brillantes caen en sábado o domingo.' })}
+  </section>
   <details class="rl-box">
-    <summary><b>Guardias por residente</b><small>Cuenta las de sábado y domingo, y cuántas veces suple en piso</small></summary>
+    <summary><b>Tabla de guardias</b><small>Con las de fin de semana y cuántas veces suple en piso</small></summary>
     <div class="rl-scroll"><table class="rl-tally">
       <thead><tr><th>Residente</th><th>Grado</th><th>Letra</th><th>Guardias</th><th>En fin de semana</th><th>Suple en piso</th></tr></thead>
       <tbody>${filas.map(([n, g]) => `<tr><td>${esc(n)}</td><td>${g.grado}</td><td><span class="rl-lt is-${g.letra}">${g.letra}</span></td><td><b>${g.total}</b></td><td>${g.finde}</td><td>${r.carga[n] || '—'}</td></tr>`).join('')}</tbody>
@@ -278,3 +285,63 @@ export function bindRolTab(root, go) {
   });
 }
 
+
+/* ---------------- Para el asistente: leer y cambiar el rol ---------------- */
+const cfgDe = (mes) => (st.cfgs[mes] ||= cfgBase(mes));
+
+/** Resumen del rol de un mes, en el formato que lee la IA del asistente. */
+export function rolContexto(mes = st.mes) {
+  const cfg = cfgDe(mes);
+  const r = generarRol(cfg, mes, Object.fromEntries(Object.entries(st.fijos || {}).filter(([k]) => k.startsWith(mes))));
+  return {
+    mes,
+    fuente: cfg.fuente === 'programa' ? 'programa operativo 2026-2027' : 'rol vigente',
+    residentes: cfg.piso.map(({ nombre, grado, guardia, vac, lugar, sector }) => ({ nombre, grado, guardia, vacaciones: vac ? `${vac}.ª quincena` : null, lugar, sector })),
+    dias: r.calendario.map((d) => ({
+      fecha: d.fecha, dia: d.dowTxt, guardia: d.letra, posguardia: d.post, equipo: d.guardia,
+      noEstan: { posguardia: d.posguardia, vacaciones: d.vacaciones },
+      piso: d.piso ? Object.fromEntries(Object.entries(d.piso.celdas).map(([k, c]) => [`sector ${k}`, c.nombre ? `${c.nombre}${c.tipo === 'cubre' ? ` (cubre: ${c.motivo})` : ''}` : 'SIN CUBRIR'])) : 'fin de semana: piso con la guardia',
+      avisos: d.avisos,
+    })),
+    guardiasPorResidente: r.guardias,
+  };
+}
+
+const ROL_CAMPO = { rol_lugar: 'lugar', rol_guardia: 'guardia', rol_vacaciones: 'vac', rol_sector: 'sector' };
+
+/** Aplica una acción que propuso el asistente. Devuelve { ok, msg }. */
+export function rolAplicar(a) {
+  if (!a) return { ok: false, msg: 'Acción vacía' };
+  if (a.tipo === 'rol_cubre') {
+    const mes = String(a.fecha || '').slice(0, 7);
+    const sec = Number(a.sector);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a.fecha)) || !SECTORES.some((s) => s.id === sec)) return { ok: false, msg: 'Fecha o sector inválido' };
+    const p = cfgDe(mes).piso.find((x) => x.nombre === a.residente);
+    if (!p || !cubrePiso(p)) return { ok: false, msg: `${a.residente || 'Ese residente'} no puede cubrir piso ese mes` };
+    const d = diasDelMes(mes).find((x) => x.fecha === a.fecha);
+    const aus = d && ausencia(p, d);
+    if (aus) return { ok: false, msg: `${p.nombre} está de ${aus} ese día` };
+    st.fijos[`${a.fecha}|${sec}`] = p.nombre;
+    st.mes = mes; // que el rol abra en el mes que se cambió
+    save();
+    return { ok: true, msg: `${p.nombre} cubre el sector ${sec} el ${a.fecha.slice(8)}` };
+  }
+  const campo = ROL_CAMPO[a.tipo];
+  if (!campo) return { ok: false, msg: 'Ese cambio no lo sé hacer' };
+  const mes = /^\d{4}-\d{2}$/.test(String(a.mes)) ? a.mes : st.mes;
+  const p = cfgDe(mes).piso.find((x) => x.nombre === a.residente);
+  if (!p) return { ok: false, msg: `No encontré a ${a.residente || 'ese residente'} en ${mesNombre(mes)}` };
+  let v = a.valor;
+  if (campo === 'guardia') { v = String(v || '').toUpperCase(); if (!LETRAS.includes(v)) return { ok: false, msg: 'Letra inválida' }; }
+  if (campo === 'vac') v = v === '1' || v === 1 ? '1' : v === '2' || v === 2 ? '2' : null;
+  if (campo === 'sector') { v = v == null || v === '' ? null : Number(v); if (v != null && !SECTORES.some((s) => s.id === v)) return { ok: false, msg: 'Sector inválido' }; }
+  if (campo === 'lugar') { v = String(v || '').trim(); if (!v) return { ok: false, msg: 'Lugar vacío' }; }
+  p[campo] = v;
+  if (campo === 'lugar' && p.grado === 'R1' && !/^piso$/i.test(v)) p.sector = null;
+  st.mes = mes;
+  save();
+  const que = { lugar: `ahora en ${v}`, guardia: `guardia ${v}`, vac: v ? `vacaciones ${v}.ª quincena` : 'sin vacaciones', sector: v ? `sector ${v}` : 'sin sector' }[campo];
+  return { ok: true, msg: `${p.nombre}: ${que} (${mesNombre(mes)})` };
+}
+
+export const rolMesActual = () => st.mes;

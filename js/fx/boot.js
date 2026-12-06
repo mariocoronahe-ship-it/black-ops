@@ -1,11 +1,11 @@
-import { store } from '../store.js?v=20261205u';
-import { esc } from '../ui.js?v=20261205u';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205u';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205u';
-import { scrambleText } from './bo-scramble.js?v=20261205u';
-import { playAssemble } from './anf-assemble.js?v=20261205u';
-import { gradeSeal } from './atlas.js?v=20261205u';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205u';
+import { store } from '../store.js?v=20261205v';
+import { esc } from '../ui.js?v=20261205v';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205v';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205v';
+import { scrambleText } from './bo-scramble.js?v=20261205v';
+import { playAssemble } from './anf-assemble.js?v=20261205v';
+import { gradeSeal } from './atlas.js?v=20261205v';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205v';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -16,7 +16,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261205u';
+} from '../perfil.js?v=20261205v';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -200,14 +200,30 @@ export function renderBootPortadaHTML() {
               <span class="anf-role">Profesora titular del HGR 72</span>
             </div>
           </div>
-          <div class="nx-film anf-login" data-docente-panel>
+          <div class="nx-film anf-login anf-vault" data-docente-panel>
+            <div class="anf-lock" aria-hidden="true">
+              <svg viewBox="0 0 120 150">
+                <defs>
+                  <linearGradient id="anfLockShackle" x1="0" x2="1"><stop offset="0" stop-color="#2a3350"/><stop offset=".45" stop-color="#8d97b8"/><stop offset=".6" stop-color="#3a4466"/><stop offset="1" stop-color="#151a2c"/></linearGradient>
+                  <linearGradient id="anfLockBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2238"/><stop offset="1" stop-color="#080a12"/></linearGradient>
+                  <radialGradient id="anfLockSheen" cx=".3" cy=".1" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+                </defs>
+                <path class="anf-lock-shackle" d="M34 74V46a26 26 0 0 1 52 0v28" fill="none" stroke="url(#anfLockShackle)" stroke-width="11" stroke-linecap="round"/>
+                <rect class="anf-lock-body" x="14" y="66" width="92" height="78" rx="12" fill="url(#anfLockBody)"/>
+                <rect x="14" y="66" width="92" height="78" rx="12" fill="url(#anfLockSheen)"/>
+                <rect x="14.5" y="66.5" width="91" height="77" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+                <g class="anf-lock-mark" transform="translate(60 105)"><path d="M0-16 8-8 0 0-8-8Z M0 0 8 8 0 16-8 8Z M-16 0-8-8 0 0-8 8Z M16 0 8-8 0 0 8 8Z" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.6" stroke-linejoin="round"/></g>
+              </svg>
+            </div>
             <p class="anf-login-k">Acceso de la Dra. Hernández</p>
+            <p class="anf-vault-s">Escriba su clave para abrir el panel</p>
             <form class="anf-form" data-boot-login novalidate>
-              <label class="anf-field"><span>Usuario</span>
-                <input name="u" class="nx-input" value="Dra. Araceli Hernández" readonly autocomplete="username" aria-label="Usuario" /></label>
-              <label class="anf-field"><span>Contraseña</span>
-                <input name="c" type="password" class="nx-input" placeholder="Contraseña" aria-label="Contraseña de la Dra. Hernández" autocomplete="current-password" autocapitalize="off" /></label>
-              <button type="submit" class="nx-btn pri anf-go">Entrar →</button>
+              <input name="u" class="anf-vault-user" value="Dra. Araceli Hernández" readonly autocomplete="username" aria-hidden="true" tabindex="-1" />
+              <label class="anf-pin">
+                <input name="c" type="password" inputmode="numeric" maxlength="12" class="anf-pin-in" aria-label="Clave de la Dra. Hernández" autocomplete="current-password" autocapitalize="off" spellcheck="false" />
+                <span class="anf-pin-boxes" data-pin-boxes aria-hidden="true">${'<i></i>'.repeat(4)}</span>
+              </label>
+              <button type="submit" class="nx-btn pri anf-go">Entrar</button>
             </form>
             <p class="nx-dmsg" data-boot-msg aria-live="polite"></p>
           </div>
@@ -432,6 +448,30 @@ export function wireBootPortada(container, onEnter) {
     }
   };
 
+  // Clave en cajitas (como un candado): un punto por dígito, la cajita activa se ilumina
+  const pinIn = form?.elements.c;
+  const pinBoxes = form?.querySelector('[data-pin-boxes]');
+  const paintPin = () => {
+    if (!pinIn || !pinBoxes) return;
+    const n = pinIn.value.length;
+    const total = Math.max(4, n + (n >= 4 ? 0 : 1));
+    if (pinBoxes.children.length !== total) pinBoxes.innerHTML = '<i></i>'.repeat(total);
+    [...pinBoxes.children].forEach((b, i) => {
+      b.classList.toggle('is-full', i < n);
+      b.classList.toggle('is-cur', i === Math.min(n, total - 1) && document.activeElement === pinIn);
+    });
+  };
+  const onPinInput = () => {
+    paintPin();
+    form.classList.remove('is-shake');
+    msg?.classList.remove('is-error');
+    if (pinIn.value.length === 4 && !entered) form.requestSubmit?.();
+  };
+  pinIn?.addEventListener('input', onPinInput);
+  pinIn?.addEventListener('focus', paintPin);
+  pinIn?.addEventListener('blur', paintPin);
+  paintPin();
+
   const onSubmit = (e) => {
     e.preventDefault();
     unlockBoSfx();
@@ -445,6 +485,8 @@ export function wireBootPortada(container, onEnter) {
       form.classList.remove('is-shake');
       void form.offsetWidth;
       form.classList.add('is-shake');
+      form.closest('.anf-vault')?.classList.add('is-denied');
+      setTimeout(() => { form.closest('.anf-vault')?.classList.remove('is-denied'); if (pinIn) { pinIn.value = ''; paintPin(); } }, 650);
       return;
     }
     setPerfil(prof.id);
@@ -458,7 +500,9 @@ export function wireBootPortada(container, onEnter) {
     if (entered) return;
     entered = true;
     sessionStorage.setItem(BOOT_KEY, '1');
-    playAssemble(go);
+    // El candado se abre y luego se enciende la lámpara
+    form.closest('.anf-vault')?.classList.add('is-open');
+    setTimeout(() => playAssemble(go), reduced ? 0 : 520);
   };
 
   const onClick = (e) => {
@@ -544,6 +588,7 @@ export function wireBootPortada(container, onEnter) {
     window.clearTimeout(timerId);
     window.clearTimeout(sealTimer);
     form?.removeEventListener('submit', onSubmit);
+    pinIn?.removeEventListener('input', onPinInput);
     rosterSearch?.removeEventListener('input', onSearch);
     container.removeEventListener('click', onClick);
   };
