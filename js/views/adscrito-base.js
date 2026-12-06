@@ -1,15 +1,16 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205q';
-import { esc, toast } from '../ui.js?v=20261205q';
-import { inkRing } from '../fx/atlas.js?v=20261205q';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205q';
-import { isDemo } from '../fx/demo-mode.js?v=20261205q';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205q';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205q';
-import { topbarHTML } from './anf-topbar.js?v=20261205q';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205q';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205t';
+import { esc, toast } from '../ui.js?v=20261205t';
+import { inkRing } from '../fx/atlas.js?v=20261205t';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205t';
+import { isDemo } from '../fx/demo-mode.js?v=20261205t';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205t';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205t';
+import { topbarHTML } from './anf-topbar.js?v=20261205t';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205t';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261205t';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -41,6 +42,7 @@ export const TABS = [
   { id: 'calendario', title: 'Calendario', hint: 'Fechas importantes', organ: 'colon' },
   { id: 'programa', title: 'Programa', hint: 'Sesiones académicas', organ: 'estomago' },
   { id: 'guardias', title: 'Guardias', hint: 'Rol de grupos', organ: 'pulmones' },
+  { id: 'rol', title: 'Rol del mes', hint: 'Piso y guardias del siguiente mes', organ: 'corazon' },
 ];
 
 /* ---------------- Fechas ---------------- */
@@ -346,7 +348,7 @@ export function baseHTML(nav = {}) {
   load();
   const tab = getTab();
   const ficha = getFicha();
-  const body = ficha ? fichaHTML() : { resumen: resumenHTML, calendario: calendarioHTML, programa: programaHTML, guardias: guardiasHTML, directorio: directorioHTML, registro: registroHTML, hojas: hojasTabHTML }[tab]();
+  const body = ficha ? fichaHTML() : { resumen: resumenHTML, calendario: calendarioHTML, programa: programaHTML, guardias: guardiasHTML, directorio: directorioHTML, registro: registroHTML, hojas: hojasTabHTML, rol: rolTabHTML }[tab]();
   return `<div class="ads-view bo-panel bx-view is-tab-${tab}${ficha ? ' is-ficha' : ''}">${headHTML(tab, nav)}${body}</div>`;
 }
 
@@ -374,6 +376,7 @@ export function bindBase(root, go) {
   const redraw = () => go();
   bindFicha(root, go, { addSession });
   bindHojasTab(root, go);
+  bindRolTab(root, go);
   // Al llegar datos del servidor (o confirmarse el guardado) se refresca, salvo que la Dra. esté escribiendo
   expOff?.();
   expOff = onExp(() => {

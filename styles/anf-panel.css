@@ -350,3 +350,81 @@ html.anf-dark .anf-arch:is(:hover, :focus-visible) .anf-arch-go { background: va
   .anf-arch-orbit { animation: none; }
   html.nx-on .anf-arch { transition: none; }
 }
+
+/* ==========================================================================
+   Examen: qué pasa si un residente sale de la pantalla (lo elige la Dra.)
+   ========================================================================== */
+.bo-exit-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--nx-line, rgb(90 60 40 / 14%)); border-radius: 14px;
+}
+.bo-exit-bar > span { color: var(--nx-mut); font: 500 .92rem/1.2 var(--nx-sans); }
+html.anf-dark .bo-exit-bar > span { color: var(--orb-ink2, #b8bfcc); font-family: var(--orb-text, var(--nx-sans)); }
+.bo-exit-bar select.input { width: auto; min-height: 38px; padding: 6px 10px; font-size: .92rem; }
+.bo-exit-bar select:disabled, [data-bo-cfg="exitSound"]:disabled { opacity: .45; }
+.bo-exit-note { grid-column: 1 / -1; margin: 2px 0 0; color: var(--nx-mut); font: italic 400 .88rem/1.35 var(--nx-sans); }
+[data-bo-strikes][hidden] { display: none !important; }
+
+/* ==========================================================================
+   Expediente · Rol del mes (piso, posguardias, vacaciones y noches de R3)
+   ========================================================================== */
+.rl-view { --rl-ok: var(--nx-ok, #3f7a5c); --rl-bad: var(--nx-bad, #b3263e); --rl-cov: var(--nx-acc, #8e2440); color: var(--nx-ink); font-family: var(--nx-sans); }
+html.anf-dark .rl-view { --rl-ok: #48d79c; --rl-bad: #ff5f7e; --rl-cov: #a493ff; font-family: var(--orb-text, var(--nx-sans)); }
+.rl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 6px 0 16px; }
+.rl-sum { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.rl-sum span { padding: 6px 11px; border: 1px solid var(--nx-line); border-radius: 999px; color: var(--nx-mut); font-size: .86rem; }
+.rl-sum b { color: var(--nx-ink); font-variant-numeric: tabular-nums; }
+.rl-sum .is-bad { border-color: var(--rl-bad); color: var(--rl-bad); }
+.rl-sum .is-bad b { color: var(--rl-bad); }
+.rl-sum .is-ok { border-color: var(--rl-ok); color: var(--rl-ok); }
+.rl-ia-btn { margin-left: auto; }
+.rl-hint { margin: 4px 0 12px; color: var(--nx-mut); font-size: .86rem; }
+.rl-h { margin: 22px 0 4px; font: 500 1.15rem/1.2 var(--orb-display, var(--nx-sans)); }
+
+.rl-box { margin: 0 0 8px; border: 1px solid var(--nx-line); border-radius: 16px; padding: 0 14px; }
+.rl-box > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 0; cursor: pointer; }
+.rl-box > summary small { color: var(--nx-mut); }
+.rl-scroll { overflow-x: auto; }
+.rl-piso { width: 100%; min-width: 720px; border-collapse: collapse; font-size: .9rem; }
+.rl-piso th { padding: 6px; color: var(--nx-mut); font-weight: 500; text-align: left; }
+.rl-piso td { padding: 3px 4px; }
+.rl-piso tr.is-fuera .nx-input { opacity: .55; }
+.rl-piso tr.is-fuera:focus-within .nx-input { opacity: 1; }
+.rl-piso .nx-input { width: 100%; min-height: 34px; padding: 4px 8px; font-size: .88rem; }
+.rl-x { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--nx-mut); font-size: 1.2rem; cursor: pointer; }
+.rl-x:hover { color: var(--rl-bad); }
+.rl-row-btns { display: flex; gap: 12px; align-items: center; margin: 10px 0 4px; }
+
+.rl-week { overflow-x: auto; margin: 0 0 14px; }
+.rl-grid { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 3px; font-size: .88rem; }
+.rl-grid thead th { padding: 6px 4px; text-align: center; font-weight: 500; }
+.rl-grid thead th small, .rl-grid tbody th small { display: block; color: var(--nx-mut); font-size: .72rem; font-weight: 400; }
+.rl-grid tbody th { padding: 6px 8px; text-align: left; white-space: nowrap; }
+.rl-grid td { padding: 7px 6px; border-radius: 8px; text-align: center; vertical-align: top; background: color-mix(in srgb, var(--nx-ink) 4%, transparent); color: var(--nx-ink2); }
+.rl-grid td small { display: block; margin-top: 2px; font-size: .68rem; line-height: 1.15; opacity: .85; }
+.rl-grid td.is-cubre { background: color-mix(in srgb, var(--rl-cov) 14%, transparent); color: var(--nx-ink); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rl-cov) 40%, transparent); }
+.rl-grid td.is-cubre small { color: var(--rl-cov); font-weight: 400; }
+.rl-grid td.is-fijo { box-shadow: inset 0 0 0 2px var(--rl-cov); }
+.rl-grid td.is-descubierto { background: color-mix(in srgb, var(--rl-bad) 16%, transparent); color: var(--rl-bad); font-weight: 600; }
+.rl-grid .rl-out td { background: transparent; color: var(--nx-mut); font-size: .74rem; }
+
+.rl-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 4px; }
+.rl-nights span { display: grid; gap: 2px; padding: 7px 6px; border: 1px solid var(--nx-line); border-radius: 10px; text-align: center; }
+.rl-nights span.is-we { background: color-mix(in srgb, var(--nx-ink) 4%, transparent); }
+.rl-nights small { color: var(--nx-mut); font-size: .72rem; }
+.rl-nights b { font-size: .95rem; }
+.rl-nights em { font-style: normal; font-size: .82rem; color: var(--nx-ink2); }
+.rl-nights span.is-empty { border-color: color-mix(in srgb, var(--rl-bad) 45%, transparent); background: color-mix(in srgb, var(--rl-bad) 10%, transparent); }
+.rl-nights span.is-empty em { color: var(--rl-bad); font-weight: 600; }
+.rl-notes { margin: 16px 0 0; padding-left: 18px; color: var(--nx-mut); font-size: .86rem; }
+
+.rl-ia { margin: 0 0 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--rl-cov) 45%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--rl-cov) 7%, transparent); }
+.rl-ia.is-busy { color: var(--nx-mut); }
+.rl-ia.is-err { border-color: var(--rl-bad); color: var(--rl-bad); background: transparent; }
+.rl-ia h4 { margin: 0 0 8px; font: 500 1rem/1.2 var(--orb-display, var(--nx-sans)); }
+.rl-notas { margin: 0 0 10px; padding-left: 18px; }
+.rl-cambios { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.rl-cambios li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--nx-ink) 4%, transparent); }
+.rl-cambios li small { display: block; color: var(--nx-mut); font-size: .8rem; }
+.rl-cambios li.is-bad { opacity: .65; }
+.rl-cambios em { font-style: normal; color: var(--rl-ok); font-size: .85rem; }

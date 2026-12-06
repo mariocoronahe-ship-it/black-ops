@@ -115,7 +115,10 @@ function defaultExam() {
     topicLabel: 'Colon y apéndice (R2)',
     questionCount: 15,
     durationMin: 20,
+    // Qué pasa cuando el residente sale de la pantalla (la Dra. siempre recibe la alerta y el registro):
+    // '1strike' / '2strikes' bloquean, 'warn' solo le avisa al residente, 'silent' no le muestra nada.
     strictMode: '2strikes',
+    exitSound: true, // si suena el aviso en el dispositivo del residente
     startedAt: 0,
     endedAt: 0,
     // Decisiones docentes por residente. Viven en la llave de configuración (solo la escribe la docente)
@@ -487,6 +490,7 @@ function cleanEvents(list) {
 }
 
 const COUNTED = new Set(['salida', 'recarga']);
+const STRICT_MODES = ['2strikes', '1strike', 'warn', 'silent'];
 function strikeLimit(exam) {
   return exam.strictMode === '1strike' ? 1 : exam.strictMode === '2strikes' ? 2 : 999;
 }
@@ -564,7 +568,7 @@ async function saveHojas(cfg, mes, rid, doc) {
 }
 const pubHojas = (doc) => ({ hojas: doc.hojas, ex: doc.ex, updatedAt: doc.updatedAt });
 
-const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen'];
+const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen', 'set_mode', 'rol_ia'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -827,7 +831,8 @@ export default async function handler(req, res) {
               custom: prev.custom || null,
               questionCount: useCustom ? cc.questions.length : Math.max(5, Math.min(40, Number(body.questionCount) || 15)),
               durationMin: durMin,
-              strictMode: ['2strikes', '1strike', 'warn'].includes(body.strictMode) ? body.strictMode : '2strikes',
+              strictMode: STRICT_MODES.includes(body.strictMode) ? body.strictMode : '2strikes',
+              exitSound: body.exitSound !== false,
               startedAt: now,
               endedAt: 0,
               pardons: {},
@@ -884,6 +889,64 @@ export default async function handler(req, res) {
             if (targets.includes(gradeOfResidentId(id))) delete residents[id];
           }
           await Promise.all([saveTargets(), saveResidents(cfg, residents)]);
+          return reply();
+        }
+
+        // Rol mensual: la IA revisa la propuesta del generador y sugiere cambios con su motivo
+        if (action === 'rol_ia') {
+          const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
+          if (!apiKey) return send(res, 200, { ok: false, error: 'ia_sin_configurar' });
+          const datos = JSON.stringify({ mes: String(body.mes || '').slice(0, 7), piso: body.piso, propuesta: body.propuesta, descubiertos: body.descubiertos, carga: body.carga, nochesSinR3: body.nochesSinR3 }).slice(0, 60000);
+          const sys = [
+            'Eres el asistente de la Coordinación de Cirugía General del HGR No. 72 (IMSS) y ayudas a la Dra. Araceli Hernández a cerrar el rol mensual de piso.',
+            'Reglas: guardias A→B→C→D día por día; la posguardia (letra del día anterior) falta ese día; vacaciones por quincena (1 = días 1-15, 2 = 16 al fin);',
+            'Las rotaciones salen del programa operativo 2026-2027: el R1 de piso tiene su sector; el R2 de piso es comodín; el R1 de Urgencias o Electiva suple al R1 de piso que falta.',
+            'Si hay noches sin R3 (nochesSinR3), menciónalo en notas para que la Dra. lo resuelva.',
+            'cada sector de camas debe tener un residente R1 o R2 (de piso, Urgencias o Electiva) cada día hábil; nadie cubre dos sectores el mismo día; nadie de posguardia ni de vacaciones puede cubrir.',
+            'Los R3 que están en Oncología no hacen guardias; los R2 en Oncología sí las hacen. Fanny y Viornery son la misma persona (R3).',
+            'No cuentan para el rol y nunca deben proponerse: Brenda y Jessica (R1, baja), Ángel González y Diana (R2, en La Quebrada).',
+            'Busca: sectores descubiertos que se puedan cubrir, cargas disparejas entre quienes suplen, y la misma persona cubriendo muchos días seguidos.',
+            'Responde SOLO JSON: {"cambios":[{"fecha":"AAAA-MM-DD","sector":1,"residente":"Nombre exacto","motivo":"..."}],"notas":["..."]}.',
+            'Usa solo nombres de la lista «piso». Máximo 12 cambios y 5 notas breves en español de México. Si todo está bien, cambios vacío.',
+          ].join('\n');
+          try {
+            const up = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: String(process.env.OPENAI_MODEL || 'gpt-4.1').trim() || 'gpt-4.1',
+                temperature: 0.2,
+                max_tokens: 1400,
+                response_format: { type: 'json_object' },
+                messages: [{ role: 'system', content: sys }, { role: 'user', content: datos }],
+              }),
+              signal: AbortSignal.timeout(50000),
+            });
+            if (!up.ok) return send(res, 502, { ok: false, error: `openai_${up.status}` });
+            const j = await up.json();
+            let out = {};
+            try { out = JSON.parse(j?.choices?.[0]?.message?.content || '{}'); } catch {}
+            const cambios = (Array.isArray(out.cambios) ? out.cambios : []).slice(0, 12).map((c) => ({
+              fecha: String(c.fecha || '').slice(0, 10), sector: Number(c.sector) || 0,
+              residente: String(c.residente || '').slice(0, 60), motivo: String(c.motivo || '').slice(0, 200),
+            })).filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.fecha) && c.sector >= 1 && c.sector <= 9 && c.residente);
+            const notas = (Array.isArray(out.notas) ? out.notas : []).slice(0, 5).map((n) => String(n).slice(0, 300));
+            return send(res, 200, { ok: true, cambios, notas });
+          } catch {
+            return send(res, 504, { ok: false, error: 'timeout' });
+          }
+        }
+
+        // Cambiar durante el examen qué pasa al salir de la pantalla (el residente lo toma en su siguiente pulso)
+        if (action === 'set_mode') {
+          const want = String(body.grade || 'ALL');
+          const gs = LANES.includes(want) ? [want] : LANES.filter((g) => lanes[g]?.active);
+          for (const g of gs) {
+            const ex = lanes[g];
+            if (STRICT_MODES.includes(body.strictMode)) ex.strictMode = body.strictMode;
+            if (typeof body.exitSound === 'boolean') ex.exitSound = body.exitSound;
+            await saveLane(cfg, g, ex);
+          }
           return reply();
         }
 

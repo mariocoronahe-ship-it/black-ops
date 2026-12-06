@@ -3,8 +3,8 @@
    (examen en vivo, entregas, expediente y estadísticas). Con ?demo=0 se apaga.
    Mientras está activo, ninguna llamada a /api/examen sale del teléfono: las responde este
    archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales. */
-import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261205q';
-import { demoHojas } from './demo-hojas.js?v=20261205q';
+import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261205t';
+import { demoHojas } from './demo-hojas.js?v=20261205t';
 
 const KEY = 'anf:demo';
 const ENDPOINT = '/api/examen';
@@ -43,7 +43,7 @@ async function load() {
     } catch {}
   }
   if (!loading) {
-    loading = import('../data/demo-anfiteatro.js?v=20261205q').then(({ DEMO_SNAPSHOT }) => {
+    loading = import('../data/demo-anfiteatro.js?v=20261205t').then(({ DEMO_SNAPSHOT }) => {
       const copy = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
       // El examen empezó hace unos minutos: los relojes del panel corren de verdad
       shiftTimes(copy, Date.now() - copy.at);
@@ -55,7 +55,7 @@ async function load() {
 }
 
 const gradeOf = (id) => ALL_RESIDENTS.find((r) => r.id === id)?.grade || 'R2';
-const isAdminAction = (a) => ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img'].includes(a);
+const isAdminAction = (a) => ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'set_mode'].includes(a);
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 const lane = (s, g) => s.board.exams?.[g] || s.board.exam;
 
@@ -96,6 +96,7 @@ async function answer(method, url, body) {
   }
 
   const action = String(body?.action || '');
+  if (action === 'rol_ia') return json({ ok: false, error: 'demo' });
   if (action.startsWith('hojas_')) { const [res, status] = demoHojas(action, body || {}); return json(res, status); }
   if (isAdminAction(action)) {
     if (action === 'results') return json({ ...s.results, ok: true, serverNow: now });
@@ -104,6 +105,16 @@ async function answer(method, url, body) {
       return json({ ok: true, exam: lane(s, g), content: s.contents[g] || s.contents.R2 });
     }
     if (action === 'exp_get') return json({ ok: true, data: null });
+    if (action === 'set_mode') {
+      const want = String(body.grade || 'ALL');
+      const gs = ['R1', 'R2', 'R3', 'R4'].filter((g) => (want === 'ALL' ? s.board.exams?.[g]?.active : g === want));
+      for (const g of gs) {
+        const ex = s.board.exams[g];
+        if (['2strikes', '1strike', 'warn', 'silent'].includes(body.strictMode)) ex.strictMode = body.strictMode;
+        if (typeof body.exitSound === 'boolean') ex.exitSound = body.exitSound;
+      }
+      return json({ ...s.board, ok: true, demo: true, serverNow: now });
+    }
     if (action === 'sala_link') return json({ ok: true, url: `${location.origin}/?sala=demostracion`, until: now + 8 * 3600000 });
     if (sim) simAdmin(action, body || {});
     return json({ ...s.board, ok: true, demo: true, serverNow: now });
@@ -310,7 +321,9 @@ function exitEvent(a, r, now, secs) {
   const pardoned = snap.board.exams[a.grade].pardons?.[a.id] || 0;
   r.strikes = counted.length;
   r.strikeLog = [...counted].reverse();
-  if (counted.length - pardoned >= 2) {
+  const mode = snap.board.exams[a.grade].strictMode;
+  const limit = mode === '1strike' ? 1 : mode === '2strikes' || !mode ? 2 : 999;
+  if (counted.length - pardoned >= limit) {
     r.locked = true;
     r.state = 'bloqueado_trampa';
     r.section = 'Bloqueado';

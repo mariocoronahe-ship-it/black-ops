@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205q';
-import { esc, toast } from '../ui.js?v=20261205q';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205q';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205q';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205q';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205q';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205q';
-import { inkMark } from '../fx/atlas.js?v=20261205q';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205q';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205q';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205q';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205q';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205q';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205q';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205q';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205q';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205t';
+import { esc, toast } from '../ui.js?v=20261205t';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205t';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205t';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205t';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205t';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205t';
+import { inkMark } from '../fx/atlas.js?v=20261205t';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205t';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205t';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205t';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205t';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205t';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205t';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205t';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205t';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -64,8 +64,19 @@ let formDraft = {
   questionCount: 15,
   durationMin: 20,
   strictMode: '2strikes',
+  exitSound: 'on', // 'on' | 'off': si suena el aviso en el dispositivo del residente
   source: 'auto', // 'auto' usa el examen cargado si existe
 };
+
+// Qué pasa cuando un residente sale de la pantalla. La Dra. siempre recibe la alerta y el registro.
+const EXIT_MODES = [
+  ['2strikes', 'Bloquear su pantalla a la 2.ª salida'],
+  ['1strike', 'Bloquear su pantalla a la 1.ª salida'],
+  ['warn', 'Solo mostrarle un aviso, sin bloquear'],
+  ['silent', 'No decirle nada (solo usted se entera)'],
+];
+const exitModeOpts = (cur) => EXIT_MODES.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`).join('');
+const exitSoundOpts = (on) => `<option value="on" ${on ? 'selected' : ''}>Con sonido en su dispositivo</option><option value="off" ${on ? '' : 'selected'}>Sin sonido en su dispositivo</option>`;
 let pollTimer = null;
 let lastSig = '';
 let lastPanelPullAt = 0;
@@ -982,13 +993,14 @@ function renderInner() {
         </select>
       </label>
       <label class="bo-field">
-        <span class="mono">Candado contra salidas</span>
-        <select class="input" data-bo-cfg="strictMode">
-          <option value="2strikes" ${formDraft.strictMode === '2strikes' ? 'selected' : ''}>Bloquear a la 2.ª salida de pantalla</option>
-          <option value="1strike" ${formDraft.strictMode === '1strike' ? 'selected' : ''}>Muerte súbita (bloquear a la 1.ª salida)</option>
-          <option value="warn" ${formDraft.strictMode === 'warn' ? 'selected' : ''}>Solo alertar y registrar salidas</option>
-        </select>
+        <span class="mono">Si un residente sale de la pantalla</span>
+        <select class="input" data-bo-cfg="strictMode">${exitModeOpts(formDraft.strictMode)}</select>
       </label>
+      <label class="bo-field">
+        <span class="mono">Sonido del aviso</span>
+        <select class="input" data-bo-cfg="exitSound"${formDraft.strictMode === 'silent' ? ' disabled' : ''}>${exitSoundOpts(formDraft.exitSound !== 'off')}</select>
+      </label>
+      <p class="bo-exit-note">En todos los casos a usted le llega la alerta y queda registrada cada salida con su tiempo.</p>
     </div>
 
     <div class="bo-launch-bar">
@@ -1041,6 +1053,20 @@ function renderInner() {
   const examRows = rows.filter((r) => grades.includes(r.grade) && (liveG.length ? liveG.includes(r.grade) || r.state === 'entregado' : true));
   const doneCount = examRows.filter((r) => r.state === 'entregado').length;
 
+  // Cambiar en pleno examen qué pasa al salir de la pantalla (los residentes lo toman en segundos)
+  const exitModeBarHTML = (live) => {
+    const g = live.includes(gradeFilter) ? gradeFilter : live[0];
+    const lx = g ? board.exams[g] : null;
+    if (!lx) return '';
+    const mode = lx.strictMode || '2strikes';
+    const snd = lx.exitSound !== false;
+    return `<div class="bo-exit-bar" role="group" aria-label="Si un residente sale de la pantalla">
+      <span>Si alguien sale de la pantalla${live.length > 1 && gradeFilter === 'ALL' ? ' (todos los grados)' : g ? ` (${g})` : ''}:</span>
+      <select class="input" data-bo-exitmode="strictMode">${exitModeOpts(mode)}</select>
+      <select class="input" data-bo-exitmode="exitSound"${mode === 'silent' ? ' disabled' : ''}>${exitSoundOpts(snd)}</select>
+    </div>`;
+  };
+
   const liveViewBarHTML = () => `
     <nav class="ex-views" aria-label="Cambiar vista durante el examen">
       <span class="ex-views-lbl">Vista en vivo:</span>
@@ -1087,7 +1113,7 @@ function renderInner() {
         msgHTML: msgHTMLNow(),
       });
     }
-    body = `${liveViewBarHTML()}${liveInner}`;
+    body = `${liveViewBarHTML()}${exitModeBarHTML(liveG)}${liveInner}`;
   } else if (step === 'mensajes') {
     body = msgHTMLNow();
   } else {
@@ -1392,10 +1418,24 @@ export function mount(root, rerender) {
     }
     const mSel = e.target.closest('select[data-bo-msg]');
     if (mSel) { msgDraft[mSel.dataset.boMsg] = mSel.value; return; }
+    const xm = e.target.closest('select[data-bo-exitmode]');
+    if (xm) {
+      const bar = xm.closest('.bo-exit-bar');
+      const mode = bar.querySelector('[data-bo-exitmode="strictMode"]').value;
+      const snd = bar.querySelector('[data-bo-exitmode="exitSound"]').value !== 'off';
+      try {
+        board = await adm('set_mode', { strictMode: mode, exitSound: mode !== 'silent' && snd });
+        lastSig = boardSig(board);
+        toast(`Listo: ${EXIT_MODES.find(([v]) => v === mode)?.[1] || ''}${mode === 'silent' ? '' : snd ? ', con sonido' : ', sin sonido'}`);
+      } catch { toast('No se pudo cambiar; intente de nuevo'); }
+      rerenderNow();
+      return;
+    }
     const sel = e.target.closest('[data-bo-cfg]');
     if (!sel) return;
     const key = sel.dataset.boCfg;
     formDraft[key] = sel.value;
+    if (key === 'strictMode') { rerenderNow(); return; }
     if (key === 'targetGrade') {
       if (gradeFilter !== sel.value) transitionPanel(() => { gradeFilter = sel.value; });
       return;
@@ -1553,7 +1593,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205q');
+        const rv = await import('../fx/exam-review.js?v=20261205t');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1853,6 +1893,7 @@ export function mount(root, rerender) {
         questionCount: Number(formDraft.questionCount) || 15,
         durationMin: Number(formDraft.durationMin) || 20,
         strictMode: formDraft.strictMode || '2strikes',
+        exitSound: formDraft.strictMode !== 'silent' && formDraft.exitSound !== 'off',
       });
       } catch (err) {
         toast(String(err?.message || '').includes('no_custom_exam') ? 'Algún grado elegido no tiene el examen cargado: súbalo para ese grado o para todos' : 'No se pudo iniciar el examen');

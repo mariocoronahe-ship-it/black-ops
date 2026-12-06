@@ -5,15 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261205q';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261205q';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261205q';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261205q';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261205q';
-import { esc, toast } from '../ui.js?v=20261205q';
-import { detectCurrentBrowser } from './browser-check.js?v=20261205q';
-import { gradeSeal } from './atlas.js?v=20261205q';
-import { isDemo } from './demo-mode.js?v=20261205q';
+import { store, questions, loadStoreData } from '../store.js?v=20261205t';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261205t';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261205t';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261205t';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261205t';
+import { esc, toast } from '../ui.js?v=20261205t';
+import { detectCurrentBrowser } from './browser-check.js?v=20261205t';
+import { gradeSeal } from './atlas.js?v=20261205t';
+import { isDemo } from './demo-mode.js?v=20261205t';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -117,9 +117,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261205q'),
-        import('../data/juegos_drive_v1.js?v=20261205q'),
-        import('../data/juegos_drive_v2.js?v=20261205q'),
+        import('../data/juegos_argos.js?v=20261205t'),
+        import('../data/juegos_drive_v1.js?v=20261205t'),
+        import('../data/juegos_drive_v2.js?v=20261205t'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -300,7 +300,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261205q');
+    const m = await import('./exam-review.js?v=20261205t');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -428,7 +428,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261205q').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261205t').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -908,7 +908,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
 
 function strikeRuleText(exam) {
   if (exam.strictMode === '1strike') return 'La 1.ª salida de pantalla bloquea tu examen';
-  if (exam.strictMode === 'warn') return 'Cada salida de pantalla queda registrada con su tiempo';
+  if (exam.strictMode === 'warn' || exam.strictMode === 'silent') return 'Cada salida de pantalla queda registrada con su tiempo';
   return 'A la 2.ª salida de pantalla tu examen se bloquea';
 }
 
@@ -1049,8 +1049,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   const countedEvents = () => st.events.filter((e) => COUNTED.has(e.k));
   const strikesCount = () => countedEvents().length;
-  const limit = exam.strictMode === '1strike' ? 1 : exam.strictMode === '2strikes' ? 2 : 999;
-  const isLockedByCheat = () => serverLocked || (strikesCount() - pardoned >= limit);
+  // El modo lo decide la Dra. y puede cambiarlo en pleno examen: se lee del servidor en cada pulso
+  const limit = () => (exam.strictMode === '1strike' ? 1 : exam.strictMode === '2strikes' ? 2 : 999);
+  const silent = () => exam.strictMode === 'silent';
+  const isLockedByCheat = () => serverLocked || (strikesCount() - pardoned >= limit());
   const correctCount = () => st.answers.reduce((a, ans, i) => a + (ans && ans.i === qs[i]?.answer ? 1 : 0), 0);
   const answeredCount = () => st.answers.filter(Boolean).length;
   const curQ = () => st.qIdx + 1; // número que ve el residente
@@ -1096,7 +1098,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (wasLocked && !nowLocked) {
       cheatModal.hidden = true;
       toast('La Dra. Hernández desbloqueó tu examen. Continúa.');
-      boSfx('examUnlock');
+      if (exam.exitSound !== false) boSfx('examUnlock');
     } else if (!wasLocked && nowLocked) {
       renderCheatWarning();
     }
@@ -1115,7 +1117,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (TEST_MULTI_TAB && COUNTED.has(kind)) { why = `${EXIT_VERB[kind] || kind} · ${why} · modo prueba (no cuenta)`; kind = 'pestana'; }
     addEvent({ k: kind, q, d, s: sec, why });
     if (COUNTED.has(kind)) {
-      boSfx('examWarn');
+      // Sin aviso: no suena ni aparece nada; la Dra. igual recibe la alerta y el registro
+      if (!silent() && exam.exitSound !== false) boSfx('examWarn');
       updateHud();
       renderCheatWarning();
     }
@@ -1227,6 +1230,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   const renderCheatWarning = () => {
     if (!cheatModal) return;
+    if (silent() && !isLockedByCheat()) { cheatModal.hidden = true; return; }
     const n = strikesCount();
     const last = lastCountedEvent();
     const lastTxt = last
@@ -1258,6 +1262,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   root._syncRemoteMe = (remoteExam, remoteMe) => {
+    if (remoteExam && remoteExam.sessionId === exam.sessionId) {
+      const changed = remoteExam.strictMode !== exam.strictMode;
+      if (remoteExam.strictMode) exam.strictMode = remoteExam.strictMode;
+      if (typeof remoteExam.exitSound === 'boolean') exam.exitSound = remoteExam.exitSound;
+      if (changed) { updateHud(); if (silent() && !isLockedByCheat() && cheatModal) cheatModal.hidden = true; }
+    }
     if (!remoteMe) return;
     if (remoteMe.state === 'entregado' && !root.dataset.submitting) {
       finishAndEvaluate(true);
@@ -1280,6 +1290,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const n = strikesCount();
     el.textContent = `Salidas: ${n}`;
     el.classList.toggle('is-warn', n > 0);
+    el.hidden = silent();
   };
 
   const mapHTML = () => qs.map((_, i) => {
@@ -1308,7 +1319,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
             <h2>${esc(p.name)} <small class="mono muted">· Reactivo ${st.qIdx + 1} de ${N}</small></h2>
           </div>
           <div class="bo-exam-meta mono">
-            <span class="bo-exam-strikes ${n > 0 ? 'is-warn' : ''}" data-bo-strikes>Salidas: ${n}</span>
+            <span class="bo-exam-strikes ${n > 0 ? 'is-warn' : ''}" data-bo-strikes${silent() ? ' hidden' : ''}>Salidas: ${n}</span>
             <span class="bo-exam-timer" data-bo-timer>${timeText}</span>
           </div>
         </header>
@@ -1489,7 +1500,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261205q').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261205t').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;
