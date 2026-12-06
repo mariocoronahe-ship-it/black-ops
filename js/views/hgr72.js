@@ -1,10 +1,10 @@
-import { icon } from '../icons.js?v=20261205n';
-import { store, todayISO, daysUntil } from '../store.js?v=20261205n';
-import { esc, modal, toast, placeSeg, fmtDate } from '../ui.js?v=20261205n';
-import * as S from '../scroll.js?v=20261205n';
-import * as bitacora from './bitacora.js?v=20261205n';
-import { PERFIL_MARIO as PERFIL_DUENO, ROTACIONES_MARIO as ROT_DUENO } from '../data/pendientes_whatsapp.js?v=20261205n';
-import { isOwner, topGrade } from '../perfil.js?v=20261205n';
+import { icon } from '../icons.js?v=20261205p';
+import { store, todayISO, daysUntil } from '../store.js?v=20261205p';
+import { esc, modal, toast, placeSeg, fmtDate } from '../ui.js?v=20261205p';
+import * as S from '../scroll.js?v=20261205p';
+import * as bitacora from './bitacora.js?v=20261205p';
+import { PERFIL_MARIO as PERFIL_DUENO, ROTACIONES_MARIO as ROT_DUENO } from '../data/pendientes_whatsapp.js?v=20261205p';
+import { isOwner, topGrade } from '../perfil.js?v=20261205p';
 // Las testers ven una sede neutra: nada del grupo de guardia ni de las rotaciones de Mario.
 const PERFIL_MARIO = isOwner() ? PERFIL_DUENO : { grupoGuardia: '—', sede: 'HGR No. 72 IMSS', grado: `${topGrade()} Cirugía General` };
 const ROTACIONES_MARIO = isOwner() ? ROT_DUENO : [];

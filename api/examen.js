@@ -543,18 +543,12 @@ function sendImage(res, doc) {
 }
 
 /* ---------------- Hojas de evaluación mensuales ----------------
-   El residente sube cada hoja que le firmó su evaluador (calificación + foto) y la Dra. la valida
-   o la regresa. Un documento cifrado por residente y mes (así dos residentes nunca se pisan) y
-   cada foto en su propio documento cifrado. */
+   El residente entrega sus hojas en papel, ya calificadas por su evaluador, y la Dra. las
+   captura aquí. Un documento cifrado por residente y mes (así dos capturas nunca se pisan). */
 const HOJA_MAX = { expo_am: 10, atencion: 100, destreza: 100, taller: 10, valores: 100, rp: 100, biblio: 45, protocolo: 100 };
-const HOJA_ESTADOS = new Set(['pendiente', 'validada', 'devuelta']);
-const MAX_FOTO_CHARS = 520000;
 const hojasKey = (mes, rid) => `blackops:hojas:v1:${mes}:${rid}`;
 const hojasCode = (mes, rid) => `BLACKOPS-HOJAS-HGR72-${mes}-${rid}`;
-const fotoKey = (id) => `blackops:hojas:img:v1:${id}`;
-const fotoCode = (id) => `BLACKOPS-HOJAS-IMG-${id}`;
 const memHojas = {};
-const memFotos = {};
 const validMes = (m) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(String(m || ''));
 const cleanTxt = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -568,26 +562,9 @@ async function saveHojas(cfg, mes, rid, doc) {
   memHojas[`${mes}:${rid}`] = enc;
   await saveDoc(cfg, hojasKey(mes, rid), hojasCode(mes, rid), enc);
 }
-// Lo que se devuelve nunca trae la foto, solo si existe
-const pubHojas = (doc) => ({
-  hojas: Object.fromEntries(Object.entries(doc.hojas).map(([k, h]) => [k, { ...h, foto: Boolean(h.foto) }])),
-  ex: doc.ex,
-  updatedAt: doc.updatedAt,
-});
-async function loadFoto(cfg, id) {
-  if (!/^[a-f0-9]{24}$/.test(String(id || ''))) return null;
-  const raw = await loadDoc(cfg, fotoKey(id), fotoCode(id), () => memFotos[id] || null);
-  return decryptJSON(raw)?.d || null;
-}
-async function saveFoto(cfg, d) {
-  const id = crypto.randomBytes(12).toString('hex');
-  const enc = encryptJSON({ d });
-  memFotos[id] = enc;
-  await saveDoc(cfg, fotoKey(id), fotoCode(id), enc);
-  return id;
-}
+const pubHojas = (doc) => ({ hojas: doc.hojas, ex: doc.ex, updatedAt: doc.updatedAt });
 
-const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_revisar', 'hojas_examen', 'hojas_foto_ver'];
+const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -663,7 +640,7 @@ export default async function handler(req, res) {
           return send(res, 200, { ok: true, id });
         }
 
-        // Hojas de evaluación: todas las del mes, revisar una, capturar exámenes y ver la foto
+        // Hojas de evaluación: todas las del mes, capturar una hoja o un examen
         if (action === 'hojas_mes') {
           const mes = String(body.mes || '');
           if (!validMes(mes)) return send(res, 400, { error: 'bad_month' });
@@ -673,28 +650,25 @@ export default async function handler(req, res) {
           ids.forEach((rid, i) => { const d = docs[i]; if (d && (Object.keys(d.hojas).length || Object.keys(d.ex).length)) byRid[rid] = pubHojas(d); });
           return send(res, 200, { ok: true, mes, byRid });
         }
-        if (action === 'hojas_revisar' || action === 'hojas_examen' || action === 'hojas_foto_ver') {
+        if (action === 'hojas_capturar' || action === 'hojas_examen') {
           const mes = String(body.mes || '');
           const rid = String(body.rid || '');
           if (!validMes(mes) || !VALID_R2.has(rid)) return send(res, 400, { error: 'bad_target' });
           let doc;
           try { doc = await loadHojas(cfg, mes, rid); } catch { return send(res, 500, { error: 'no_secret' }); }
-          if (action === 'hojas_foto_ver') {
-            const h = doc.hojas[String(body.tipo || '')];
-            const d = h?.foto ? await loadFoto(cfg, h.foto) : null;
-            return send(res, d ? 200 : 404, d ? { ok: true, foto: d } : { error: 'not_found' });
-          }
-          if (action === 'hojas_revisar') {
-            const h = doc.hojas[String(body.tipo || '')];
-            const estado = String(body.estado || '');
-            if (!h || !HOJA_ESTADOS.has(estado)) return send(res, 400, { error: 'bad_hoja' });
-            h.estado = estado;
-            h.notaDra = cleanTxt(body.nota, 240);
-            h.revisadoAt = now;
+          const raw = String(body.cal ?? '').replace(',', '.').trim();
+          if (action === 'hojas_capturar') {
+            const tipo = String(body.tipo || '');
+            if (!HOJA_MAX[tipo]) return send(res, 400, { error: 'bad_tipo' });
+            if (raw === '') delete doc.hojas[tipo];
+            else {
+              const n = Number(raw);
+              if (!Number.isFinite(n) || n < 0 || n > HOJA_MAX[tipo]) return send(res, 400, { error: 'bad_cal' });
+              doc.hojas[tipo] = { cal: Math.round(n * 100) / 100, max: HOJA_MAX[tipo], evaluador: cleanTxt(body.evaluador, 80), at: now };
+            }
           } else {
             const sem = String(body.sem || '');
             if (!['am', 'edu', 'inv'].includes(sem)) return send(res, 400, { error: 'bad_sem' });
-            const raw = String(body.cal ?? '').replace(',', '.').trim();
             if (raw === '') delete doc.ex[sem];
             else {
               const n = Number(raw);
@@ -935,42 +909,6 @@ export default async function handler(req, res) {
       // ---------------- ACCIONES DE RESIDENTES ----------------
       const id = String(body?.id || '').trim();
       if (!VALID_R2.has(id)) return send(res, 400, { error: 'invalid_resident' });
-
-      // Hojas de evaluación del propio residente: verlas, subir una, quitarla o ver su foto
-      if (action.startsWith('hojas_')) {
-        const mes = String(body.mes || '');
-        if (!validMes(mes)) return send(res, 400, { error: 'bad_month' });
-        let doc;
-        try { doc = await loadHojas(cfg, mes, id); } catch { return send(res, 500, { error: 'no_secret' }); }
-        if (action === 'hojas_mias') return send(res, 200, { ok: true, mes, ...pubHojas(doc) });
-        const tipo = String(body.tipo || '');
-        if (!HOJA_MAX[tipo]) return send(res, 400, { error: 'bad_tipo' });
-        const prev = doc.hojas[tipo];
-        if (action === 'hojas_foto') {
-          const d = prev?.foto ? await loadFoto(cfg, prev.foto) : null;
-          return send(res, d ? 200 : 404, d ? { ok: true, foto: d } : { error: 'not_found' });
-        }
-        if (prev?.estado === 'validada') return send(res, 409, { error: 'ya_validada' });
-        if (action === 'hojas_quitar') {
-          delete doc.hojas[tipo];
-        } else if (action === 'hojas_subir') {
-          const cal = Number(String(body.cal ?? '').replace(',', '.'));
-          if (!Number.isFinite(cal) || cal < 0 || cal > HOJA_MAX[tipo]) return send(res, 400, { error: 'bad_cal' });
-          const evaluador = cleanTxt(body.evaluador, 80);
-          if (!evaluador) return send(res, 400, { error: 'falta_evaluador' });
-          let foto = prev?.foto || null;
-          const d = String(body.foto || '');
-          if (d) {
-            if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) return send(res, 400, { error: 'bad_image' });
-            if (d.length > MAX_FOTO_CHARS) return send(res, 413, { error: 'too_large' });
-            try { foto = await saveFoto(cfg, d); } catch { return send(res, 500, { error: 'no_secret' }); }
-          }
-          if (!foto) return send(res, 400, { error: 'falta_foto' });
-          doc.hojas[tipo] = { cal: Math.round(cal * 100) / 100, max: HOJA_MAX[tipo], evaluador, nota: cleanTxt(body.nota, 240), foto, estado: 'pendiente', at: now };
-        } else return send(res, 400, { error: 'bad_action' });
-        try { await saveHojas(cfg, mes, id, doc); } catch { return send(res, 500, { error: 'no_secret' }); }
-        return send(res, 200, { ok: true, mes, ...pubHojas(doc) });
-      }
 
       // Los residentes NUNCA escriben la configuración, solo la leen (la de su grado) y actualizan su entrada.
       // Cada pulso trae el estado completo del residente (avance + bitácora), así que si una

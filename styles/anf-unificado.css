@@ -309,13 +309,12 @@ html.anf-dark .hx-steps li { text-shadow: none; }
 /* ---------- Paneles ovalados: esquinas amplias en paneles, tarjetas y botones ---------- */
 :root { --anf-r-xl: 30px; --anf-r-lg: 22px; --anf-r-md: 16px; --anf-r-sm: 12px; }
 html.nx-on :is(.bx-door, .card, .bo-control-card, .bo-ctl, .bo-dash-card, .bo-msg-card, .fx-plate, .bx-plate, .hx-plate, .fx-ai, .bx-lane-card, .nx-doc-metrics, .hx-net-wrap, .hx-letter, .ex-card, .bx-card.is-link) { border-radius: var(--anf-r-xl) !important; }
-html.nx-on :is(.bx-card, .bo-rc, .fx-kpi, .nx-film, .nx-metric, .anf-dsub, .bo-review-ans, .bo-review-q, .ex-tip) { border-radius: var(--anf-r-lg) !important; }
+html.nx-on :is(.bx-card, .bo-rc, .fx-kpi, .nx-film, .nx-metric, .bo-review-ans, .bo-review-q, .ex-tip) { border-radius: var(--anf-r-lg) !important; }
 html.nx-on .fx-tablewrap { overflow: hidden; }
-html.nx-on :is(.nx-btn, .bo-pill-btn, .bo-flag-btn, .bo-chip, .bo-blocked-link, .btn, .bx-lane, .anf-dfoot-btn, .anf-dsub-btn, .bx-door-go, .fx-file, .ex-vbtn, .bx-seg, .bx-seg button) { border-radius: 999px !important; }
+html.nx-on :is(.nx-btn, .bo-pill-btn, .bo-flag-btn, .bo-chip, .bo-blocked-link, .btn, .bx-lane, .bx-door-go, .fx-file, .ex-vbtn, .bx-seg, .bx-seg button) { border-radius: 999px !important; }
 html.nx-on :is(#view, .anf-cover, .anf-docente, .bo-lockdown) :is(.input, .nx-input, select, input[type="text"], input[type="search"], input[type="password"], input[type="number"], input[type="date"], input[type="time"]) { border-radius: var(--anf-r-md) !important; }
 html.nx-on :is(#view, .anf-cover, .bo-lockdown) textarea { border-radius: var(--anf-r-lg) !important; }
 html.nx-on :is(.bx-cell, .bx-sday, .mx-stats div, .mx-opts li, .mx-log li) { border-radius: var(--anf-r-sm) !important; }
-html.nx-on .anf-drawer { border-radius: 0 var(--anf-r-xl) var(--anf-r-xl) 0 !important; }
 html.nx-on .anf-top { border-radius: 0 0 var(--anf-r-lg) var(--anf-r-lg) !important; }
 
 html.nx-on :is(.anf-login, .anf-grades > *, .nx-wait, .bo-closed-card, .bo-cheat-card, .bo-msg-modal, .bo-takeover-rules) { border-radius: var(--anf-r-xl) !important; }
@@ -763,70 +762,44 @@ html.nx-on .bo-dash-mx .ads-sec-head h2, html.nx-on .bo-dash-vig .ads-sec-head h
 html.nx-on .bo-dash-vig .ads-sec-head .ads-kicker { font: italic .95rem/1.2 var(--anf-serif) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--anf-mut) !important; }
 
 /* =====================================================================
-   Entrada de la Dra.: la portada se desarma y el panel se arma (≈4 s)
-   js/fx/anf-assemble.js pone anf-asm-out → anf-asm-in → anf-asm-landed
+   Entrada de la Dra.: se enciende la lámpara (≈1.7 s)
+   js/fx/anf-assemble.js pone anf-asm-out → anf-asm-in → anf-asm-open → anf-asm-landed
    ===================================================================== */
-.anf-asm-fly, .anf-asm-ghost { position: fixed; z-index: 9000; margin: 0; pointer-events: none; transform-origin: 0 0; }
-.anf-asm-ghost { display: block; white-space: nowrap; text-align: inherit; animation: asmGhost 1s cubic-bezier(.5, 0, .3, 1) .25s both; }
-@keyframes asmGhost { to { opacity: 0; letter-spacing: .35em; transform: translateY(-10px); } }
+.anf-asm-fly { position: fixed; z-index: 9001; margin: 0; pointer-events: none; transform-origin: 0 0; }
 
-/* La portada se desarma */
-html.anf-asm-out .anf-portal .anf-brand { visibility: hidden; }
-html.anf-asm-out .anf-portal .anf-theatre { animation: asmTheatre .9s cubic-bezier(.5, 0, .3, 1) both; transform-origin: 50% 80%; }
-@keyframes asmTheatre { 40% { transform: scale(1.03); } to { transform: scale(.55) translateY(40px); opacity: 0; } }
-html.anf-asm-out .anf-portal :is(.anf-grades > *, .anf-side > *, .anf-sala, .anf-hint, .anf-center > *:not(.anf-theatre)) {
-  animation: asmDrop .7s cubic-bezier(.5, 0, .3, 1) both;
+/* La portada se apaga; solo quedan la lámpara, su haz y la mesa */
+html.anf-asm-out .anf-portal .anf-logo-big { visibility: hidden; }
+html.anf-asm-out .anf-portal :is(.anf-grades, .anf-side, .anf-sala, .anf-hint, .anf-login, .anf-brand, .anf-tb, .anf-center > :not(.anf-theatre), .anf-tier, .anf-floor, .anf-ecg) {
+  animation: asmDim .42s cubic-bezier(.4, 0, 1, 1) both !important;
 }
-html.anf-asm-out .anf-portal .anf-grades > :nth-child(2) { animation-delay: .06s; }
-html.anf-asm-out .anf-portal .anf-grades > :nth-child(3) { animation-delay: .12s; }
-html.anf-asm-out .anf-portal .anf-grades > :nth-child(4) { animation-delay: .18s; }
-@keyframes asmDrop { to { opacity: 0; transform: translateY(26px) scale(.96); } }
-html.anf-asm-out .anf-portal .anf-login { animation: asmLogin 1s cubic-bezier(.5, 0, .3, 1) both; }
-@keyframes asmLogin {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--nx-acc) 60%, transparent); }
-  30% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--nx-acc) 0%, transparent); transform: scale(1.02); }
-  100% { opacity: 0; transform: scale(.9) translateY(-12px); }
-}
-html.anf-asm-out #view .anf-portal ~ *, html.anf-asm-out .anf-portal .anf-tb { transition: opacity .4s; opacity: 0; }
+@keyframes asmDim { to { opacity: 0; filter: blur(4px); transform: translateY(6px); } }
+html.anf-asm-out .anf-portal .anf-beam { animation: asmBeam .5s ease both !important; }
+@keyframes asmBeam { to { opacity: 1; transform: scaleY(1.12); } }
+html.anf-asm-out .anf-portal :is(.anf-lamp, .anf-table) { opacity: 1 !important; transform: none !important; animation: none !important; }
 
-/* Guías finas que se trazan mientras el panel se arma */
-.anf-asm-guides { position: fixed; inset: 0; z-index: 8999; pointer-events: none; }
-.anf-asm-guides i { position: absolute; background: var(--nx-acc, #8e2440); opacity: 0; }
-.anf-asm-guides .h { left: 0; right: 0; height: 1px; transform: scaleX(0); transform-origin: 0 50%; animation: asmH 2.4s cubic-bezier(.65, 0, .25, 1) .55s both; }
-.anf-asm-guides .v { top: 0; bottom: 0; width: 1px; transform: scaleY(0); transform-origin: 50% 0; animation: asmV 2.4s cubic-bezier(.65, 0, .25, 1) .7s both; }
-.anf-asm-guides .h1 { top: 64px; } .anf-asm-guides .h2 { top: 34%; animation-delay: .75s; } .anf-asm-guides .h3 { top: 68%; animation-delay: .9s; transform-origin: 100% 50%; }
-.anf-asm-guides .v1 { left: max(16px, calc(50% - 600px)); } .anf-asm-guides .v2 { right: max(16px, calc(50% - 600px)); animation-delay: .85s; transform-origin: 50% 100%; }
-@keyframes asmH { 0% { opacity: .5; transform: scaleX(0); } 35% { opacity: .45; transform: scaleX(1); } 75% { opacity: .18; } 100% { opacity: 0; transform: scaleX(1); } }
-@keyframes asmV { 0% { opacity: .4; transform: scaleY(0); } 35% { opacity: .35; transform: scaleY(1); } 75% { opacity: .14; } 100% { opacity: 0; transform: scaleY(1); } }
-html.anf-dark .anf-asm-guides i { background: #a493ff; box-shadow: 0 0 10px #a493ff; }
+/* Mientras el panel se pinta no se ve; luego el haz lo descubre */
+html.anf-asm-in:not(.anf-asm-open) #view { visibility: hidden; }
 
-/* El panel se arma pieza por pieza */
-html.anf-asm-in .anf-top { animation: asmTop .8s cubic-bezier(.2, .8, .2, 1) .15s both !important; }
-@keyframes asmTop { from { transform: translateY(-110%); opacity: 0; } }
-html.anf-asm-in:not(.anf-asm-landed) .anf-top-brand :is(svg, img) { opacity: 0; }
-html.anf-asm-in .anf-top-brand :is(svg, img) { transition: opacity .25s; }
-html.anf-asm-in .anf-hello > * { animation: asmRise .9s cubic-bezier(.2, .8, .2, 1) both !important; }
-html.anf-asm-in .anf-hello > :nth-child(1) { animation-delay: .7s !important; }
-html.anf-asm-in .anf-hello > :nth-child(2) { animation-delay: .85s !important; }
-html.anf-asm-in .anf-hello > :nth-child(3) { animation-delay: 1.05s !important; }
-@keyframes asmRise { from { opacity: 0; transform: translateY(18px); letter-spacing: .08em; } }
-html.anf-asm-in .bx-hub > * { animation: asmBuild 1.1s cubic-bezier(.65, 0, .25, 1) both !important; }
-html.anf-asm-in .bx-hub > :nth-child(1) { animation-delay: 1.15s !important; }
-html.anf-asm-in .bx-hub > :nth-child(2) { animation-delay: 1.35s !important; }
-html.anf-asm-in .bx-hub > :nth-child(3) { animation-delay: 1.55s !important; }
-html.anf-asm-in .bx-hub > :nth-child(n+4) { animation-delay: 1.75s !important; }
-@keyframes asmBuild {
-  0% { clip-path: inset(49.5% 0 49.5% 0 round 30px); opacity: .9; }
-  45% { clip-path: inset(49.5% 0 49.5% 0 round 30px); opacity: 1; }
-  100% { clip-path: inset(0 0 0 0 round 30px); }
+/* La luz: nace sobre el logo, late una vez y se abre con el haz */
+.anf-asm-lamp {
+  position: fixed; z-index: 9000; width: 240px; height: 240px; margin: -120px 0 0 -120px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 250 240) 0, rgb(255 220 170 / 70%) 28%, rgb(255 214 160 / 0) 70%);
+  box-shadow: 0 0 0 200vmax rgb(46 24 12 / 9%);
+  animation: asmLampOn .5s cubic-bezier(.2, .8, .2, 1) .1s both;
 }
-html.anf-asm-in .bx-hub > * > * { animation: asmFade .6s ease both !important; animation-delay: inherit !important; }
-html.anf-asm-in .bx-hub > :nth-child(1) > * { animation-delay: 1.75s !important; }
-html.anf-asm-in .bx-hub > :nth-child(2) > * { animation-delay: 1.95s !important; }
-html.anf-asm-in .bx-hub > :nth-child(3) > * { animation-delay: 2.15s !important; }
-html.anf-asm-in .bx-hub > :nth-child(n+4) > * { animation-delay: 2.3s !important; }
-@keyframes asmFade { from { opacity: 0; transform: translateY(8px); } }
-html.anf-asm-in :is(.anf-rail-tab, .anf-demo-pill) { animation: asmFade .6s ease 2.2s both !important; }
+html.anf-dark .anf-asm-lamp { box-shadow: none; background: radial-gradient(circle, rgb(196 186 255 / 75%) 0, rgb(140 120 255 / 35%) 32%, rgb(120 100 255 / 0) 70%); }
+.anf-asm-lamp.is-open { animation: asmLampOpen .95s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes asmLampOn { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes asmLampOpen { 0% { opacity: 1; transform: scale(1); } 60% { opacity: .5; } 100% { opacity: 0; transform: scale(9); } }
+
+/* La barra espera al logo que aterriza */
+html.anf-asm-in:not(.anf-asm-landed) .anf-top-brand svg.anf-logo { opacity: 0; }
+/* El saludo asienta suave cuando el haz ya pasó */
+html.anf-asm-open .anf-hello > * { animation: asmSettle .7s cubic-bezier(.2, .8, .2, 1) both !important; }
+html.anf-asm-open .anf-hello > :nth-child(2) { animation-delay: .08s !important; }
+html.anf-asm-open .anf-hello > :nth-child(3) { animation-delay: .16s !important; }
+@keyframes asmSettle { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .anf-asm-guides, .anf-asm-fly, .anf-asm-ghost { display: none; }
+  .anf-asm-lamp, .anf-asm-fly { display: none; }
 }

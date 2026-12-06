@@ -1,15 +1,15 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205n';
-import { esc, toast } from '../ui.js?v=20261205n';
-import { inkRing } from '../fx/atlas.js?v=20261205n';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205n';
-import { isDemo } from '../fx/demo-mode.js?v=20261205n';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205n';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205n';
-import { topbarHTML } from './anf-topbar.js?v=20261205n';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205n';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205p';
+import { esc, toast } from '../ui.js?v=20261205p';
+import { inkRing } from '../fx/atlas.js?v=20261205p';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205p';
+import { isDemo } from '../fx/demo-mode.js?v=20261205p';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205p';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205p';
+import { topbarHTML } from './anf-topbar.js?v=20261205p';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261205p';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -35,7 +35,7 @@ const TEMAS = [
 
 export const TABS = [
   { id: 'directorio', title: 'Residentes', hint: 'Ficha y exámenes de cada uno', organ: 'rinon' },
-  { id: 'hojas', title: 'Hojas', hint: 'Entregas del mes y validación', organ: 'higado' },
+  { id: 'hojas', title: 'Hojas', hint: 'Captura mensual y concentrado', organ: 'higado' },
   { id: 'registro', title: 'Estadísticas', hint: 'Cómo va todo el servicio', organ: 'pancreas' },
   { id: 'resumen', title: 'Hoy', hint: 'Guardia y exposiciones', organ: 'corazon' },
   { id: 'calendario', title: 'Calendario', hint: 'Fechas importantes', organ: 'colon' },

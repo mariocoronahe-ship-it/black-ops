@@ -1,8 +1,7 @@
 /* ==========================================================================
    Anfiteatro · Hojas de evaluación mensuales
-   El residente lleva sus hojas a su evaluador, las sube aquí ya firmadas
-   (calificación + foto) y la Dra. Hernández las valida o se las regresa.
-   Con las validadas se arma el concentrado mensual oficial:
+   El residente entrega sus hojas en papel, ya calificadas por su evaluador,
+   y la Dra. Hernández las captura en su panel. Con ellas se arma el concentrado mensual oficial:
      Atención Médica = Fundamentos 40% (examen, exposición)
                      + Transición a la práctica 40% (atención médica, destreza Qx, taller)
                      + Valores y ética 20%
@@ -10,9 +9,7 @@
      Investigación   = examen, sesión bibliográfica y protocolo (33.3% cada uno)
    Todo en escala 0–10. Lo que falta no cuenta (los pesos se reparten entre lo que sí hay).
    ========================================================================== */
-import { adminExamAction } from './fx/exam-lockdown.js?v=20261205n';
-
-const ENDPOINT = '/api/examen';
+import { adminExamAction } from './fx/exam-lockdown.js?v=20261205p';
 
 export const SEMINARIOS = [
   { id: 'am', nombre: 'Atención Médica', corto: 'Atención Méd.' },
@@ -32,7 +29,6 @@ export const HOJAS = [
   { id: 'protocolo', sem: 'inv', bloque: 'Protocolo', nombre: 'Protocolo', formato: 'ICC5 · avances del proyecto', max: 100 },
 ];
 export const HOJA = Object.fromEntries(HOJAS.map((h) => [h.id, h]));
-export const ESTADO_TXT = { pendiente: 'Por validar', validada: 'Validada', devuelta: 'Regresada' };
 
 /* ---------------- Meses ---------------- */
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -47,11 +43,11 @@ export const a10 = (h) => (h && Number.isFinite(h.cal) ? (h.cal / (h.max || HOJA
 const avg = (a) => { const v = a.filter((x) => x != null && Number.isFinite(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
 const weighted = (parts) => { const v = parts.filter(([x]) => x != null); const w = v.reduce((s, [, k]) => s + k, 0); return w ? v.reduce((s, [x, k]) => s + x * k, 0) / w : null; };
 
-// doc = { hojas: { tipo: {cal, max, estado} }, ex: { am, edu, inv } }; solo cuentan las validadas
-export function concentrado(doc, { soloValidadas = true } = {}) {
+// doc = { hojas: { tipo: {cal, max, evaluador} }, ex: { am, edu, inv } }
+export function concentrado(doc) {
   const hj = doc?.hojas || {};
   const ex = doc?.ex || {};
-  const v = (id) => { const h = hj[id]; if (!h || (soloValidadas && h.estado !== 'validada')) return null; return a10({ ...h, tipo: id }); };
+  const v = (id) => (hj[id] ? a10({ ...hj[id], tipo: id }) : null);
   const fund = avg([ex.am ?? null, v('expo_am')]);
   const trans = avg([v('atencion'), v('destreza'), v('taller')]);
   const val = v('valores');
@@ -62,69 +58,14 @@ export function concentrado(doc, { soloValidadas = true } = {}) {
   return { fund, trans, val, am, edu, inv, final };
 }
 
-// Resumen de entrega: cuántas subió, cuántas validadas, regresadas y faltantes
+// Cuántas hojas del mes ya capturó la Dra.
 export function avance(doc) {
   const hj = doc?.hojas || {};
-  const n = (e) => HOJAS.filter((h) => hj[h.id]?.estado === e).length;
-  const subidas = HOJAS.filter((h) => hj[h.id]).length;
-  return { subidas, pendientes: n('pendiente'), validadas: n('validada'), devueltas: n('devuelta'), faltan: HOJAS.length - subidas, total: HOJAS.length };
+  const capturadas = HOJAS.filter((h) => hj[h.id]).length;
+  return { capturadas, faltan: HOJAS.length - capturadas, total: HOJAS.length };
 }
 
-/* ---------------- Servidor ---------------- */
-async function post(body) {
-  const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
-  let j = null;
-  try { j = await r.json(); } catch {}
-  if (!r.ok) throw new Error(j?.error || `HTTP ${r.status}`);
-  return j;
-}
-// Residente
-export const misHojas = (id, mes) => post({ action: 'hojas_mias', id, mes });
-export const subirHoja = (id, mes, tipo, { cal, evaluador, nota, foto }) => post({ action: 'hojas_subir', id, mes, tipo, cal, evaluador, nota, foto });
-export const quitarHoja = (id, mes, tipo) => post({ action: 'hojas_quitar', id, mes, tipo });
-export const fotoMia = (id, mes, tipo) => post({ action: 'hojas_foto', id, mes, tipo });
-// Dra.
+/* ---------------- Servidor (solo la Dra.) ---------------- */
 export const hojasDelMes = (mes) => adminExamAction('hojas_mes', { mes });
-export const revisarHoja = (rid, mes, tipo, estado, nota = '') => adminExamAction('hojas_revisar', { rid, mes, tipo, estado, nota });
+export const capturarHoja = (rid, mes, tipo, cal, evaluador = '') => adminExamAction('hojas_capturar', { rid, mes, tipo, cal, evaluador });
 export const capturarExamen = (rid, mes, sem, cal) => adminExamAction('hojas_examen', { rid, mes, sem, cal });
-export const verFoto = (rid, mes, tipo) => adminExamAction('hojas_foto_ver', { rid, mes, tipo });
-
-export const ERR_TXT = {
-  bad_cal: 'La calificación no corresponde a la escala de esa hoja.',
-  falta_evaluador: 'Escribe quién te evaluó.',
-  falta_foto: 'Toma o elige la foto de la hoja firmada.',
-  too_large: 'La foto pesa demasiado. Intenta de nuevo.',
-  ya_validada: 'Esa hoja ya la validó la Dra. y no se puede cambiar.',
-  no_secret: 'El servidor no pudo guardar. Avisa a la Dra.',
-};
-export const errTxt = (e) => ERR_TXT[String(e?.message || '')] || 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.';
-
-/* ---------------- Foto: se reduce en el teléfono antes de subir ----------------
-   Lado largo 1400 px y JPEG; si aún pesa, se baja calidad y tamaño hasta caber. */
-export async function prepararFoto(file, maxChars = 480000) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    let side = 1400;
-    let q = 0.72;
-    for (let i = 0; i < 7; i++) {
-      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k);
-      c.height = Math.round(img.naturalHeight * k);
-      const x = c.getContext('2d');
-      x.fillStyle = '#fff';
-      x.fillRect(0, 0, c.width, c.height);
-      x.drawImage(img, 0, 0, c.width, c.height);
-      const d = c.toDataURL('image/jpeg', q);
-      if (d.length <= maxChars) return d;
-      q = Math.max(0.45, q - 0.08);
-      side = Math.round(side * 0.85);
-    }
-    throw new Error('too_large');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}

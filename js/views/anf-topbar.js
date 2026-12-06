@@ -3,11 +3,13 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205n';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261205n';
+import { esc } from '../ui.js?v=20261205p';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261205p';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';
+// Al abrir el panel se anima una sola vez (el render siguiente ya no lo repite)
+let enterOnce = false;
 
 /* Logo: hígado visto de frente, con la vesícula bajo el lóbulo derecho y la vía biliar
    (hepáticos derecho e izquierdo, cístico y colédoco) */
@@ -45,12 +47,23 @@ export const isDrawerOpen = () => {
 };
 export function setDrawerOpen(open) {
   const v = Boolean(open);
+  if (v && !isDrawerOpen()) enterOnce = true;
   try { sessionStorage.setItem(DRAWER_KEY, v ? '1' : '0'); } catch {}
   document.documentElement.classList.toggle('anf-drawer-open', v);
   return v;
 }
 export function toggleDrawer() {
   return setDrawerOpen(!isDrawerOpen());
+}
+// Cierra el panel con su salida (deslizar) y luego deja que la vista se vuelva a pintar
+export function closeDrawerSmooth(done = () => {}) {
+  const dr = document.querySelector('.anf-drawer.is-open');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setDrawerOpen(false);
+  if (!dr || calm) { done(); return; }
+  dr.classList.add('is-leaving');
+  document.querySelector('.anf-drawer-backdrop')?.classList.add('is-leaving');
+  setTimeout(done, 200);
 }
 
 export const soundOn = () => !getAudioState().muted;
@@ -76,6 +89,7 @@ const ICON = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
   out: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
+  sheet: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/>',
 };
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.grid}</svg>`;
 
@@ -89,7 +103,8 @@ export const LIVE_VIEWS = [
 ];
 
 /**
- * Renderiza el panel lateral izquierdo desplegable + pestaña en el borde izquierdo.
+ * Panel lateral izquierdo: grado activo arriba, el examen como pasos y el
+ * registro de residentes. Las vistas «durante» solo aparecen cuando aplican.
  */
 export function drawerHTML({
   mode = 'hub',
@@ -102,89 +117,80 @@ export function drawerHTML({
   alertCount = 0,
 } = {}) {
   const open = isDrawerOpen();
+  const enter = open && enterOnce;
+  enterOnce = false;
   const on = soundOn();
   const dark = getTheme() === 'dark';
+  let n = 0;
+  const d = () => ` style="--i:${n++}"`;
   const item = (nav, label, icName, active, badge = '') => `
-    <button type="button" class="anf-ditem${active ? ' is-on' : ''}" data-anf-nav="${nav}">
-      <span class="anf-dic">${ico(icName)}</span>
-      <span class="anf-dlbl">${esc(label)}</span>
-      ${badge}
+    <button type="button" class="anf-nv-item${active ? ' is-on' : ''}" data-anf-nav="${nav}"${active ? ' aria-current="page"' : ''}${d()}>
+      ${ico(icName)}<span>${esc(label)}</span>${badge}
     </button>`;
+  const inEval = mode === 'eval';
+  const steps = [
+    { id: 'preparar', nav: 'eval:preparar', label: 'Preparar y lanzar', badge: '' },
+    { id: 'durante', nav: 'eval:durante:bloques', label: 'Durante el examen', badge: liveCount ? `<em class="anf-nv-badge is-live">${liveCount} en vivo</em>` : '' },
+    { id: 'resultados', nav: 'eval:resultados', label: 'Resultados y gráficas', badge: doneCount ? `<em class="anf-nv-badge">${doneCount}</em>` : '' },
+  ];
+  const base = [
+    ['directorio', 'Residentes y fichas', 'users'],
+    ['hojas', 'Hojas de evaluación', 'sheet'],
+    ['registro', 'Estadísticas del servicio', 'chart'],
+    ['resumen', 'Hoy en el servicio', 'clock'],
+    ['calendario', 'Calendario académico', 'cal'],
+    ['programa', 'Programa de sesiones', 'book'],
+    ['guardias', 'Rol de guardias', 'shield'],
+  ];
 
   return `
-    <button type="button" class="anf-rail-tab" data-bo-act="drawer" aria-label="Desplegar menú lateral" title="Abrir panel de navegación">
+    <button type="button" class="anf-rail-tab" data-bo-act="drawer" aria-label="Abrir el panel" title="Abrir el panel">
       ${ico('menu')}
-      <span>Menú</span>
       ${liveCount ? `<em class="is-live">${liveCount}</em>` : alertCount ? `<em class="is-alert">${alertCount}</em>` : ''}
     </button>
-    <div class="anf-drawer-backdrop" data-bo-act="drawer-close" ${open ? '' : 'hidden'}></div>
-    <aside class="anf-drawer${open ? ' is-open' : ''}" aria-label="Menú lateral de navegación">
-      <header class="anf-drawer-head">
-        <div class="anf-drawer-brand">
-          ${anfLogo(30)}
-          <div>
-            <b>Anfiteatro</b>
-            <small>Cirugía General · HGR 72</small>
-          </div>
-        </div>
-        <button type="button" class="anf-drawer-x" data-bo-act="drawer-close" aria-label="Cerrar panel lateral" title="Ocultar panel">${ico('close')}</button>
+    <div class="anf-drawer-backdrop${enter ? ' is-enter' : ''}" data-bo-act="drawer-close" ${open ? '' : 'hidden'}></div>
+    <aside class="anf-drawer${open ? ' is-open' : ''}${enter ? ' is-enter' : ''}" aria-label="Panel de navegación"${open ? '' : ' inert'}>
+      <header class="anf-nv-head">
+        ${anfLogo(30)}
+        <div><b>Anfiteatro</b><small>Cirugía General, HGR 72</small></div>
+        <button type="button" class="anf-nv-x" data-bo-act="drawer-close" aria-label="Cerrar el panel" title="Cerrar (Esc)">${ico('close')}</button>
       </header>
 
-      <div class="anf-drawer-body">
-        <div class="anf-dgroup">
-          <span class="anf-dtitle">Inicio</span>
-          ${item('hub', 'Módulos principales', 'home', mode === 'hub')}
-        </div>
-
-        <div class="anf-dgroup">
-          <span class="anf-dtitle">Evaluación y Examen</span>
-          ${item('eval:preparar', '1 · Preparar y lanzar', 'prep', mode === 'eval' && step === 'preparar')}
-          ${item('eval:durante:bloques', '2 · Durante el examen', 'live', mode === 'eval' && step === 'durante', liveCount ? `<em class="anf-dbadge is-live">${liveCount} en vivo</em>` : '')}
-          <div class="anf-dsub" aria-label="Vistas durante el examen">
-            ${LIVE_VIEWS.map((v) => `
-              <button type="button" class="anf-dsub-btn${mode === 'eval' && step === 'durante' && liveView === v.id ? ' is-on' : ''}" data-anf-nav="eval:durante:${v.id}">
-                <span>${esc(v.label)}</span>
-                ${v.id === 'vigilancia' && alertCount ? `<em class="anf-dbadge is-alert">${alertCount}</em>` : ''}
-              </button>
-            `).join('')}
-          </div>
-          ${item('eval:resultados', '3 · Resultados y gráficas', 'chart', mode === 'eval' && step === 'resultados', doneCount ? `<em class="anf-dbadge">${doneCount}</em>` : '')}
-          ${item('eval:mensajes', 'Enviar aviso o alerta', 'msg', false)}
-        </div>
-
-        <div class="anf-dgroup">
-          <span class="anf-dtitle">Registro de Residentes</span>
-          ${item('base:directorio', 'Directorio y fichas (R1–R4)', 'users', mode === 'base' && baseTab === 'directorio')}
-          ${item('base:registro', 'Estadísticas del servicio', 'chart', mode === 'base' && baseTab === 'registro')}
-          ${item('base:resumen', 'Hoy en el servicio', 'clock', mode === 'base' && baseTab === 'resumen')}
-          ${item('base:calendario', 'Calendario académico', 'cal', mode === 'base' && baseTab === 'calendario')}
-          ${item('base:programa', 'Programa de sesiones', 'book', mode === 'base' && baseTab === 'programa')}
-          ${item('base:guardias', 'Rol de guardias (A–D)', 'shield', mode === 'base' && baseTab === 'guardias')}
-        </div>
-
-        <div class="anf-dgroup">
-          <span class="anf-dtitle">Grado activo</span>
-          <div class="anf-dgrades" role="group" aria-label="Filtrar grado">
-            ${['ALL', 'R1', 'R2', 'R3', 'R4'].map((g) => `
-              <button type="button" class="anf-dg${grade === g ? ' is-on' : ''}" data-bo-grade="${g}" data-g="${g}">${g === 'ALL' ? 'Todos' : g}</button>
-            `).join('')}
-          </div>
-        </div>
+      <div class="anf-nv-grades" role="group" aria-label="Grado que estás viendo">
+        ${['ALL', 'R1', 'R2', 'R3', 'R4'].map((g) => `<button type="button" class="${grade === g ? 'is-on' : ''}" data-bo-grade="${g}"${g === 'ALL' ? '' : ` data-g="${g}"`} aria-pressed="${grade === g}">${g === 'ALL' ? 'Todos' : g}</button>`).join('')}
       </div>
 
-      <footer class="anf-drawer-foot">
-        <button type="button" class="anf-dfoot-btn" data-bo-act="theme">
-          ${ico(dark ? 'sun' : 'moon')}
-          <span>${dark ? 'Cambiar a modo claro' : 'Activar Negro OLED'}</span>
-        </button>
-        <button type="button" class="anf-dfoot-btn" data-bo-act="sound">
-          ${ico(on ? 'on' : 'off')}
-          <span>${on ? 'Sonido activado' : 'Sin sonido'}</span>
-        </button>
-        <button type="button" class="anf-dfoot-btn is-danger" data-bo-act="logout">
-          ${ico('out')}
-          <span>Cerrar sesión</span>
-        </button>
+      <nav class="anf-nv-body">
+        ${item('hub', 'Inicio', 'home', mode === 'hub')}
+
+        <section class="anf-nv-group">
+          <h3${d()}>Examen</h3>
+          <ol class="anf-nv-steps">
+            ${steps.map((s, i) => {
+              const active = inEval && step === s.id;
+              return `<li class="${active ? 'is-on' : ''}"${d()}>
+                <button type="button" data-anf-nav="${s.nav}"${active ? ' aria-current="step"' : ''}>
+                  <i aria-hidden="true">${i + 1}</i><span>${esc(s.label)}</span>${s.badge}
+                </button>
+                ${s.id === 'durante' && active ? `<div class="anf-nv-views" role="group" aria-label="Vistas durante el examen">
+                  ${LIVE_VIEWS.map((v) => `<button type="button" class="${liveView === v.id ? 'is-on' : ''}" data-anf-nav="eval:durante:${v.id}" title="${esc(v.hint)}">${ico(v.ic)}<span>${esc(v.label.split(' ')[0])}</span>${v.id === 'vigilancia' && alertCount ? `<em class="anf-nv-badge is-alert">${alertCount}</em>` : ''}</button>`).join('')}
+                </div>` : ''}
+              </li>`;
+            }).join('')}
+          </ol>
+          ${item('eval:mensajes', 'Enviar aviso o alerta', 'msg', false)}
+        </section>
+
+        <section class="anf-nv-group">
+          <h3${d()}>Residentes</h3>
+          ${base.map(([id, label, ic]) => item(`base:${id}`, label, ic, mode === 'base' && baseTab === id)).join('')}
+        </section>
+      </nav>
+
+      <footer class="anf-nv-foot">
+        <button type="button" data-bo-act="theme" aria-pressed="${dark}" title="${dark ? 'Cambiar a modo claro' : 'Cambiar a Negro OLED'}">${ico(dark ? 'sun' : 'moon')}<span>${dark ? 'Claro' : 'OLED'}</span></button>
+        <button type="button" data-bo-act="sound" aria-pressed="${on}" title="${on ? 'Quitar los sonidos' : 'Activar los sonidos'}">${ico(on ? 'on' : 'off')}<span>${on ? 'Sonido' : 'Mudo'}</span></button>
+        <button type="button" class="is-out" data-bo-act="logout" title="Cerrar sesión">${ico('out')}<span>Salir</span></button>
       </footer>
     </aside>
   `;

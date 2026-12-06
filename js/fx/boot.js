@@ -1,11 +1,11 @@
-import { store } from '../store.js?v=20261205n';
-import { esc } from '../ui.js?v=20261205n';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205n';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205n';
-import { scrambleText } from './bo-scramble.js?v=20261205n';
-import { playAssemble } from './anf-assemble.js?v=20261205n';
-import { gradeSeal } from './atlas.js?v=20261205n';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205n';
+import { store } from '../store.js?v=20261205p';
+import { esc } from '../ui.js?v=20261205p';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261205p';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261205p';
+import { scrambleText } from './bo-scramble.js?v=20261205p';
+import { playAssemble } from './anf-assemble.js?v=20261205p';
+import { gradeSeal } from './atlas.js?v=20261205p';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261205p';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -16,7 +16,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261205n';
+} from '../perfil.js?v=20261205p';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';

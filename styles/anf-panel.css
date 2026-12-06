@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Anfiteatro · Panel lateral de la Dra. (cajón)
+   Arriba el grado que está viendo, luego el examen como tres pasos y el
+   registro de residentes. Se carga al final: no depende de !important ajenos.
+   Claro = papel y tinta; Negro OLED = vidrio oscuro con violeta Órbita.
+   ========================================================================== */
+.anf-drawer, .anf-rail-tab {
+  --pn-bg: var(--nx-bg, #f6efe6);
+  --pn-ink: var(--nx-ink, #2a1b14);
+  --pn-ink2: var(--nx-ink2, #5a463b);
+  --pn-mut: var(--nx-mut, #8a776b);
+  --pn-line: var(--nx-line, rgb(90 60 40 / 14%));
+  --pn-line2: var(--nx-line2, rgb(90 60 40 / 26%));
+  --pn-acc: var(--nx-acc, #8e2440);
+  --pn-tint: color-mix(in srgb, var(--pn-acc) 9%, transparent);
+  --pn-hover: color-mix(in srgb, var(--pn-ink) 5%, transparent);
+  --pn-ok: var(--nx-ok, #3f7a5c);
+  --pn-bad: var(--nx-bad, #b3263e);
+  --pn-font: var(--nx-sans);
+  --pn-head: var(--nx-sans);
+  --pn-shadow: 24px 0 60px -28px rgb(40 20 10 / 45%);
+}
+html.anf-dark :is(.anf-drawer, .anf-rail-tab) {
+  --pn-bg: rgb(6 7 12 / 94%);
+  --pn-ink: var(--orb-ink, #e9edf5);
+  --pn-ink2: var(--orb-ink2, #b8bfcc);
+  --pn-mut: var(--orb-mut, #7d8597);
+  --pn-line: var(--orb-line, rgb(255 255 255 / 7%));
+  --pn-line2: var(--orb-line2, rgb(255 255 255 / 13%));
+  --pn-acc: var(--orb-acc, #a493ff);
+  --pn-tint: rgb(164 147 255 / 12%);
+  --pn-hover: rgb(255 255 255 / 4%);
+  --pn-ok: #48d79c;
+  --pn-bad: var(--orb-alert, #ff5f7e);
+  --pn-font: var(--orb-text, var(--nx-sans));
+  --pn-head: var(--orb-display, var(--nx-sans));
+  --pn-shadow: 30px 0 80px -20px rgb(0 0 0 / 90%);
+}
+
+/* ---------- Pestaña del borde (escritorio, panel cerrado) ---------- */
+.anf-rail-tab {
+  position: fixed; left: 10px; top: 50%; z-index: 54; transform: translateY(-50%);
+  display: grid; place-items: center; gap: 6px; width: 40px; padding: 12px 0;
+  border: 1px solid var(--pn-line2); border-radius: 999px;
+  background: color-mix(in srgb, var(--pn-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 40%);
+  color: var(--pn-ink); cursor: pointer;
+  transition: transform .25s cubic-bezier(.22, 1, .36, 1), border-color .2s, color .2s;
+}
+.anf-rail-tab svg { width: 18px; height: 18px; }
+.anf-rail-tab:hover { border-color: var(--pn-acc); color: var(--pn-acc); transform: translate(2px, -50%); }
+.anf-rail-tab em {
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px;
+  display: grid; place-items: center; color: #fff; background: var(--pn-ok);
+  font: 700 .7rem/1 var(--pn-font); font-style: normal; font-variant-numeric: tabular-nums;
+}
+.anf-rail-tab em.is-alert { background: var(--pn-bad); }
+html.anf-drawer-open .anf-rail-tab { transform: translate(-160%, -50%); pointer-events: none; }
+@media (max-width: 640px) { .anf-rail-tab { display: none !important; } }
+
+/* ---------- Fondo y cajón ---------- */
+.anf-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 58;
+  background: rgb(20 12 8 / 34%);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+html.anf-dark .anf-drawer-backdrop { background: rgb(0 0 0 / 62%); }
+.anf-drawer-backdrop[hidden] { display: none !important; }
+.anf-drawer-backdrop.is-enter { animation: pnFade .28s ease both; }
+.anf-drawer-backdrop.is-leaving { animation: pnFade .2s ease reverse both; }
+
+.anf-drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+  width: min(300px, 88vw);
+  display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--pn-bg); color: var(--pn-ink);
+  border-right: 1px solid var(--pn-line);
+  box-shadow: var(--pn-shadow);
+  font-family: var(--pn-font);
+  transform: translateX(-104%); visibility: hidden;
+}
+html.anf-dark .anf-drawer { -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
+.anf-drawer.is-open { transform: none; visibility: visible; }
+.anf-drawer.is-enter { animation: pnIn .36s cubic-bezier(.22, 1, .36, 1) both; }
+.anf-drawer.is-leaving { animation: pnOut .2s cubic-bezier(.4, 0, 1, 1) both; }
+/* Lo de adentro llega en cascada corta, una sola vez al abrir */
+.anf-drawer.is-enter [style*="--i"] { animation: pnRise .34s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(60ms + var(--i) * 18ms); }
+
+@keyframes pnIn { from { transform: translateX(-104%); } to { transform: none; } }
+@keyframes pnOut { from { transform: none; } to { transform: translateX(-104%); } }
+@keyframes pnFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pnRise { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+/* Escritorio amplio: el panel se queda fijo y empuja el contenido */
+@media (min-width: 1260px) {
+  .anf-drawer-backdrop { display: none !important; }
+  .bo-panel { transition: padding-left .3s cubic-bezier(.22, 1, .36, 1); }
+  html.anf-drawer-open .bo-panel { padding-left: 300px; }
+}
+
+/* ---------- Cabeza ---------- */
+.anf-nv-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px;
+  padding: 16px 14px 14px 16px;
+}
+.anf-nv-head b { display: block; color: var(--pn-ink); font: 600 1.12rem/1.1 var(--pn-head); }
+html:not(.anf-dark) .anf-nv-head b { font-style: italic; font-weight: 500; font-size: 1.25rem; }
+.anf-nv-head small { display: block; margin-top: 2px; color: var(--pn-mut); font: 400 .8rem/1.2 var(--pn-font); }
+.anf-nv-x {
+  width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--pn-mut); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.anf-nv-x svg { width: 17px; height: 17px; }
+.anf-nv-x:hover { background: var(--pn-hover); color: var(--pn-ink); }
+
+/* ---------- Grado activo ---------- */
+.anf-nv-grades {
+  display: grid; grid-template-columns: 1.35fr repeat(4, 1fr); gap: 2px;
+  margin: 0 14px 6px; padding: 3px; border-radius: 12px;
+  background: var(--pn-hover); border: 1px solid var(--pn-line);
+}
+.anf-nv-grades button {
+  position: relative; height: 32px; padding: 0; border: 0; border-radius: 9px;
+  background: transparent; color: var(--pn-ink2); cursor: pointer;
+  font: 600 .82rem/1 var(--pn-font); font-variant-numeric: tabular-nums;
+  transition: background .15s, color .15s;
+}
+.anf-nv-grades button[data-g]::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
+  background: var(--g, var(--pn-mut)); vertical-align: 1px;
+}
+.anf-nv-grades button:hover { color: var(--pn-ink); }
+.anf-nv-grades button.is-on {
+  background: var(--pn-bg); color: var(--pn-ink);
+  box-shadow: 0 1px 0 var(--pn-line2), 0 4px 12px -6px rgb(0 0 0 / 35%);
+}
+html.anf-dark .anf-nv-grades button.is-on { background: rgb(255 255 255 / 9%); }
+.anf-nv-grades button.is-on[data-g] { box-shadow: inset 0 -2px 0 var(--g), 0 4px 12px -6px rgb(0 0 0 / 35%); }
+
+/* ---------- Cuerpo ---------- */
+.anf-nv-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 10px 14px;
+  scrollbar-width: thin; scrollbar-color: var(--pn-line2) transparent;
+}
+.anf-nv-group { display: grid; gap: 1px; margin-top: 12px; }
+.anf-nv-group h3 {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; padding: 0 8px;
+  color: var(--pn-mut); font: 500 .78rem/1 var(--pn-font);
+}
+.anf-nv-group h3::after { content: ""; flex: 1; height: 1px; background: var(--pn-line); }
+
+.anf-nv-item {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px;
+  padding: 0 10px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--pn-ink2); text-align: left; cursor: pointer;
+  font: 450 .95rem/1.2 var(--pn-font);
+  transition: background .15s, color .15s;
+}
+.anf-nv-item svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--pn-mut); transition: color .15s; }
+.anf-nv-item > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anf-nv-item:hover { background: var(--pn-hover); color: var(--pn-ink); }
+.anf-nv-item:hover svg { color: var(--pn-ink); }
+.anf-nv-item.is-on { background: var(--pn-tint); color: var(--pn-ink); font-weight: 600; }
+.anf-nv-item.is-on svg { color: var(--pn-acc); }
+.anf-nv-item.is-on::before {
+  content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--pn-acc);
+}
+
+.anf-nv-badge {
+  flex: 0 0 auto; padding: 3px 7px; border-radius: 99px;
+  background: var(--pn-hover); color: var(--pn-ink2);
+  font: 600 .7rem/1 var(--pn-font); font-style: normal; font-variant-numeric: tabular-nums;
+}
+.anf-nv-badge.is-live { background: color-mix(in srgb, var(--pn-ok) 16%, transparent); color: var(--pn-ok); }
+.anf-nv-badge.is-live::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
+  background: currentColor; vertical-align: 1px; animation: pnPulse 1.6s ease-in-out infinite;
+}
+.anf-nv-badge.is-alert { background: color-mix(in srgb, var(--pn-bad) 16%, transparent); color: var(--pn-bad); }
+@keyframes pnPulse { 50% { opacity: .3; } }
+
+/* ---------- Pasos del examen ---------- */
+.anf-nv-steps { position: relative; margin: 0 0 2px; padding: 0; list-style: none; }
+.anf-nv-steps::before {
+  content: ""; position: absolute; left: 21px; top: 20px; bottom: 20px; width: 1.5px;
+  background: var(--pn-line2);
+}
+.anf-nv-steps li { position: relative; }
+.anf-nv-steps li > button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--pn-ink2);
+  text-align: left; cursor: pointer; font: 450 .95rem/1.2 var(--pn-font);
+  transition: background .15s, color .15s;
+}
+.anf-nv-steps li > button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anf-nv-steps i {
+  position: relative; z-index: 1; width: 22px; height: 22px; flex: 0 0 auto; margin-left: -2px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--pn-bg); border: 1.5px solid var(--pn-line2); color: var(--pn-mut);
+  font: 700 .72rem/1 var(--pn-font); font-style: normal;
+}
+html.anf-dark .anf-nv-steps i { background: #07080d; }
+.anf-nv-steps li > button:hover { background: var(--pn-hover); color: var(--pn-ink); }
+.anf-nv-steps li.is-on > button { background: var(--pn-tint); color: var(--pn-ink); font-weight: 600; }
+.anf-nv-steps li.is-on i { background: var(--pn-acc); border-color: var(--pn-acc); color: #fff; }
+html.anf-dark .anf-nv-steps li.is-on i { background: var(--orb-acc-btn, #7466f0); border-color: var(--orb-acc-btn, #7466f0); }
+
+/* Vistas durante el examen: rejilla compacta bajo el paso 2 */
+.anf-nv-views {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  margin: 6px 0 8px 34px;
+}
+.anf-nv-views button {
+  position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 2px 7px;
+  border: 1px solid var(--pn-line); border-radius: 10px; background: transparent;
+  color: var(--pn-mut); cursor: pointer; font: 500 .72rem/1.1 var(--pn-font);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.anf-nv-views svg { width: 17px; height: 17px; }
+.anf-nv-views button:hover { color: var(--pn-ink); border-color: var(--pn-line2); }
+.anf-nv-views button.is-on { color: var(--pn-acc); border-color: color-mix(in srgb, var(--pn-acc) 55%, transparent); background: var(--pn-tint); }
+.anf-nv-views .anf-nv-badge { position: absolute; top: -6px; right: -4px; padding: 2px 5px; }
+
+/* ---------- Pie: tres acciones en una fila ---------- */
+.anf-nv-foot {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 10px 12px 14px; border-top: 1px solid var(--pn-line);
+}
+.anf-nv-foot button {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 4px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--pn-mut); cursor: pointer;
+  font: 500 .74rem/1 var(--pn-font);
+  transition: background .15s, color .15s;
+}
+.anf-nv-foot svg { width: 18px; height: 18px; }
+.anf-nv-foot button:hover { background: var(--pn-hover); color: var(--pn-ink); }
+.anf-nv-foot button.is-out:hover { color: var(--pn-bad); background: color-mix(in srgb, var(--pn-bad) 10%, transparent); }
+
+.anf-drawer :is(button):focus-visible { outline: 2px solid var(--pn-acc); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anf-drawer, .anf-drawer *, .anf-drawer-backdrop, .anf-rail-tab { animation: none !important; transition: none !important; }
+}
+
+/* La píldora del modo demostración no tapa el pie del panel */
+html.anf-drawer-open .anf-demo-pill { visibility: hidden !important; }

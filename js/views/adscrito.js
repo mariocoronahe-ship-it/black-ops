@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205n';
-import { esc, toast } from '../ui.js?v=20261205n';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205n';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205n';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205n';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205n';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205n';
-import { inkMark } from '../fx/atlas.js?v=20261205n';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205n';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205n';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205n';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205n';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205n';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205n';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205n';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205n';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205p';
+import { esc, toast } from '../ui.js?v=20261205p';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205p';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205p';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205p';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205p';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205p';
+import { inkMark } from '../fx/atlas.js?v=20261205p';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205p';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205p';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205p';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261205p';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205p';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205p';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205p';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205p';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -1413,10 +1413,11 @@ export function mount(root, rerender) {
     window.__anfEscDrawerWired = true;
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && document.documentElement.classList.contains('anf-drawer-open')) {
-        setDrawerOpen(false);
-        document.querySelector('.anf-drawer')?.classList.remove('is-open');
-        const bd = document.querySelector('.anf-drawer-backdrop');
-        if (bd) bd.hidden = true;
+        closeDrawerSmooth(() => {
+          document.querySelector('.anf-drawer')?.classList.remove('is-open', 'is-leaving');
+          const bd = document.querySelector('.anf-drawer-backdrop');
+          if (bd) { bd.hidden = true; bd.classList.remove('is-leaving'); }
+        });
       }
     });
   }
@@ -1554,7 +1555,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205n');
+        const rv = await import('../fx/exam-review.js?v=20261205p');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1653,14 +1654,13 @@ export function mount(root, rerender) {
     const act = actBtn.dataset.boAct;
     if (act !== 'launch') boSfx('pick');
 
-    if (act === 'drawer') {
+    if (act === 'drawer' && !isDrawerOpen()) {
       toggleDrawer();
       rerender({ keepScroll: true });
       return;
     }
-    if (act === 'drawer-close') {
-      setDrawerOpen(false);
-      rerender({ keepScroll: true });
+    if (act === 'drawer' || act === 'drawer-close') {
+      closeDrawerSmooth(() => rerender({ keepScroll: true }));
       return;
     }
     if (act === 'base-quick') {
