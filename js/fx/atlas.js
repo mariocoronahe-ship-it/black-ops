@@ -114,7 +114,7 @@ export const liverPlate = (cls = '') => `<img class="ax-engr ${cls}" src="assets
 // Anillo de proporción (dato real, sin inventar historia)
 export function inkRing(value, max, color = '#8e2440') {
   const pct = max ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
-  return `<svg class="ax-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle class="is-fill" cx="22" cy="22" r="18" pathLength="100" stroke="${color}" stroke-dasharray="${pct} 100"/></svg>`;
+  return `<svg class="ax-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle class="is-fill" cx="22" cy="22" r="18" pathLength="100" style="stroke:${color}" stroke-dasharray="${pct} 100"/></svg>`;
 }
 
 // Inclinación con el mouse: todas las láminas siguen el puntero.
@@ -148,7 +148,7 @@ export function inkMark(kind, { size = 120, cls = '' } = {}) {
   return `<svg class="ink-mark ${cls}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.replace(/<(path|rect|circle)/g, '<$1 pathLength="1"')}</svg>`;
 }
 /* Sello de tinta por grado: anillos que se dibujan y el grado (o iniciales) al centro */
-const SEAL_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const SEAL_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 export function gradeSeal(grade, { size = 120, text = '', cls = '' } = {}) {
   const c = SEAL_INK[grade] || '#8e2440';
   return `<svg class="ink-seal ${cls}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="--seal:${c}">

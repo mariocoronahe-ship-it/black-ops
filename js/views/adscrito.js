@@ -1,19 +1,19 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205i';
-import { esc, toast } from '../ui.js?v=20261205i';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205i';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205i';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205i';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205i';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205i';
-import { inkMark } from '../fx/atlas.js?v=20261205i';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205i';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205i';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205i';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205i';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205i';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205i';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205i';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205i';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261205j';
+import { esc, toast } from '../ui.js?v=20261205j';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261205j';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261205j';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261205j';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261205j';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261205j';
+import { inkMark } from '../fx/atlas.js?v=20261205j';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261205j';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261205j';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261205j';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, LIVE_VIEWS } from './anf-topbar.js?v=20261205j';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261205j';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261205j';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261205j';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261205j';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -448,7 +448,7 @@ function detectExits(rows, ex) {
   boSfx('exitAlert', hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit');
   showExitAlert(hits);
 }
-const ALERT_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const ALERT_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const ALERT_ICON = {
   exit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19.5 19.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
@@ -838,7 +838,7 @@ function evalChooserHTML() {
       <span class="anf-choose-art" aria-hidden="true">${art}</span>
       <span class="anf-choose-txt"><b>${title}</b><span>${text}</span></span>
     </button>`;
-  const dots = (n, cols) => `<svg viewBox="0 0 64 64">${Array.from({ length: n }, (_, i) => `<circle cx="${12 + (i % 4) * 13.3}" cy="${14 + Math.floor(i / 4) * 12}" r="4.6" fill="${cols[i % cols.length]}"/>`).join('')}</svg>`;
+  const dots = (n, cols) => `<svg viewBox="0 0 64 64">${Array.from({ length: n }, (_, i) => `<circle cx="${12 + (i % 4) * 13.3}" cy="${14 + Math.floor(i / 4) * 12}" r="4.6" style="fill:${cols[i % cols.length]}"/>`).join('')}</svg>`;
   return `<div class="anf-choose" role="dialog" aria-modal="true" aria-labelledby="anf-choose-h">
     <div class="anf-choose-card">
       <h2 id="anf-choose-h">¿Cómo quiere entrar?</h2>
@@ -1554,7 +1554,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261205i');
+        const rv = await import('../fx/exam-review.js?v=20261205j');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

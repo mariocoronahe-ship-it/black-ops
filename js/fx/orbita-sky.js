@@ -4,7 +4,7 @@
    y de vez en cuando una estrella fugaz. No reacciona al ratón.
    Se pausa con la pestaña oculta y, con «reducir movimiento», se dibuja una vez. */
 const OPT = {
-  count: 260, size: [0.25, 1.1], speed: 0.05, twinkle: 0.5, layers: 3,
+  count: 340, size: [0.3, 1.25], speed: 0.05, twinkle: 0.5, layers: 3,
   colors: ['#e9edf5', '#a493ff', '#6fa9ff'], tint: 0.1, shooting: 3,
 };
 

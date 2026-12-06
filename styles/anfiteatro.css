@@ -64,6 +64,8 @@
   background: var(--nx-ok);
 }
 .anf-rail-tab em.is-alert { background: var(--nx-bad); }
+/* En celular el botón «Panel» de la barra abre el mismo menú: la pestaña lateral tapaba las tarjetas */
+@media (max-width: 640px) { .anf-rail-tab { display: none !important; } }
 html.anf-drawer-open .anf-rail-tab { transform: translate(-110%, -50%); pointer-events: none; }
 
 .anf-drawer-backdrop {
@@ -197,7 +199,7 @@ html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab b { font: 500 1.1rem/1 var(--nx-sa
 html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab small { font: italic 400 .86rem/1.2 var(--nx-sans); color: var(--nx-mut); }
 html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab.is-on { background: var(--nx-acc); border-color: var(--nx-acc); font-style: normal; }
 html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab.is-on :is(b, small) { color: #fffaf3; }
-@media (max-width: 760px) { html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab { min-width: 118px; } }
+@media (max-width: 760px) { html.nx-on.nx-panel .bx-tabs.anf-tabs .bx-tab { min-width: 118px; flex: 0 0 auto; } }
 
 /* ---------- Examen: grado + pasos + barra de vistas en vivo ---------- */
 .ex-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 18px; }
@@ -824,13 +826,14 @@ html.anf-dark .hx-sala-url { color: #f4f4f6 !important; }
 @keyframes inkTurn { to { transform: rotate(360deg); } }
 html.is-hidden-tab .anf-ink * { animation-play-state: paused !important; }
 
-/* Logo: las gradas se dibujan una tras otra y al final aparece la mesa */
-.anf-logo-big path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: inkDraw .9s cubic-bezier(.6, 0, .2, 1) forwards; animation-delay: calc(.15s + var(--k, 0) * .18s); }
-.anf-logo-big .anf-logo-dot { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: inkPop .5s cubic-bezier(.3, 1.6, .5, 1) 1s forwards; }
+/* Logo: aparece el hígado, cae la vesícula y la vía biliar se dibuja de arriba abajo */
+.anf-logo-big :is(.anf-logo-liver, .anf-logo-gb) { transform-box: fill-box; transform-origin: 50% 0; animation: logoIn .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.anf-logo-big .anf-logo-gb { animation-delay: .35s; }
+.anf-logo-big .anf-logo-ducts path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: inkDraw .6s cubic-bezier(.6, 0, .2, 1) forwards; animation-delay: calc(.6s + var(--k, 0) * .22s); }
+@keyframes logoIn { from { opacity: 0; transform: scale(.85) translateY(-4px); } }
 @keyframes inkDraw { to { stroke-dashoffset: 0; } }
-@keyframes inkPop { to { transform: scale(1); } }
-.anf-top-brand .anf-logo path { transition: opacity .3s, transform .4s cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; transform-origin: center bottom; }
-.anf-top-brand:hover .anf-logo path:nth-child(-n+3) { opacity: 1; transform: scaleY(1.08); }
+.anf-top-brand .anf-logo .anf-logo-gb { transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; transform-origin: 50% 0; }
+.anf-top-brand:hover .anf-logo .anf-logo-gb { transform: rotate(-6deg); }
 
 /* Íconos de tinta que se dibujan solos (puertas, gráficas) */
 .ink-mark { color: var(--d, var(--nx-acc, #8e2440)); overflow: visible; }
@@ -909,7 +912,7 @@ html.is-hidden-tab .anf-ink * { animation-play-state: paused !important; }
     animation: none !important;
   }
   :is(.anf-logo-big, .ink-mark, .ink-seal) :is(path, rect, circle):not(.ink-s3), .fx-spark-line { stroke-dashoffset: 0 !important; }
-  .anf-logo-big .anf-logo-dot { transform: none !important; }
+  .anf-logo-big :is(.anf-logo-liver, .anf-logo-gb, .anf-logo-ducts path) { animation: none !important; stroke-dashoffset: 0 !important; }
   .ink-seal text, .ink-seal .ink-s3 { opacity: 1 !important; }
 }
 

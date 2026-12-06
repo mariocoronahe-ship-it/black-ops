@@ -3,23 +3,29 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205i';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261205i';
+import { esc } from '../ui.js?v=20261205j';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261205j';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';
 
-/* Logo: gradas del anfiteatro anatómico vistas de frente, con la mesa al centro */
+/* Logo: hígado visto de frente, con la vesícula bajo el lóbulo derecho y la vía biliar
+   (hepáticos derecho e izquierdo, cístico y colédoco) */
 export function anfLogo(size = 34, cls = 'anf-logo') {
+  const bg = 'var(--nx-acc, #8e2440)';
   return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="15" fill="var(--nx-acc, #8e2440)"/>
-    <g fill="none" stroke="#f6efe6" stroke-linecap="round">
-      <path d="M11 43a21 21 0 0 1 42 0" stroke-width="3.2" pathLength="1" style="--k:2"/>
-      <path d="M18 43a14 14 0 0 1 28 0" stroke-width="3.2" opacity=".85" pathLength="1" style="--k:1"/>
-      <path d="M25 43a7 7 0 0 1 14 0" stroke-width="3.2" opacity=".7" pathLength="1" style="--k:0"/>
-      <path d="M9 50h46" stroke-width="3.2" pathLength="1" style="--k:3"/>
+    <rect width="64" height="64" rx="15" fill="${bg}"/>
+    <path class="anf-logo-liver" d="M7 26C6 17 14 12 24 12.5c6 .3 9 1.8 11.5 1.7 7.5-.4 16.5-1.2 21.5 2.3 3 2.2 1.5 5.3-3 7.1-8 3.2-14 5.4-20 9.9-5 3.7-10 7-16.5 6.7C11 39.9 7.6 34.5 7 26Z" fill="#f6efe6"/>
+    <path class="anf-logo-gb" d="M25 35.2c-4.5 1.8-6.8 6.8-6 11.3.8 4.3 5.4 5.7 8.6 3.3 2.8-2.2 3-6.8 2-10.3-.5-1.7-1.4-3.2-2.6-4.4Z" fill="#f6efe6" stroke="${bg}" stroke-width="2"/>
+    <g class="anf-logo-ducts" fill="none" stroke="${bg}" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9">
+      <path d="M16 24.5c6 1 11 3.5 15 7" pathLength="1" style="--k:0"/>
+      <path d="M48 19.5c-7 1.8-12.6 5.6-17 12" pathLength="1" style="--k:0"/>
+      <path d="M31 31.5l1 5.5" pathLength="1" style="--k:1"/>
     </g>
-    <circle class="anf-logo-dot" cx="32" cy="43" r="3" fill="#f6efe6"/>
+    <g class="anf-logo-ducts" fill="none" stroke="#f6efe6" stroke-linecap="round" stroke-width="2.2">
+      <path d="M28.3 39.2c1.3-.9 2.6-1.6 3.8-2" pathLength="1" style="--k:2"/>
+      <path d="M32.1 37.2c1 5.2 1.6 10.4 1.8 16.8" pathLength="1" style="--k:2"/>
+    </g>
   </svg>`;
 }
 

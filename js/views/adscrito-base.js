@@ -1,29 +1,29 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205i';
-import { esc, toast } from '../ui.js?v=20261205i';
-import { inkRing } from '../fx/atlas.js?v=20261205i';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205i';
-import { isDemo } from '../fx/demo-mode.js?v=20261205i';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205i';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205i';
-import { topbarHTML } from './anf-topbar.js?v=20261205i';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261205j';
+import { esc, toast } from '../ui.js?v=20261205j';
+import { inkRing } from '../fx/atlas.js?v=20261205j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205j';
+import { isDemo } from '../fx/demo-mode.js?v=20261205j';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261205j';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261205j';
+import { topbarHTML } from './anf-topbar.js?v=20261205j';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const GROUPS = ['A', 'B', 'C', 'D'];
-const G_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const TIPOS = {
-  examen: { label: 'Examen', c: '#8e2440' },
-  sesion: { label: 'Sesión académica', c: '#3d5f86' },
-  puem: { label: 'PUEM', c: '#a8741a' },
-  clase: { label: 'Clase', c: '#3f7a5c' },
-  limite: { label: 'Fecha límite', c: '#76675a' },
-  otro: { label: 'Otro', c: '#5a4c40' },
+  examen: { label: 'Examen', c: 'var(--fx-ink, #8e2440)' },
+  sesion: { label: 'Sesión académica', c: 'var(--fx-blue, #3d5f86)' },
+  puem: { label: 'PUEM', c: 'var(--g-r3, #a8741a)' },
+  clase: { label: 'Clase', c: 'var(--fx-ok, #3f7a5c)' },
+  limite: { label: 'Fecha límite', c: 'var(--fx-mut, #76675a)' },
+  otro: { label: 'Otro', c: 'var(--fx-mut2, #5a4c40)' },
 };
 const TEMAS = [
   'Abdomen agudo', 'Apendicitis aguda', 'Colecistitis y coledocolitiasis', 'Pancreatitis aguda', 'Hernia inguinal',
@@ -126,7 +126,7 @@ const nextTalkOf = (r) => load().sessions.filter((s) => s.ponente === r.id && da
 
 /* ---------------- Piezas ---------------- */
 const avatar = (r) => `<span class="bx-ava" style="--g:${G_INK[r.grade]}">${esc(r.ini)}</span>`;
-const chip = (t) => `<span class="bx-tipo" style="--c:${TIPOS[t]?.c || '#5a4c40'}">${esc(TIPOS[t]?.label || t)}</span>`;
+const chip = (t) => `<span class="bx-tipo" style="--c:${TIPOS[t]?.c || 'var(--fx-mut2, #5a4c40)'}">${esc(TIPOS[t]?.label || t)}</span>`;
 const gradeTag = (g) => (g && g !== 'ALL' ? `<span class="bx-grade" style="--g:${G_INK[g]}">${g}</span>` : '<span class="bx-grade">R1–R4</span>');
 
 function headHTML(tab, nav = {}) {
@@ -257,7 +257,7 @@ function programaHTML() {
   const past = list.filter((s) => s.fecha < t).slice(-4);
   const counts = GRADES.map((g) => ({ g, n: list.filter((s) => byId(s.ponente)?.grade === g).length }));
   const max = Math.max(1, ...counts.map((c) => c.n));
-  const row = (s, done) => { const r = byId(s.ponente); return `<li class="${done ? 'is-past' : ''}${s.fecha === t ? ' is-today' : ''}" style="--g:${G_INK[r?.grade] || '#5a4c40'}">
+  const row = (s, done) => { const r = byId(s.ponente); return `<li class="${done ? 'is-past' : ''}${s.fecha === t ? ' is-today' : ''}" style="--g:${G_INK[r?.grade] || 'var(--fx-mut2, #5a4c40)'}">
     <time><b>${esc(fmt(s.fecha, { day: 'numeric' }))}</b><small>${esc(fmt(s.fecha, { weekday: 'short', month: 'short' }))}</small></time>
     <div class="bx-prog-main"><b>${esc(s.tema)}</b><small>${esc(s.hora || '')} · ${esc(inDays(s.fecha))}</small></div>
     <label class="bx-ponente">${r ? avatar(r) : ''}<select class="nx-input" data-bx-ponente="${esc(s.id)}" aria-label="Ponente">
@@ -323,7 +323,7 @@ function directorioHTML() {
   <section class="bx-dir">
     <div class="bx-dir-bar">
       <input class="nx-input" type="search" placeholder="Buscar residente" data-bx-q value="${esc(ui.q)}" aria-label="Buscar residente">
-      <div class="bx-seg" role="group" aria-label="Filtrar por grado">${['ALL', ...GRADES].map((x) => `<button type="button" class="${x === g ? 'is-on' : ''}" data-bx-grade="${x}" style="--g:${G_INK[x] || '#1f1a17'}">${x === 'ALL' ? 'Todos' : x}</button>`).join('')}</div>
+      <div class="bx-seg" role="group" aria-label="Filtrar por grado">${['ALL', ...GRADES].map((x) => `<button type="button" class="${x === g ? 'is-on' : ''}" data-bx-grade="${x}" style="--g:${G_INK[x] || 'var(--fx-all, #1f1a17)'}">${x === 'ALL' ? 'Todos' : x}</button>`).join('')}</div>
     </div>
     <div class="bx-cards">${list.map((r, i) => { const s = statusOf(r); const nt = nextTalkOf(r); return `
       <article class="bx-card s-${s} is-link" data-bx-name="${esc(r.name.toLowerCase())}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i}">

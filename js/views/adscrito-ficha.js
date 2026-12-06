@@ -6,19 +6,19 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205i';
-import { esc, toast } from '../ui.js?v=20261205i';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205i';
-import { boSfx } from '../fx/bo-sfx.js?v=20261205i';
-import { isDemo } from '../fx/demo-mode.js?v=20261205i';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205i';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261205j';
+import { esc, toast } from '../ui.js?v=20261205j';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261205j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261205j';
+import { isDemo } from '../fx/demo-mode.js?v=20261205j';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261205j';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261205i';
+} from '../expediente.js?v=20261205j';
 
-const G_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const byId = (id) => ALL_RESIDENTS.find((r) => r.id === id);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -76,7 +76,7 @@ export function fichaHTML() {
         </div>
       </div>
       <div class="fx-rings">
-        ${ring(s.unam, 10, 'Promedio UNAM', s.unamOficial ? 'oficial' : 'calculado', '#8e2440')}
+        ${ring(s.unam, 10, 'Promedio UNAM', s.unamOficial ? 'oficial' : 'calculado', 'var(--fx-ink, #8e2440)')}
         ${ring(s.evalAvg, 10, 'Hojas mensuales', `${r.evals.length} registradas`, G_INK[m.grade])}
         ${ring(s.examAvg, 10, 'Exámenes', `${s.exams.length} presentados`, '#3d5f86')}
         ${ring(s.tesisPct, 100, 'Tesis', s.etapa >= 0 ? TESIS_ETAPAS[s.etapa] : 'Sin iniciar', '#a8741a')}
@@ -170,8 +170,8 @@ function evoChart(exams, color) {
   return `<svg class="fx-chart fx-evo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de sus exámenes">
     ${[0, 2, 4, 6, 8, 10].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="fx-grid-l"/><text class="is-ax" x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
     ${gline ? `<path d="${gline}" fill="none" stroke="#8b7d70" stroke-width="1.6" stroke-dasharray="5 5"/>` : ''}
-    <path class="fx-spark-line" d="${line}" fill="none" stroke="${color}" stroke-width="2.4" pathLength="1"/>
-    ${pts.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.score)}" r="5" fill="#fffaf3" stroke="${color}" stroke-width="2.2"><title>${esc(p.topic)}: ${fmt1(p.score)}</title></circle><text x="${x(i)}" y="${y(p.score) - 11}" text-anchor="middle">${fmt1(p.score)}</text></g>`).join('')}
+    <path class="fx-spark-line" d="${line}" fill="none" style="stroke:${color}" stroke-width="2.4" pathLength="1"/>
+    ${pts.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.score)}" r="5" fill="#fffaf3" style="stroke:${color}" stroke-width="2.2"><title>${esc(p.topic)}: ${fmt1(p.score)}</title></circle><text x="${x(i)}" y="${y(p.score) - 11}" text-anchor="middle">${fmt1(p.score)}</text></g>`).join('')}
   </svg>
   <p class="fx-legend"><span style="--c:${color}">Su calificación</span><span style="--c:#8b7d70">Promedio de su grupo</span></p>`;
 }
@@ -248,9 +248,9 @@ function sparkline(points, color) {
   const y = (v) => H - P - ((v - lo) / Math.max(0.1, hi - lo)) * (H - P * 2);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.y).toFixed(1)}`).join(' ');
   return `<svg class="fx-spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de las hojas de evaluación">
-    <path d="${d} L${x(pts.length - 1)} ${H - P} L${P} ${H - P} Z" fill="${color}" opacity=".08"/>
-    <path class="fx-spark-line" d="${d}" fill="none" stroke="${color}" stroke-width="2" pathLength="1"/>
-    ${pts.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.y)}" r="4" fill="#fffaf3" stroke="${color}" stroke-width="2"/><text x="${x(i)}" y="${y(p.y) - 10}" text-anchor="middle">${fmt1(p.y)}</text><text class="is-x" x="${x(i)}" y="${H - 2}" text-anchor="middle">${esc(monthLabel(p.x).slice(0, 3))}</text></g>`).join('')}
+    <path d="${d} L${x(pts.length - 1)} ${H - P} L${P} ${H - P} Z" style="fill:${color}" opacity=".08"/>
+    <path class="fx-spark-line" d="${d}" fill="none" style="stroke:${color}" stroke-width="2" pathLength="1"/>
+    ${pts.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.y)}" r="4" fill="#fffaf3" style="stroke:${color}" stroke-width="2"/><text x="${x(i)}" y="${y(p.y) - 10}" text-anchor="middle">${fmt1(p.y)}</text><text class="is-x" x="${x(i)}" y="${H - 2}" text-anchor="middle">${esc(monthLabel(p.x).slice(0, 3))}</text></g>`).join('')}
   </svg>`;
 }
 
@@ -264,7 +264,7 @@ export function registroHTML() {
   const empty = !S.exams && !S.evalsCount;
   return `<section class="fx-reg">
     <div class="fx-reg-bar">
-      <div class="bx-seg" role="group" aria-label="Grado">${['ALL', ...GRADES].map((g) => `<button type="button" class="${g === regGrade ? 'is-on' : ''}" data-fx-rgrade="${g}" style="--g:${G_INK[g] || '#1f1a17'}">${g === 'ALL' ? 'Todos' : g}</button>`).join('')}</div>
+      <div class="bx-seg" role="group" aria-label="Grado">${['ALL', ...GRADES].map((g) => `<button type="button" class="${g === regGrade ? 'is-on' : ''}" data-fx-rgrade="${g}" style="--g:${G_INK[g] || 'var(--fx-all, #1f1a17)'}">${g === 'ALL' ? 'Todos' : g}</button>`).join('')}</div>
       <label class="fx-toggle"><input type="checkbox" data-fx-demo ${demo ? 'checked' : ''}><span>Ver con datos de ejemplo</span></label>
       ${syncBadge()}
     </div>
@@ -317,7 +317,7 @@ export function registroHTML() {
       </section>
       <section class="fx-plate" data-nx-stagger>
         <h3>En qué fallan más</h3>
-        ${hbars(S.miss.map(([t, n]) => ({ t, n })), '#8e2440', (n) => `${n} ${n === 1 ? 'residente' : 'residentes'}`)}
+        ${hbars(S.miss.map(([t, n]) => ({ t, n })), 'var(--fx-ink, #8e2440)', (n) => `${n} ${n === 1 ? 'residente' : 'residentes'}`)}
       </section>
       <section class="fx-plate is-wide" data-nx-stagger>
         <h3>Preguntas más falladas <small>exámenes cargados en Word</small></h3>
@@ -371,7 +371,7 @@ function hbars(list, color, label, keepZero = false) {
 
 function gradeBars(S) {
   const W = 520; const H = 220; const P = 30;
-  const series = [['unam', 'UNAM', '#8e2440'], ['evals', 'Hojas', '#3f7a5c'], ['exam', 'Exámenes', '#3d5f86']];
+  const series = [['unam', 'UNAM', 'var(--fx-ink, #8e2440)'], ['evals', 'Hojas', 'var(--fx-ok, #3f7a5c)'], ['exam', 'Exámenes', 'var(--fx-blue, #3d5f86)']];
   const gw = (W - P * 2) / 4;
   const bw = gw / 4.4;
   const y = (v) => H - P - (Math.max(0, v - 5) / 5) * (H - P * 2);
@@ -381,13 +381,13 @@ function gradeBars(S) {
     if (v == null) return '';
     any = true;
     const x = P + gi * gw + bw * 0.6 + si * bw * 1.1;
-    return `<g class="fx-bar" style="--i:${gi * 3 + si}"><rect x="${x}" y="${y(v)}" width="${bw}" height="${H - P - y(v)}" rx="2" fill="${c}"/><text x="${x + bw / 2}" y="${y(v) - 5}" text-anchor="middle">${fmt1(v)}</text></g>`;
+    return `<g class="fx-bar" style="--i:${gi * 3 + si}"><rect x="${x}" y="${y(v)}" width="${bw}" height="${H - P - y(v)}" rx="2" style="fill:${c}"/><text x="${x + bw / 2}" y="${y(v) - 5}" text-anchor="middle">${fmt1(v)}</text></g>`;
   }).join('')).join('');
   if (!any) return '<p class="fx-empty">Sin calificaciones todavía.</p>';
   return `<svg class="fx-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Promedio por grado">
     ${[6, 7, 8, 9, 10].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="fx-grid-l"/><text class="is-ax" x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
     ${bars}
-    ${GRADES.map((g, gi) => `<text class="is-g" x="${P + gi * gw + gw / 2}" y="${H - 8}" text-anchor="middle" fill="${G_INK[g]}">${g}</text>`).join('')}
+    ${GRADES.map((g, gi) => `<text class="is-g" x="${P + gi * gw + gw / 2}" y="${H - 8}" text-anchor="middle" style="fill:${G_INK[g]}">${g}</text>`).join('')}
   </svg>
   <p class="fx-legend">${series.map(([, l, c]) => `<span style="--c:${c}">${l}</span>`).join('')}</p>`;
 }
@@ -419,7 +419,7 @@ function trendChart(S) {
     const pts = S.byGrade[g].trend.filter((p) => p.avg != null);
     if (!pts.length) return '';
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)} ${y(p.avg).toFixed(1)}`).join(' ');
-    return `<path class="fx-spark-line" d="${d}" fill="none" stroke="${G_INK[g]}" stroke-width="2.2" pathLength="1"/>${pts.map((p) => `<circle cx="${x(p.date)}" cy="${y(p.avg)}" r="3.6" fill="#fffaf3" stroke="${G_INK[g]}" stroke-width="2"><title>${g} · ${p.topic}: ${fmt1(p.avg)}</title></circle>`).join('')}`;
+    return `<path class="fx-spark-line" d="${d}" fill="none" style="stroke:${G_INK[g]}" stroke-width="2.2" pathLength="1"/>${pts.map((p) => `<circle cx="${x(p.date)}" cy="${y(p.avg)}" r="3.6" fill="#fffaf3" style="stroke:${G_INK[g]}" stroke-width="2"><title>${g} · ${p.topic}: ${fmt1(p.avg)}</title></circle>`).join('')}`;
   }).join('');
   return `<svg class="fx-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tendencia de exámenes por grado">
     ${[5, 6, 7, 8, 9, 10].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="fx-grid-l"/><text class="is-ax" x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}

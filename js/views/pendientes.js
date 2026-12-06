@@ -1,7 +1,7 @@
-import { icon } from '../icons.js?v=20261205i';
-import { store, todayISO, daysUntil } from '../store.js?v=20261205i';
-import { esc, modal, toast, fmtDate, placeSeg } from '../ui.js?v=20261205i';
-import * as S from '../scroll.js?v=20261205i';
+import { icon } from '../icons.js?v=20261205j';
+import { store, todayISO, daysUntil } from '../store.js?v=20261205j';
+import { esc, modal, toast, fmtDate, placeSeg } from '../ui.js?v=20261205j';
+import * as S from '../scroll.js?v=20261205j';
 
 export const section = 'pendientes';
 
