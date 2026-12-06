@@ -6,8 +6,8 @@
    más probable: nunca inventa contenido.
    ========================================================================== */
 
-import { esc, md } from '../ui.js?v=20261205g';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205g';
+import { esc, md } from '../ui.js?v=20261205h';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205h';
 
 const STORE_KEY = 'bo:exam-review'; // + ':<residente>' → [{ sessionId, title, at, items }]
 

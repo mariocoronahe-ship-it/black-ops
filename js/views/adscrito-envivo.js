@@ -9,8 +9,8 @@
    viven en un motor de módulo que sobrevive al redibujado (el canvas se
    reinserta en su hueco), así nada parpadea ni vuelve a empezar.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261205g';
-import { inkMark } from '../fx/atlas.js?v=20261205g';
+import { esc } from '../ui.js?v=20261205h';
+import { inkMark } from '../fx/atlas.js?v=20261205h';
 
 const GC_LIGHT = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 const GC_DARK = { R1: '#5ba4f5', R2: '#34d399', R3: '#fbbf24', R4: '#fb5678' };
@@ -189,12 +189,12 @@ function drawNet(t) {
       const hg = x.createRadialGradient(h.x - 7, h.y - 7, 2, h.x, h.y, hr * 2.2);
       hg.addColorStop(0, dark ? '#ffffff' : '#fff8ee'); hg.addColorStop(0.35, hexA(col, 0.85)); hg.addColorStop(1, hexA(col, 0));
       x.fillStyle = hg; x.beginPath(); x.arc(h.x, h.y, hr * 2.2, 0, 6.29); x.fill();
-      x.fillStyle = dark ? '#ffffff' : '#1f1a17'; x.font = '600 15px Newsreader, Georgia, serif'; x.textAlign = 'center';
+      x.fillStyle = dark ? '#ffffff' : '#1f1a17'; x.font = dark ? '400 13px Unbounded, Figtree, sans-serif' : '600 15px Newsreader, Georgia, serif'; x.textAlign = 'center';
       x.fillText(h.g, h.x, h.y + 5);
     } else {
       x.strokeStyle = hexA(col, dark ? 0.55 : 0.35); x.setLineDash([2, 4]); x.lineWidth = 1;
       x.beginPath(); x.arc(h.x, h.y, 13, 0, 6.29); x.stroke(); x.setLineDash([]);
-      x.fillStyle = dark ? 'rgba(244,244,246,.75)' : 'rgba(90,60,40,.55)'; x.font = 'italic 13px Newsreader, Georgia, serif'; x.textAlign = 'center';
+      x.fillStyle = dark ? 'rgba(244,244,246,.75)' : 'rgba(90,60,40,.55)'; x.font = dark ? '500 12px Figtree, sans-serif' : 'italic 13px Newsreader, Georgia, serif'; x.textAlign = 'center';
       x.fillText(h.g, h.x, h.y + 4);
     }
   }

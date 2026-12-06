@@ -1,25 +1,25 @@
-import { icon } from '../icons.js?v=20261205g';
-import { store, questions, inferTopicId } from '../store.js?v=20261205g';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205g';
-import { shuffleBlitzItem } from '../casos.js?v=20261205g';
+import { icon } from '../icons.js?v=20261205h';
+import { store, questions, inferTopicId } from '../store.js?v=20261205h';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261205h';
+import { shuffleBlitzItem } from '../casos.js?v=20261205h';
 import {
   DETECTIVE_CASES,
   QUIROFANO_PROCEDURES,
   EXTRA_BLITZ_QUESTIONS,
   EXTRA_PASE_BEDS,
   EXTRA_LAPBLANCA_CASES,
-} from '../data/juegos_argos.js?v=20261205g';
-import { DRIVE_V1 } from '../data/juegos_drive_v1.js?v=20261205g';
-import { DRIVE_V2 } from '../data/juegos_drive_v2.js?v=20261205g';
-import { JUEGOS_NUEVOS } from '../data/juegos_nuevos.js?v=20261205g';
-import { canSee } from '../perfil.js?v=20261205g';
-import { publishSoon } from '../ranking.js?v=20261205g';
-import { esc, toast } from '../ui.js?v=20261205g';
-import { playUiSfx } from '../fx/audio.js?v=20261205g';
-import { playSubPortal } from '../fx/portal.js?v=20261205g';
-import { voiceTime } from '../fx/voice.js?v=20261205g';
-import { startWaitingTaunts, playCalotEvaluation } from '../fx/eval-cinematic.js?v=20261205g';
-import * as S from '../scroll.js?v=20261205g';
+} from '../data/juegos_argos.js?v=20261205h';
+import { DRIVE_V1 } from '../data/juegos_drive_v1.js?v=20261205h';
+import { DRIVE_V2 } from '../data/juegos_drive_v2.js?v=20261205h';
+import { JUEGOS_NUEVOS } from '../data/juegos_nuevos.js?v=20261205h';
+import { canSee } from '../perfil.js?v=20261205h';
+import { publishSoon } from '../ranking.js?v=20261205h';
+import { esc, toast } from '../ui.js?v=20261205h';
+import { playUiSfx } from '../fx/audio.js?v=20261205h';
+import { playSubPortal } from '../fx/portal.js?v=20261205h';
+import { voiceTime } from '../fx/voice.js?v=20261205h';
+import { startWaitingTaunts, playCalotEvaluation } from '../fx/eval-cinematic.js?v=20261205h';
+import * as S from '../scroll.js?v=20261205h';
 
 export const section = 'juegos';
 

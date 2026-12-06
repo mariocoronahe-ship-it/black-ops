@@ -3,8 +3,8 @@
 // sutil y presencia media, con un estante que suaviza sibilancias. Baja las camas mientras habla.
 // Respeta el silencio de los portales y tiene su propio interruptor (calot:voz).
 
-import { getEngine, isPortalAudioMuted, duck, unlockPortalAudio } from './portal-audio.js?v=20261205g';
-import { isAdscrito } from '../perfil.js?v=20261205g';
+import { getEngine, isPortalAudioMuted, duck, unlockPortalAudio } from './portal-audio.js?v=20261205h';
+import { isAdscrito } from '../perfil.js?v=20261205h';
 
 const BASE = new URL('../../assets/voz/', import.meta.url);
 const VOICE_KEY = 'calot:voz';

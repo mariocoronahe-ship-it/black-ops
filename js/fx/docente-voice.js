@@ -9,7 +9,7 @@
      existe, cae a la voz del navegador (es-MX) con el mismo texto.
    ========================================================================== */
 
-import { DOCENTE_LINES } from './docente-voice-lines.js?v=20261205g';
+import { DOCENTE_LINES } from './docente-voice-lines.js?v=20261205h';
 
 const MUTE_KEY = 'bo:docente-voz';
 const WELCOME_KEY = 'bo:docente-bienvenida';

@@ -1,0 +1,275 @@
+/* ==========================================================================
+   Anfiteatro · tema Órbita (solo con el modo Negro OLED: html.anf-dark)
+   Negro puro con un cielo de estrellas detrás (js/fx/orbita-sky.js),
+   Unbounded para títulos y cifras, Figtree para el texto, violeta de acento
+   y un color por grado. El modo claro no se toca.
+   ========================================================================== */
+html.anf-dark,
+html.nx-on.anf-dark,
+html.nx-on.nx-panel.anf-dark {
+  --orb-ink: #e9edf5;
+  --orb-ink2: #b8bfcc;
+  --orb-mut: #7d8597;
+  --orb-line: rgb(190 205 255 / 10%);
+  --orb-line2: rgb(190 205 255 / 18%);
+  --orb-acc: #a493ff;
+  --orb-acc-btn: #7466f0;
+  --orb-alert: #ff5f7e;
+  --orb-card: rgb(255 255 255 / 2.5%);
+  --orb-card-hi: rgb(255 255 255 / 4.5%);
+  --orb-display: 'Unbounded', 'Figtree', system-ui, sans-serif;
+  --orb-text: 'Figtree', system-ui, -apple-system, sans-serif;
+
+  /* Variables de las hojas anteriores, llevadas a Órbita */
+  --nx-ink: var(--orb-ink);
+  --nx-ink2: var(--orb-ink2);
+  --nx-mut: var(--orb-mut);
+  --nx-dim: #5d6476;
+  --nx-line: var(--orb-line);
+  --nx-line2: var(--orb-line2);
+  --nx-soft: rgb(190 205 255 / 5%);
+  --nx-acc: var(--orb-acc-btn);
+  --ax-wine: var(--orb-acc-btn);
+  --nx-ok: #48d79c;
+  --nx-warn: #f6bb4d;
+  --nx-bad: var(--orb-alert);
+  --nx-cyan: #6fa9ff;
+  --nx-glass: rgb(8 9 16 / 70%);
+  --hx-ink: var(--orb-ink);
+  --hx-ink2: var(--orb-ink2);
+  --hx-mut: var(--orb-mut);
+  --hx-line: var(--orb-line);
+  --hx-line2: var(--orb-line2);
+  --hx-red: var(--orb-alert);
+  --g-r1: #6fa9ff;
+  --g-r2: #48d79c;
+  --g-r3: #f6bb4d;
+  --g-r4: #ff5f7e;
+  --anf-paper: var(--orb-card);
+  --anf-paper-flat: #05060a;
+  --anf-ink: var(--orb-ink);
+  --anf-ink2: var(--orb-ink2);
+  --anf-mut: var(--orb-mut);
+  --anf-wine: var(--orb-acc-btn);
+  --anf-line: var(--orb-line);
+  --anf-line2: var(--orb-line2);
+  --anf-serif: var(--orb-text);
+  --nx-sans: var(--orb-text);
+  --nx-mono: var(--orb-text);
+  --font-sans: var(--orb-text);
+  --font-serif: var(--orb-text);
+  --font-mono: var(--orb-text);
+}
+
+/* Un color por grado */
+html.anf-dark :is([data-g="R1"], [data-bo-grade="R1"]) { --g: #6fa9ff; --g-soft: #a9cbff; --g-rgb: 111, 169, 255; }
+html.anf-dark :is([data-g="R2"], [data-bo-grade="R2"]) { --g: #48d79c; --g-soft: #8de8c1; --g-rgb: 72, 215, 156; }
+html.anf-dark :is([data-g="R3"], [data-bo-grade="R3"]) { --g: #f6bb4d; --g-soft: #f9d68f; --g-rgb: 246, 187, 77; }
+html.anf-dark :is([data-g="R4"], [data-bo-grade="R4"]) { --g: #ff5f7e; --g-soft: #ff9fb2; --g-rgb: 255, 95, 126; }
+html.anf-dark .bo-panel { --s-exam: #48d79c; --s-out: #f6a83b; --s-locked: #ff5f7e; --s-done: #48d79c; --s-nav: #b8bfcc; --s-idle: #7d8597; --s-int: #a493ff; }
+
+/* ---------- El cielo se ve detrás de todo ---------- */
+html.anf-dark { background: #000 !important; }
+html.anf-dark body,
+html.anf-dark main#view,
+html.anf-dark .nx-room,
+html.anf-dark .nx-room-bg { background: transparent !important; }
+html.anf-dark .nx-room::after,
+html.anf-dark .nx-grain,
+html.anf-dark .nx-room-floor,
+html.anf-dark .hx-liver,
+html.anf-dark .ax-engr { display: none !important; }
+html.anf-dark .nx-vig { background: radial-gradient(ellipse 90% 80% at 50% 40%, transparent 60%, rgb(0 0 0 / 70%) 100%) !important; }
+.orb-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+html.anf-dark .orb-sky { display: block; }
+html.anf-dark .orb-glow {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vw 40vh at 85% -10%, rgb(116 102 240 / 14%), transparent 70%),
+    radial-gradient(50vw 40vh at -10% 110%, rgb(111 169 255 / 8%), transparent 70%);
+}
+.orb-glow { display: none; }
+html.anf-dark .orb-glow { display: block; }
+
+/* ---------- Tipografía: Figtree en todo, Unbounded en títulos y cifras ---------- */
+html.anf-dark body,
+html.anf-dark body *:not(svg, svg *, .material-symbols-outlined):not(#orb-a):not(#orb-b) {
+  font-family: var(--orb-text) !important;
+}
+/* Órbita no usa cursivas: todo derecho */
+html.anf-dark body *:not(#orb-a):not(#orb-b) { font-style: normal !important; }
+html.anf-dark body :is(.mono, .nx-lbl, .ads-kicker, .bx-kick, .hx-kick, .fx-kick, .bo-exam-kicker, .bo-q-top, .bo-exam-foot, .bo-cheat-tag, .bo-closed-kicker, .anf-dlbl, .nx-dmsg, em, i:not([class]), small) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html.anf-dark body :is(.ads-kicker, .bx-kick, .hx-kick, .fx-kick, .bo-exam-kicker, .nx-lbl, .anf-dlbl) { color: var(--orb-mut) !important; font-weight: 500 !important; }
+html.anf-dark body :is(h1, h2, h3):not(#orb-a):not(#orb-b):not(#orb-c),
+html.anf-dark body :is(h1, h2, h3):not(#orb-a):not(#orb-b):not(#orb-c) * {
+  font-family: var(--orb-display) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.02em !important;
+  text-transform: none !important;
+}
+html.anf-dark body h1 { line-height: 1.08; }
+html.anf-dark body :is(h4, h5) { font-weight: 600 !important; letter-spacing: 0 !important; color: var(--orb-ink); }
+html.anf-dark body :is(h1, h2, h3) em { font-style: normal !important; color: var(--orb-acc) !important; }
+html.anf-dark body :is(
+  .bx-door strong, .anf-hello h1, .lv-title h2, .vg-stat b, .lv-clock b, .hx-num, .bo-dash-tile > b,
+  .ex-kpi b, .fx-kpi b, .nx-metric b, .bo-ctl-stat b, .bo-pano-tile b, .bo-vig-stats b, .pv-num,
+  .lv-ring b, .bo-pano-clock, .bo-exam-clock, .bo-score b, .nx-score b, .hx-podium b, .bx-sday b
+):not(#orb-a):not(#orb-b):not(#orb-c) {
+  font-family: var(--orb-display) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.02em !important;
+  font-variant-numeric: tabular-nums;
+}
+html.anf-dark body :is(b, strong) { font-weight: 600; }
+html.anf-dark body p { color: var(--orb-ink2); }
+
+/* ---------- Superficies: cristal casi invisible con filete fino ---------- */
+html.anf-dark :is(
+  .nx-film, .bo-panel .card, .bo-panel .bo-rc, .bo-panel .bo-pano-clockbox,
+  .bx-plate, .bx-door, .bx-card, .fx-plate, .hx-plate, .ex-card, .ex-kpi, .ex-lane, .ex-row,
+  .ex-rank > li, .ex-qbar-item, .bx-lane-card, .bx-lane, .anf-login, .hx-sala, .bo-mirror,
+  .bo-dash-card, .bo-cheat-card, .bo-closed-card, .bo-question-card, .bo-exam-head, .nx-score,
+  .nx-lock-sheet, .lv-card, .anf-grade, .nx-pcard.ax-ficha, .anf-choose-card, .fx-ai
+) {
+  background: var(--orb-card) !important;
+  border-color: transparent !important;
+  color: var(--orb-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--orb-line) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+html.anf-dark :is(.hx-plate, .bx-door, .bx-card, .lv-card, .anf-grade):hover {
+  background: var(--orb-card-hi) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--g-rgb, 164, 147, 255) / 45%), 0 0 60px -28px rgb(var(--g-rgb, 164, 147, 255) / 60%) !important;
+}
+html.anf-dark :is(
+  .ex-review, .fx-xd-kpis > div, .fx-xd-q li, .bx-wday, .bx-cell:not(.is-pad), .bo-ctl-stat,
+  .bo-dash-tile, .bo-pano-tile, .bo-vig-stats > div, .bo-msg-kind button, .bo-chip, .bo-podium-step,
+  .bo-rank li, .bo-pq, .bo-tl-lane, .fx-kpi, .bx-sday, .mx-stats div, .mx-opts li, .mx-log li, .vg-stat, .pv-tile
+) {
+  background: rgb(255 255 255 / 2%) !important;
+  border-color: var(--orb-line) !important;
+  color: var(--orb-ink) !important;
+}
+html.anf-dark .bo-panel .bo-mx :is(tbody, tfoot, thead) th { background: #05060a !important; color: var(--orb-ink) !important; }
+html.anf-dark .nx-doc-head:not(.is-compact) .nx-doc-metrics { background: rgb(0 0 0 / 60%) !important; }
+
+/* Barra superior y cajón */
+html.anf-dark .anf-top { background: rgb(0 0 0 / 55%) !important; border-bottom-color: var(--orb-line) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.anf-dark :is(.anf-tb, .anf-rail-tab) { background: rgb(255 255 255 / 3%) !important; border-color: var(--orb-line2) !important; color: var(--orb-ink) !important; border-radius: 999px; }
+html.anf-dark .anf-tb:hover { background: rgb(164 147 255 / 10%) !important; border-color: rgb(164 147 255 / 45%) !important; }
+html.anf-dark .anf-tb.anf-menu-trigger.is-on { background: var(--orb-acc-btn) !important; border-color: var(--orb-acc-btn) !important; color: #fff !important; }
+html.anf-dark .anf-drawer { background: rgb(3 4 9 / 92%) !important; border-right-color: var(--orb-line) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.anf-dark .anf-drawer-backdrop { background: rgb(0 0 0 / 60%) !important; }
+
+/* Entradas */
+html.anf-dark :is(.nx-input, .bo-panel .input, .bo-panel select, .bo-panel textarea, .bx-view .nx-input, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: rgb(255 255 255 / 3%) !important;
+  border-color: var(--orb-line2) !important;
+  color: var(--orb-ink) !important;
+}
+html.anf-dark :is(input, textarea)::placeholder { color: var(--orb-mut) !important; }
+html.anf-dark :is(input, select, textarea, button):focus-visible { outline: 2px solid var(--orb-acc) !important; outline-offset: 2px; }
+
+/* Pestañas, pasos y segmentos: píldoras con brillo violeta */
+html.anf-dark :is(.bx-tabs.anf-tabs .bx-tab, .ex-step, .ex-views button, .bx-seg button) {
+  background: rgb(255 255 255 / 2%) !important;
+  border-color: var(--orb-line) !important;
+  color: var(--orb-ink2) !important;
+}
+html.anf-dark :is(.bx-tabs.anf-tabs .bx-tab.is-on, .ex-step.is-on, .bx-lane.is-on, .ex-views button.is-on, .ex-views button[aria-pressed="true"], .bx-seg button.is-on, .bx-seg button[aria-pressed="true"]) {
+  background: rgb(164 147 255 / 14%) !important;
+  border-color: rgb(164 147 255 / 55%) !important;
+  color: #fff !important;
+  box-shadow: 0 0 26px -10px rgb(164 147 255 / 70%) !important;
+}
+html.anf-dark .ex-step em { background: rgb(255 255 255 / 4%) !important; border-color: var(--orb-line) !important; color: var(--orb-ink2) !important; }
+html.anf-dark .ex-step.is-on > i { background: var(--orb-acc) !important; color: #05060a !important; box-shadow: 0 0 12px var(--orb-acc); }
+
+/* Botones */
+html.anf-dark :is(.nx-btn, .bo-panel .btn, .bx-btn, .anf-btn) { border-radius: 999px !important; }
+html.anf-dark :is(.nx-btn.pri, .bo-panel .btn.pri, .bo-panel .btn-primary, .bx-btn.pri, .anf-btn.pri, .fx-ai-go .nx-btn.pri) {
+  background: var(--orb-acc-btn) !important;
+  border-color: var(--orb-acc-btn) !important;
+  color: #fff !important;
+  box-shadow: 0 0 32px -12px rgb(164 147 255 / 80%) !important;
+}
+html.anf-dark :is(.nx-btn.bad, .nx-btn.danger, .bo-panel .btn.danger, .bo-panel .btn-danger, .btn.red) {
+  background: var(--orb-alert) !important;
+  border-color: var(--orb-alert) !important;
+  color: #05060a !important;
+}
+
+/* Avatares y medallones */
+html.anf-dark :is(.ex-ini, .bx-ava, .bx-letter, .bo-rc-ini, .hx-medal) {
+  background: rgb(var(--g-rgb, 164, 147, 255) / 12%) !important;
+  color: var(--g, var(--orb-ink)) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--g-rgb, 164, 147, 255) / 50%) !important;
+}
+
+/* Gráficas */
+html.anf-dark :is(.fx-chart, .hx-hist, .hx-podium) text { fill: var(--orb-ink2); font-family: var(--orb-text); }
+html.anf-dark .fx-grid-l { stroke: var(--orb-line) !important; }
+html.anf-dark :is(.fx-chart, .hx-podium) circle { fill: #05060a !important; }
+html.anf-dark .ax-org .lab text { fill: var(--orb-ink2) !important; }
+html.anf-dark .anf-table rect { fill: var(--orb-acc); }
+
+/* Portada */
+html.anf-dark .anf-portal { --anf-ink: var(--orb-ink); --anf-mut: var(--orb-mut); --anf-wine: var(--orb-acc); --anf-line: var(--orb-line2); }
+html.anf-dark .anf-demo-pill { background: rgb(255 255 255 / 4%); color: var(--orb-ink); }
+
+/* Barras de desplazamiento */
+html.anf-dark { scrollbar-color: rgb(190 205 255 / 22%) transparent; }
+html.anf-dark ::selection { background: rgb(164 147 255 / 35%); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.anf-dark :is(.hx-plate, .bx-door, .bx-card, .lv-card) { transition: none !important; }
+}
+
+/* ---------- Colores vino fijos de hojas anteriores, llevados a violeta ---------- */
+html.anf-dark .bx-door.is-eval { --d: var(--orb-acc); }
+html.anf-dark .bx-door.is-base { --d: #6fa9ff; }
+html.anf-dark .bx-door-go { border-radius: 999px !important; background: rgb(164 147 255 / 12%) !important; border-color: rgb(164 147 255 / 50%) !important; color: #fff !important; }
+html.anf-dark .bx-door:is(:hover, :focus-visible) .bx-door-go { background: var(--orb-acc-btn) !important; border-color: var(--orb-acc-btn) !important; }
+html.anf-dark .bx-door:is(:hover, :focus-visible) { transform: translateY(-4px) !important; }
+html.anf-dark .bx-door::after { display: none !important; }
+html.anf-dark .bx-door-art { filter: drop-shadow(0 0 18px rgb(164 147 255 / 35%)) !important; }
+html.anf-dark :is(.hx-sala-k, .hx-hub .hx-sec-h i, .hx-avg b, .hx-avg small, .fx-report-sheet .fx-kick, .fx-report-body b, .fx-hard-rate b, .fx-score.is-unam b, .bo-imp-addimg:hover) { color: var(--orb-acc) !important; }
+html.anf-dark .hx-hub.hx-hub .hx-kick { color: var(--g, var(--orb-acc)) !important; }
+html.anf-dark .hx-letter { border-left-color: var(--orb-acc) !important; background: rgb(164 147 255 / 6%) !important; }
+html.anf-dark :is(.hx-hist .hx-bar-n) { fill: var(--orb-acc) !important; }
+html.anf-dark .hx-bell { stroke: var(--orb-acc) !important; }
+html.anf-dark :is(.fx-pill.is-low, .bx-lane-warn, .fx-tags em) { color: #ff9fb2 !important; background: rgb(255 95 126 / 12%) !important; border-color: rgb(255 95 126 / 30%) !important; }
+html.anf-dark .fx-score.is-unam { background: linear-gradient(90deg, rgb(164 147 255 / 12%), transparent) !important; }
+html.anf-dark .fx-ai-art i:nth-child(3) { background: radial-gradient(circle at 35% 30%, #e6e0ff, #7466f0) !important; }
+html.anf-dark :is(.lv-score.is-low, .anf-reveal.is-low) { --sc: #ff5f7e; --g: #ff5f7e; --g-rgb: 255, 95, 126; }
+html.anf-dark .lv-score.is-mid { --sc: #f6bb4d; }
+html.anf-dark .bo-mx-who { --g: var(--orb-acc); }
+html.anf-dark .bo-mirror [data-g="R1"] { --g: #6fa9ff; } html.anf-dark .bo-mirror [data-g="R2"] { --g: #48d79c; }
+html.anf-dark .bo-mirror [data-g="R3"] { --g: #f6bb4d; } html.anf-dark .bo-mirror [data-g="R4"] { --g: #ff5f7e; }
+html.anf-dark :is(.anf-ditem.is-on, .anf-dg.is-on) { background: rgb(164 147 255 / 14%) !important; border-color: rgb(164 147 255 / 50%) !important; color: #fff !important; box-shadow: 0 0 24px -10px rgb(164 147 255 / 70%); }
+html.anf-dark .anf-ditem { border-radius: 16px; }
+html.anf-dark .anf-dbadge.is-alert { background: rgb(255 95 126 / 14%) !important; }
+html.anf-dark .anf-choose-opt.is-real { box-shadow: 0 0 40px -14px rgb(164 147 255 / 80%) !important; }
+html.anf-dark .anf-choose-opt:not(.is-real) { background: rgb(255 255 255 / 3%) !important; box-shadow: inset 0 0 0 1px var(--orb-line) !important; }
+/* Títulos de marca en violeta claro, como en la maqueta */
+html.anf-dark :is(.anf-portal h1, .anf-brand b) { color: var(--orb-acc) !important; }
+/* La red en vivo define su tinta localmente: también va a Órbita */
+html.anf-dark .hx-hub { --hx-ink: var(--orb-ink); --hx-ink2: var(--orb-ink2); --hx-mut: var(--orb-mut); --hx-line: var(--orb-line); --hx-line2: var(--orb-line2); --hx-red: var(--orb-alert); color: var(--orb-ink) !important; }
+html.anf-dark .hx-tip { background: rgb(12 13 22 / 92%) !important; color: var(--orb-ink) !important; box-shadow: inset 0 0 0 1px var(--orb-line2); border-radius: 12px !important; }
+html.anf-dark .hx-sala-url { color: var(--orb-ink) !important; }
+html.anf-dark .bx-lane-dot { background: var(--orb-alert) !important; box-shadow: 0 0 10px rgb(255 95 126 / 70%) !important; }
+html.anf-dark .anf-demo-pill b { color: var(--orb-acc) !important; }
+html.anf-dark :is(.bo-panel, .ads-view, .bx-view) { --nx-bad: #ff5f7e; --nx-ok: #48d79c; --nx-warn: #f6bb4d; }
+html.anf-dark .is-low { --tone: #ff5f7e; }
+html.anf-dark .hx-vig.is-hot { box-shadow: inset 0 0 0 1px rgb(255 95 126 / 55%), 0 0 30px -10px rgb(255 95 126 / 60%) !important; }
+html.anf-dark .hx-medal.is-out { box-shadow: inset 0 0 0 1px rgb(255 95 126 / 70%) !important; }
+html.anf-dark .bo-rc:is(.s-out, .s-locked) { background: rgb(255 95 126 / 8%) !important; }
+html.anf-dark .is-top { color: #8de8c1; } html.anf-dark .is-ok { color: #48d79c; }
+html.anf-dark .is-mid { color: #f6bb4d; } html.anf-dark .is-low { color: #ff5f7e; }
+html.anf-dark .fx-score.is-low b { color: #ff5f7e !important; }
+html.anf-dark body svg :is(text, tspan):not(#orb-a):not(#orb-b) { font-family: var(--orb-text) !important; font-style: normal !important; font-weight: 600; }
