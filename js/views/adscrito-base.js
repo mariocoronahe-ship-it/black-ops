@@ -1,17 +1,19 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261206a';
-import { esc, toast } from '../ui.js?v=20261206a';
-import { inkRing } from '../fx/atlas.js?v=20261206a';
-import { boSfx } from '../fx/bo-sfx.js?v=20261206a';
-import { isDemo } from '../fx/demo-mode.js?v=20261206a';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261206a';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261206a';
-import { topbarHTML } from './anf-topbar.js?v=20261206a';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261206a';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261206a';
-import { formsBotonHTML } from './forms-ui.js?v=20261206a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261206j';
+import { esc, toast } from '../ui.js?v=20261206j';
+import { inkRing } from '../fx/atlas.js?v=20261206j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261206j';
+import { isDemo } from '../fx/demo-mode.js?v=20261206j';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261206j';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261206j';
+import { topbarHTML } from './anf-topbar.js?v=20261206j';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261206j';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261206j';
+import { formsBotonHTML } from './forms-ui.js?v=20261206j';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261206j';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261206j';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -324,7 +326,9 @@ function guardiasHTML() {
 function directorioHTML() {
   const g = ui.grade;
   const list = ALL_RESIDENTS.filter((r) => g === 'ALL' || r.grade === g);
+  if (g !== 'ALL') setMapaGrado(g);
   return `
+  ${mapaHTML()}
   <section class="bx-dir">
     <div class="bx-dir-bar">
       <input class="nx-input" type="search" placeholder="Buscar residente" data-bx-q value="${esc(ui.q)}" aria-label="Buscar residente">
@@ -332,9 +336,9 @@ function directorioHTML() {
       ${formsBotonHTML()}
     </div>
     <div class="bx-cards">${list.map((r, i) => { const s = statusOf(r); const nt = nextTalkOf(r); return `
-      <article class="bx-card s-${s} is-link" data-bx-name="${esc(r.name.toLowerCase())}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i}">
-        <header>${avatar(r)}<div><b>${esc(r.short)}</b><small>${esc(r.name)}</small></div></header>
-        ${(() => { const x = residentSummary(r.id); return `<div class="bx-card-nums"><span><b>${fmt1(x.unam)}</b>UNAM</span><span><b>${fmt1(x.evalAvg)}</b>hojas</span><span><b>${x.tesisPct}%</b>tesis</span></div>`; })()}
+      <article class="bx-card gm-depth s-${s} is-link" data-bx-name="${esc(r.name.toLowerCase())}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i};${gemaVars(r.grade)}">
+        <header><span class="gm-badge">${gemaSVG(r.grade, 34)}</span><div><b>${esc(r.short)}</b><small>${esc(r.name)}</small></div><span class="gm-grade">${r.grade}</span></header>
+        ${(() => { const x = residentSummary(r.id); const t = (v) => (v == null ? '' : v >= 9 ? 'is-top' : v < 8 ? 'is-low' : ''); return `<div class="bx-card-nums"><span class="${t(x.unam)}"><b>${fmt1(x.unam)}</b>UNAM</span><span class="${t(x.evalAvg)}"><b>${fmt1(x.evalAvg)}</b>hojas</span><span><b>${x.tesisPct}%</b>tesis</span></div>`; })()}
         <dl>
           <div><dt>Grado</dt><dd>${r.grade} · #${esc(r.num)}</dd></div>
           <div><dt>Guardia</dt><dd>Grupo ${esc(r.guardia)}</dd></div>
@@ -401,6 +405,8 @@ export function bindBase(root, go) {
     if (day) { boSfx('pick'); ui.day = day.dataset.bxDay; ui.month = ui.day.slice(0, 7); if (getTab() !== 'calendario') { setTab('calendario'); go({ keepScroll: false, transition: true }); } else redraw(); return; }
     const mo = e.target.closest('[data-bx-month]');
     if (mo) { boSfx('tab'); ui.month = mo.dataset.bxMonth; ui.day = null; redraw(); return; }
+    const mg = e.target.closest('[data-mp-grade]');
+    if (mg) { boSfx('pick'); setMapaGrado(mg.dataset.mpGrade); redraw(); return; }
     const gr = e.target.closest('[data-bx-grade]');
     if (gr) { boSfx('pick'); ui.grade = gr.dataset.bxGrade; redraw(); return; }
     const de = e.target.closest('[data-bx-delev]');

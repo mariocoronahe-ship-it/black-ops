@@ -670,3 +670,264 @@ html.anf-dark .fm-root { --fm-bg: #0b0d10; --fm-ink: #eef0f3; --fm-mut: #98a0ab;
 .bo-forms-q { margin: 6px 0; }
 .fm-root .fm-card h2, .fm-root .fm-card b, .fm-root .fm-card p { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
 .fm-root .fm-card .fm-head p, .fm-root .fm-card .fm-note { color: var(--fm-mut); }
+
+/* ==========================================================================
+   Tarjetas con gema (elegir grado y «¿Quién eres?»)
+   La gema flota sobre el borde; abajo, una ola de color con el tono del grado.
+   ========================================================================== */
+:root body .gm-card.gm-card.gm-card {
+  --gm-bg: #0a0a0d; --gm-ink: #f5f5f7; --gm-mut: #a4a4ad; --gm-glow: 40%;
+  position: relative; overflow: visible !important; isolation: isolate;
+  display: grid !important; align-content: start; justify-items: start; gap: 3px;
+  text-align: left; border: 0 !important; border-radius: 18px !important; cursor: pointer; font: inherit; color: var(--gm-ink) !important;
+  background:
+    radial-gradient(70% 42% at 50% 0%, color-mix(in srgb, var(--gm-a) var(--gm-glow), transparent), transparent 72%),
+    radial-gradient(160% var(--gm-dome, 104%) at 72% 0%, var(--gm-bg) 70.5%, transparent 72.5%),
+    linear-gradient(105deg, var(--gm-a), var(--gm-b)) !important;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 6%) inset, 0 24px 50px -28px color-mix(in srgb, var(--gm-a) 70%, transparent) !important;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; backdrop-filter: none !important;
+}
+:root:not(.anf-dark) body .gm-card.gm-card.gm-card { --gm-bg: #fffbf6; --gm-ink: #1f1a17; --gm-mut: #6f6257; --gm-glow: 22%; box-shadow: 0 0 0 1px rgb(31 26 23 / 8%) inset, 0 20px 40px -26px color-mix(in srgb, var(--gm-a) 60%, transparent) !important; }
+:root body .gm-card::before, :root body .gm-card::after { display: none !important; }
+:root body .gm-card .gm-gem {
+  position: absolute; left: 50%; top: 0; translate: -50% -48%; overflow: visible;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--gm-a) 75%, transparent)) drop-shadow(0 0 26px color-mix(in srgb, var(--gm-b) 40%, transparent));
+  transition: translate .45s cubic-bezier(.2, .8, .2, 1), filter .35s;
+  animation: gmFloat 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.7s);
+}
+@keyframes gmFloat { 50% { transform: translateY(-3px); } }
+:root body .gm-card:is(:hover, :focus-visible) { transform: translateY(-4px); outline: none; }
+:root body .gm-card.gm-card.gm-card:focus-visible { box-shadow: 0 0 0 2px var(--gm-b), 0 24px 50px -24px var(--gm-a) !important; }
+:root body .gm-card:is(:hover, :focus-visible) .gm-gem { translate: -50% -60%; filter: drop-shadow(0 0 14px var(--gm-a)) drop-shadow(0 0 34px color-mix(in srgb, var(--gm-b) 60%, transparent)); }
+
+/* Grados en la portada */
+:root body .anf-grades:has(.gm-card) { gap: 14px; margin-top: 34px; }
+:root body .anf-grade.gm-card { --gm-dome: 128%; padding: 34px 14px 30px; min-height: 136px; }
+:root body .anf-grade.gm-card b { font: 600 1.55rem/1 var(--nx-sans, system-ui); color: var(--gm-ink); letter-spacing: -.01em; }
+:root body .anf-grade.gm-card span { font: 600 .74rem/1.2 var(--nx-sans, system-ui); font-style: normal; color: var(--gm-b); }
+:root:not(.anf-dark) body .anf-grade.gm-card span { color: color-mix(in srgb, var(--gm-a) 85%, #000); }
+:root body .anf-grade.gm-card small { color: var(--gm-mut); font-size: .76rem; }
+@media (max-width: 760px) { :root body .anf-grades:has(.gm-card) { row-gap: 40px; } }
+
+/* «¿Quién eres?» */
+:root body .nx-plist:has(.gm-card) { gap: 46px 18px; padding-top: 34px; }
+:root body .nx-pcard.gm-card { --gm-dome: 134%; padding: 38px 20px 34px; min-height: 196px; }
+:root body .gm-person .gm-meta { position: absolute; top: 12px; right: 14px; font-size: .72rem; color: var(--gm-mut); }
+:root body .gm-person .tx { display: grid; gap: 1px; }
+:root body .gm-person .tx b { font: 600 1.16rem/1.2 var(--nx-sans, system-ui); color: var(--gm-ink); }
+:root body .gm-person .tx small { font-size: .78rem; color: var(--gm-mut); }
+:root body .gm-person .gm-status { margin-top: 2px; font: 600 .74rem/1.3 var(--nx-sans, system-ui); color: var(--gm-b); }
+:root:not(.anf-dark) body .gm-person .gm-status { color: color-mix(in srgb, var(--gm-a) 85%, #000); }
+:root body .gm-person .gm-tema { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+:root body .gm-person .gm-tema em { font-style: normal; font-size: .72rem; padding: 3px 8px; border-radius: 999px; background: rgb(255 255 255 / 7%); color: var(--gm-mut); }
+:root:not(.anf-dark) body .gm-person .gm-tema em { background: rgb(31 26 23 / 6%); }
+:root body .gm-person .gm-foot { position: absolute; right: 16px; bottom: 12px; font: 600 .8rem/1 var(--nx-sans, system-ui); color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 35%); }
+:root body .gm-person .gm-foot .seal { display: none; }
+:root body .gm-person.is-sealed { filter: saturate(.35); opacity: .72; }
+:root body .gm-person.is-sealed .gm-foot .go { display: none; }
+:root body .gm-person.is-sealed .gm-foot .seal { display: inline; }
+@media (max-width: 760px) { :root body .nx-plist:has(.gm-card) { gap: 44px; } :root body .nx-pcard.gm-card { min-height: 170px; } }
+@media (prefers-reduced-motion: reduce) { :root body .gm-card .gm-gem { animation: none; } :root body .gm-card, :root body .gm-card .gm-gem { transition: none; } }
+
+/* ==========================================================================
+   Mapa del servicio (abanico de residentes)
+   ========================================================================== */
+.mp { --mp-line: rgb(142 36 64 / 32%); --mp-hot: #8e2440; --mp-card: rgb(255 252 247 / 88%); --mp-ink: #1f1a17; --mp-mut: #76675a; --mp-bd: rgb(31 26 23 / 12%);
+  margin: 0 0 22px; padding: 18px 18px 10px; border-radius: 24px; background: radial-gradient(80% 90% at 10% 50%, color-mix(in srgb, var(--gm-a, #8e2440) 10%, transparent), transparent 60%), rgb(255 255 255 / 45%); border: 1px solid var(--mp-bd); }
+html.anf-dark .mp { --mp-line: rgb(232 201 140 / 34%); --mp-hot: #f1d49a; --mp-card: rgb(18 20 22 / 86%); --mp-ink: #eef0ee; --mp-mut: #93a09a; --mp-bd: rgb(255 255 255 / 8%);
+  background: radial-gradient(70% 90% at 8% 50%, rgb(40 70 60 / 35%), transparent 60%), linear-gradient(180deg, #0b100f, #07090a); }
+.mp-head h3 { margin: 0; font-size: 1.05rem; color: var(--mp-ink); }
+.mp-head p { margin: 2px 0 0; font-size: .82rem; color: var(--mp-mut); }
+.mp-scroll { overflow-x: auto; margin: 6px -6px 0; padding: 0 6px; }
+.mp-stage { position: relative; min-width: 760px; width: 100%; }
+.mp-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mp-lines path { fill: none; stroke: var(--mp-line); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.mp-g path.is-on { stroke: var(--mp-hot); stroke-width: 1.6; }
+.mp-r path { stroke: color-mix(in srgb, var(--mp-hot) 55%, transparent); stroke-dasharray: 600; stroke-dashoffset: 600; animation: mpDraw .9s cubic-bezier(.3, .7, .2, 1) forwards; animation-delay: calc(var(--i) * 28ms); }
+@keyframes mpDraw { to { stroke-dashoffset: 0; } }
+.mp-orb, .mp-node, .mp-item { position: absolute; translate: -50% -50%; }
+.mp-orb { display: grid; justify-items: center; gap: 2px; width: 150px; text-align: center; color: var(--mp-ink); }
+.mp-orb b { font-size: .95rem; margin-top: 8px; }
+.mp-orb small { font-size: .72rem; color: var(--mp-mut); }
+.mp-core { position: relative; display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gm-a) 45%, transparent), transparent 62%), radial-gradient(circle, rgb(0 0 0 / 0) 55%, color-mix(in srgb, var(--gm-b) 22%, transparent) 56%, transparent 72%);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gm-a) 60%, transparent)); }
+.mp-ring { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 130px; height: 130px; margin-top: -11px; border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--gm-b) 70%, transparent) 0 1.2deg, transparent 1.2deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%, #000 64%, transparent 65%); mask: radial-gradient(circle, transparent 58%, #000 59%, #000 64%, transparent 65%);
+  animation: mpSpin 40s linear infinite; opacity: .8; }
+@keyframes mpSpin { to { rotate: 1turn; } }
+.mp-node { translate: 0 -50%; display: flex; align-items: center; gap: 10px; width: 154px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--mp-bd); background: var(--mp-card); color: var(--mp-ink); font: inherit; text-align: left; cursor: pointer; backdrop-filter: blur(6px); transition: border-color .25s, box-shadow .25s; }
+.mp-node span { display: grid; }
+.mp-node b { font-size: 1.15rem; line-height: 1.05; }
+.mp-node small { font-size: .66rem; color: var(--mp-mut); line-height: 1.2; }
+.mp-node .gm-gem { flex: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gm-a) 70%, transparent)); }
+.mp-node.is-on { border-color: var(--mp-hot); box-shadow: 0 0 0 1px var(--mp-hot), 0 0 22px -4px color-mix(in srgb, var(--mp-hot) 55%, transparent); }
+.mp-node:focus-visible, .mp-item:focus-visible { outline: 2px solid var(--mp-hot); outline-offset: 2px; }
+.mp-item { translate: 0 -50%; display: grid; gap: 3px; padding: 4px 6px 4px 10px; border: 0; background: transparent; color: var(--mp-ink); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; animation: mpIn .5s ease both; animation-delay: calc(200ms + var(--i) * 28ms); }
+.mp-item::before { content: ''; position: absolute; left: -6px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--mp-hot); box-shadow: 0 0 8px var(--mp-hot); }
+.mp-item b { font-size: .84rem; font-weight: 600; }
+.mp-item:hover b { color: var(--mp-hot); }
+.mp-tags { display: flex; align-items: center; gap: 5px; }
+.mp-tags em { font-style: normal; font-size: .62rem; padding: 1px 6px; border-radius: 5px; background: rgb(127 127 127 / 14%); color: var(--mp-mut); }
+.mp-tags em.is-ok { color: #2f9e6a; } .mp-tags em.is-mid { color: #c08a1c; } .mp-tags em.is-low { color: #d0435a; }
+.mp-bars { display: inline-flex; gap: 2px; }
+.mp-bars i { width: 9px; height: 6px; border-radius: 2px; background: rgb(127 127 127 / 30%); }
+.mp-bars i.is-ok { background: #34c37d; } .mp-bars i.is-mid { background: #e6a52a; } .mp-bars i.is-low { background: #e0475f; }
+@keyframes mpIn { from { opacity: 0; transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) { .mp-r path, .mp-item { animation: none; stroke-dashoffset: 0; } .mp-ring { animation: none; } }
+
+/* ==========================================================================
+   Línea de tiempo del residente (tarjetas colgando de un eje de fechas)
+   ========================================================================== */
+.tl { --tl-axis: rgb(31 26 23 / 18%); --tl-thread: rgb(31 26 23 / 22%); --tl-card: linear-gradient(160deg, rgb(255 255 255 / 92%), rgb(246 240 232 / 92%)); --tl-ink: #1f1a17; --tl-mut: #76675a; --tl-bd: rgb(31 26 23 / 10%);
+  --tl-ok: #2f9e6a; --tl-bad: #d0435a; --tl-acc: var(--g, #8e2440); }
+html.anf-dark .tl { --tl-axis: rgb(255 255 255 / 14%); --tl-thread: rgb(255 255 255 / 22%); --tl-card: linear-gradient(160deg, rgb(48 52 52 / 78%), rgb(22 24 25 / 88%)); --tl-ink: #f1f3f2; --tl-mut: #9aa4a0; --tl-bd: rgb(255 255 255 / 9%); --tl-ok: #3ddc84; --tl-bad: #ff5a6e; }
+.tl-scroll { overflow-x: auto; direction: rtl; margin: 4px -6px 0; padding: 0 6px 6px; scrollbar-width: thin; }
+.tl-stage { position: relative; direction: ltr; }
+.tl-axis { position: absolute; left: 0; right: 0; top: 22px; pointer-events: none; height: 16px; border-radius: 999px; background: repeating-linear-gradient(90deg, var(--tl-axis) 0 1px, transparent 1px 9px); -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tl-tick { position: absolute; top: 4px; width: 1px; height: 34px; background: var(--tl-axis); }
+.tl-tick small { position: absolute; left: 6px; top: 0; white-space: nowrap; font-size: .72rem; color: var(--tl-mut); }
+.tl-now { position: absolute; top: 4px; bottom: 0; width: 0; border-left: 1px dashed var(--tl-acc); opacity: .7; }
+.tl-now small { position: absolute; top: 40px; left: 5px; font-size: .7rem; font-weight: 600; color: var(--tl-acc); }
+.tl-thread { position: absolute; z-index: 0; top: 30px; width: 1px; background: linear-gradient(180deg, var(--tl-thread), color-mix(in srgb, var(--tl-thread) 60%, transparent)); transform-origin: top; animation: tlDrop .6s cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i) * 40ms); }
+.tl-thread::before { content: ''; position: absolute; top: -3px; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--tl-thread); }
+.tl-thread.is-top { background: linear-gradient(180deg, var(--tl-ok), transparent); } .tl-thread.is-top::before { background: var(--tl-ok); box-shadow: 0 0 8px var(--tl-ok); }
+.tl-thread.is-bad { background: linear-gradient(180deg, var(--tl-bad), transparent); } .tl-thread.is-bad::before { background: var(--tl-bad); box-shadow: 0 0 8px var(--tl-bad); }
+.tl-card { position: absolute; z-index: 1; translate: -14px 0; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; width: 168px; padding: 10px 12px 9px; border-radius: 14px; border: 1px solid var(--tl-bd); background: var(--tl-card); color: var(--tl-ink); font: inherit; text-align: left; box-shadow: 0 14px 30px -18px rgb(0 0 0 / 45%); backdrop-filter: blur(8px); animation: tlIn .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(120ms + var(--i) * 40ms); }
+button.tl-card { cursor: pointer; } button.tl-card:hover, .tl-card.is-open { border-color: var(--tl-acc); }
+.tl-card:focus-visible { outline: 2px solid var(--tl-acc); outline-offset: 2px; }
+.tl-k { grid-column: 1 / -1; font-size: .64rem; color: var(--tl-mut); }
+.tl-card b { grid-column: 1; font-size: .86rem; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-card small { grid-column: 1; font-size: .66rem; color: var(--tl-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-card em { grid-column: 2; grid-row: 2 / span 2; align-self: end; font-style: normal; font-size: 1.45rem; font-weight: 300; letter-spacing: -.02em; }
+.tl-card.is-top { background: linear-gradient(150deg, color-mix(in srgb, var(--tl-ok) 70%, #fff 0%), color-mix(in srgb, var(--tl-ok) 38%, #0b1a12)); color: #fff; border-color: color-mix(in srgb, var(--tl-ok) 70%, #fff); box-shadow: 0 0 26px -6px var(--tl-ok); }
+.tl-card.is-bad { background: linear-gradient(150deg, color-mix(in srgb, var(--tl-bad) 72%, #000 0%), color-mix(in srgb, var(--tl-bad) 34%, #1a0a0d)); color: #fff; border-color: color-mix(in srgb, var(--tl-bad) 70%, #fff); box-shadow: 0 0 26px -6px var(--tl-bad); }
+.tl-card:is(.is-top, .is-bad) :is(.tl-k, small) { color: rgb(255 255 255 / 78%); }
+.tl-alert { position: absolute; top: 8px; right: 10px; display: grid; place-items: center; width: 17px; height: 15px; font-style: normal; font-size: .66rem; font-weight: 800; color: var(--tl-bad); background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: 3px; }
+@keyframes tlDrop { from { transform: scaleY(0); } }
+@keyframes tlIn { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .tl-thread, .tl-card { animation: none; } }
+
+/* ==========================================================================
+   Profundidad: paneles y tarjetas con volumen (no planos)
+   Luz arriba, color del grado que «sube» desde abajo, filete brillante y
+   sombra de color. Tarjetas de residentes con su gema.
+   ========================================================================== */
+:root body :is(.fx-plate, .bx-plate, .hx-plate, .ex-card, .ex-kpi, .bo-dash-card, .bx-lane-card, .fx-ai):not(#_) {
+  --dp: var(--g-rgb, 164, 147, 255);
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(var(--dp), 11%), transparent 55%),
+    radial-gradient(90% 60% at 100% 110%, rgba(var(--dp), 9%), transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 5.5%), rgb(255 255 255 / 1.5%) 55%, rgb(0 0 0 / 18%)),
+    #090a10 !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 11%),
+    inset 0 0 0 1px rgb(255 255 255 / 7%),
+    inset 0 -30px 50px -40px rgba(var(--dp), 45%),
+    0 1px 0 rgb(0 0 0 / 70%),
+    0 28px 56px -32px rgb(0 0 0 / 95%),
+    0 18px 50px -36px rgba(var(--dp), 40%) !important;
+}
+:root:not(.anf-dark) body :is(.fx-plate, .bx-plate, .hx-plate, .ex-card, .ex-kpi, .bo-dash-card, .bx-lane-card, .fx-ai):not(#_) {
+  --dp: var(--g-rgb, 128, 34, 58);
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(var(--dp), 6%), transparent 55%),
+    linear-gradient(180deg, #fffefb, #fbf5ee) !important;
+  border: 1px solid rgb(120 80 50 / 13%) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 0 rgb(120 80 50 / 5%),
+    0 1px 2px rgb(80 40 20 / 8%),
+    0 10px 20px -12px rgb(80 40 20 / 16%),
+    0 30px 50px -30px rgba(var(--dp), 28%) !important;
+}
+:root body .fx-plate h3 { text-shadow: 0 1px 0 rgb(0 0 0 / 30%); }
+html.anf-dark body .fx-plate h3 { text-shadow: 0 0 22px rgba(var(--g-rgb, 164, 147, 255), 35%); }
+:root body .fx-plate > h3::before {
+  content: ''; flex: none; align-self: center; width: 4px; height: 1.05em; margin-right: -2px; border-radius: 4px;
+  background: linear-gradient(180deg, var(--gm-b, rgb(var(--g-rgb, 164, 147, 255))), var(--gm-a, rgba(var(--g-rgb, 164, 147, 255), 40%)));
+  box-shadow: 0 0 12px var(--gm-b, rgb(var(--g-rgb, 164, 147, 255)));
+}
+:root body .fx-plate > h3 { justify-content: flex-start; }
+:root body .fx-plate > h3 small { margin-left: auto; }
+
+/* ---- Tarjeta de residente con gema ---- */
+:root body .bx-card.gm-depth.gm-depth:not(#_) {
+  position: relative; overflow: hidden; border: 0 !important; border-top: 0 !important;
+  background:
+    radial-gradient(85% 55% at 50% 118%, color-mix(in srgb, var(--gm-a) 46%, transparent), transparent 72%),
+    radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--gm-b) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, #141621, #090a10 70%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 0 0 1px color-mix(in srgb, var(--gm-b) 24%, transparent),
+    0 2px 0 rgb(0 0 0 / 60%),
+    0 30px 50px -30px color-mix(in srgb, var(--gm-a) 75%, transparent) !important;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s !important;
+}
+:root body .bx-card.gm-depth.gm-depth:not(#_):hover {
+  transform: translateY(-4px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 0 0 1px color-mix(in srgb, var(--gm-b) 55%, transparent),
+    0 36px 60px -28px color-mix(in srgb, var(--gm-a) 95%, transparent) !important;
+}
+/* franja de color abajo, como la onda de las gemas */
+:root body .bx-card.gm-depth::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; pointer-events: none;
+  background: linear-gradient(90deg, var(--gm-a), var(--gm-b));
+  box-shadow: 0 0 18px var(--gm-b);
+}
+:root:not(.anf-dark) body .bx-card.gm-depth.gm-depth:not(#_) {
+  background:
+    radial-gradient(85% 50% at 50% 120%, color-mix(in srgb, var(--gm-a) 20%, transparent), transparent 72%),
+    radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--gm-b) 10%, transparent), transparent 70%),
+    linear-gradient(180deg, #fffefb, #f9f2ea) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 1px color-mix(in srgb, var(--gm-a) 20%, rgb(120 80 50 / 10%)),
+    0 1px 2px rgb(80 40 20 / 10%),
+    0 26px 44px -28px color-mix(in srgb, var(--gm-a) 55%, transparent) !important;
+}
+:root body .bx-card.gm-depth header { align-items: center; }
+:root body .bx-card.gm-depth header > div { flex: 1; min-width: 0; }
+.gm-badge {
+  flex: none; width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--gm-b) 30%, transparent), transparent 70%), rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 0 0 1px color-mix(in srgb, var(--gm-b) 30%, transparent);
+}
+.gm-badge .gm-gem { filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--gm-a) 70%, transparent)); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.bx-card:hover .gm-badge .gm-gem { transform: translateY(-2px) rotate(-6deg) scale(1.08); }
+:root:not(.anf-dark) .gm-badge { background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--gm-b) 22%, #fff), #fff 75%); box-shadow: inset 0 1px 0 #fff, 0 6px 14px -8px color-mix(in srgb, var(--gm-a) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--gm-a) 18%, transparent); }
+:root body .bx-card.gm-depth header b { letter-spacing: -.01em; }
+html.anf-dark body .bx-card.gm-depth header b { text-shadow: 0 0 18px color-mix(in srgb, var(--gm-b) 45%, transparent); }
+.gm-grade {
+  flex: none; align-self: flex-start; padding: 4px 9px; border-radius: 99px; font: 600 .72rem/1 var(--nx-sans); letter-spacing: .02em; color: #fff;
+  background: linear-gradient(105deg, var(--gm-a), var(--gm-b));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 4px 12px -4px var(--gm-a);
+}
+:root body .bx-card.gm-depth .bx-card-nums span {
+  border-radius: 12px !important; background: linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1.5%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+:root:not(.anf-dark) body .bx-card.gm-depth .bx-card-nums span { background: linear-gradient(180deg, #fff, #f6eee5) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(120 80 50 / 10%), 0 3px 8px -5px rgb(80 40 20 / 20%); }
+:root body .bx-card.gm-depth .bx-card-nums b { color: var(--nx-ink, #f3f1ff); }
+:root body .bx-card.gm-depth .bx-card-nums .is-top b { color: #2fd08a; text-shadow: 0 0 14px rgb(47 208 138 / 55%); }
+:root body .bx-card.gm-depth .bx-card-nums .is-low b { color: #ff5f6d; text-shadow: 0 0 14px rgb(255 95 109 / 55%); }
+:root:not(.anf-dark) body .bx-card.gm-depth .bx-card-nums .is-top b { color: #0f8a55; text-shadow: none; }
+:root:not(.anf-dark) body .bx-card.gm-depth .bx-card-nums .is-low b { color: #c0283a; text-shadow: none; }
+:root body .bx-card.gm-depth .bx-card-go { color: var(--gm-b); }
+:root:not(.anf-dark) body .bx-card.gm-depth .bx-card-go { color: var(--gm-a); }
+
+/* ---- Medalla de la ficha: gema ---- */
+:root body .fx-medal.gm-medal.gm-medal {
+  border: 0 !important;
+  background: radial-gradient(circle at 45% 40%, color-mix(in srgb, var(--gm-b) 35%, transparent), transparent 68%), radial-gradient(circle, rgb(255 255 255 / 5%), transparent 70%) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gm-b) 35%, transparent), 0 0 0 6px rgb(0 0 0 / 0%), 0 0 40px -6px color-mix(in srgb, var(--gm-a) 70%, transparent) !important;
+}
+:root:not(.anf-dark) body .fx-medal.gm-medal.gm-medal { background: radial-gradient(circle at 45% 40%, color-mix(in srgb, var(--gm-b) 25%, #fff), #fff 72%) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--gm-a) 25%, transparent), 0 14px 30px -12px color-mix(in srgb, var(--gm-a) 60%, transparent) !important; }
+.gm-medal .gm-gem { filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--gm-a) 75%, transparent)); animation: gmFloat 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gm-medal .gm-gem, .gm-badge .gm-gem { animation: none; transition: none; } }
+:root body .tl-card:is(.is-top, .is-bad) :is(b, em) { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+:root body .tl-card:is(.is-top, .is-bad) :is(small, .tl-k) { color: rgb(255 255 255 / 80%) !important; }

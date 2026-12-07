@@ -6,18 +6,20 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261206a';
-import { esc, toast } from '../ui.js?v=20261206a';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261206a';
-import { boSfx } from '../fx/bo-sfx.js?v=20261206a';
-import { isDemo } from '../fx/demo-mode.js?v=20261206a';
-import { glowCols, pillRows } from '../fx/hyper.js?v=20261206a';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261206a';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261206j';
+import { esc, toast } from '../ui.js?v=20261206j';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261206j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261206j';
+import { isDemo } from '../fx/demo-mode.js?v=20261206j';
+import { glowCols, pillRows } from '../fx/hyper.js?v=20261206j';
+import { lineaTiempoHTML } from './linea-tiempo.js?v=20261206j';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261206j';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261206j';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261206a';
+} from '../expediente.js?v=20261206j';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
@@ -64,12 +66,12 @@ export function fichaHTML() {
   const evRows = [...r.evals].sort((a, b) => String(b.mes).localeCompare(String(a.mes)));
   const evals = [...r.evals].sort((a, b) => String(a.mes).localeCompare(String(b.mes)));
 
-  return `<section class="fx-ficha" data-g="${m.grade}" style="--g:${G_INK[m.grade]}">
+  return `<section class="fx-ficha" data-g="${m.grade}" style="--g:${G_INK[m.grade]};${gemaVars(m.grade)}">
     <nav class="fx-crumbs"><button type="button" class="nx-btn" data-fx-back>← Todos los residentes</button>${syncBadge()}</nav>
 
     <article class="fx-hero" data-nx-stagger>
       <div class="fx-hero-id">
-        <span class="fx-medal"><i>${esc(m.ini)}</i></span>
+        <span class="fx-medal gm-medal">${gemaSVG(m.grade, 62)}</span>
         <div>
           <p class="fx-kick">${m.grade} · Nº ${esc(m.num)} · Guardia ${esc(m.guardia || '—')}</p>
           <h2>${esc(m.name)}</h2>
@@ -85,6 +87,7 @@ export function fichaHTML() {
       ${gradeSeal(m.grade, { size: 128, cls: 'fx-org' })}
     </article>
 
+    ${lineaTiempoHTML(s, fxExamKey)}
     ${examsPlateHTML(m, s)}
 
     <div class="fx-grid">

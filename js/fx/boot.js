@@ -1,11 +1,12 @@
-import { store } from '../store.js?v=20261206a';
-import { esc } from '../ui.js?v=20261206a';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261206a';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261206a';
-import { scrambleText } from './bo-scramble.js?v=20261206a';
-import { playAssemble } from './anf-assemble.js?v=20261206a';
-import { gradeSeal } from './atlas.js?v=20261206a';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261206a';
+import { store } from '../store.js?v=20261206j';
+import { esc } from '../ui.js?v=20261206j';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261206j';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261206j';
+import { scrambleText } from './bo-scramble.js?v=20261206j';
+import { playAssemble } from './anf-assemble.js?v=20261206j';
+import { gradeSeal } from './atlas.js?v=20261206j';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261206j';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261206j';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -16,7 +17,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261206a';
+} from '../perfil.js?v=20261206j';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -66,22 +67,16 @@ function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
     const tema = String(r.tema || '').split('·').map((t) => t.trim()).filter(Boolean).slice(0, 3);
     const first = String(r.name || '').replace(/^dra?\.\s*/i, '');
     return `
-      <button type="button" class="nx-film nx-pcard ax-ficha${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
-        <span class="ax-f-top" aria-hidden="true">
-          <span class="ax-f-num">Nº ${esc(r.num)}</span>
-          ${r.guardia ? `<span class="ax-f-guard">Guardia <b>${esc(r.guardia)}</b></span>` : ''}
-        </span>
-        <span class="ax-f-medal nx-av" aria-hidden="true"><i>${esc(r.ini)}</i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="25.5"/></svg></span>
+      <button type="button" class="nx-pcard gm-card gm-person${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i};${gemaVars(r.grade)}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
+        ${gemaSVG(r.grade, 50)}
+        <span class="gm-meta" aria-hidden="true">Nº ${esc(r.num)}</span>
         <span class="tx" aria-hidden="true">
           <b data-scramble>${esc(r.short || r.name)}</b>
           <small>${esc(first)}</small>
         </span>
-        ${tema.length ? `<span class="ax-f-tema" aria-hidden="true">${tema.map((t) => `<em>${esc(t)}</em>`).join('')}</span>` : '<span class="ax-f-tema is-empty" aria-hidden="true"><em>Cirugía General · HGR 72</em></span>'}
-        <span class="ax-f-foot" aria-hidden="true">
-          <span class="ax-f-rule"></span>
-          <span class="go">Entrar <i>→</i></span>
-          <span class="seal">En uso</span>
-        </span>
+        <span class="gm-status" aria-hidden="true">${esc(gradeMeta(r.grade).label)}${r.guardia ? ` · Guardia ${esc(r.guardia)}` : ''}</span>
+        ${tema.length ? `<span class="gm-tema" aria-hidden="true">${tema.map((t) => `<em>${esc(t)}</em>`).join('')}</span>` : '<span class="gm-tema is-empty" aria-hidden="true"><em>Cirugía General · HGR 72</em></span>'}
+        <span class="gm-foot" aria-hidden="true"><span class="go">Entrar</span><span class="seal">En uso</span></span>
       </button>
     `;
   }).join('');
@@ -172,7 +167,8 @@ function renderGradeButtons() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
     return `
-      <button type="button" class="anf-grade" data-g="${g.key}" data-grade="${g.key}" style="--i:${i}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+      <button type="button" class="anf-grade gm-card" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+        ${gemaSVG(g.key, 58)}
         <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
       </button>`;
   }).join('');

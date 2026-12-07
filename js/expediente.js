@@ -5,9 +5,9 @@
    en el servidor (solo la docente lo puede leer) para verlo en cualquier equipo.
    Todas las calificaciones se manejan en escala 0–10 (como la UNAM).
    ========================================================================== */
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from './perfil.js?v=20261206a';
-import { adminExamAction } from './fx/exam-lockdown.js?v=20261206a';
-import { isDemo } from './fx/demo-mode.js?v=20261206a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from './perfil.js?v=20261206j';
+import { adminExamAction } from './fx/exam-lockdown.js?v=20261206j';
+import { isDemo } from './fx/demo-mode.js?v=20261206j';
 
 const LS = 'bo:exp:v1';
 export const TESIS_ETAPAS = ['Idea', 'Protocolo', 'Registro (SIRELCIS)', 'Aprobado por comité', 'Recolección de datos', 'Análisis', 'Redacción', 'Entregada'];
