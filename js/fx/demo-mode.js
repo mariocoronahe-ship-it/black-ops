@@ -2,22 +2,27 @@
    Abre la app con ?demo=1 para verla llena con datos de ejemplo de los 41 residentes
    (examen en vivo, entregas, expediente y estadísticas). Con ?demo=0 se apaga.
    Mientras está activo, ninguna llamada a /api/examen sale del teléfono: las responde este
-   archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales. */
-import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261206m';
-import { demoHojas } from './demo-hojas.js?v=20261206m';
+   archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales.
+   Dura solo en la pestaña donde se abrió. */
+import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261207a';
+import { demoHojas } from './demo-hojas.js?v=20261207a';
 
 const KEY = 'anf:demo';
 const ENDPOINT = '/api/examen';
 
 (() => {
   try {
+    // Solo dura en esta pestaña: al cerrarla o abrir un enlace nuevo vuelven los datos reales.
+    // Antes se guardaba para siempre en el equipo; se borra lo que haya quedado de entonces.
+    localStorage.removeItem(KEY);
     const q = new URLSearchParams(location.search).get('demo');
-    if (q === '1') localStorage.setItem(KEY, '1');
-    if (q === '0') localStorage.removeItem(KEY);
+    if (q === '1') sessionStorage.setItem(KEY, '1');
+    if (q === '0') sessionStorage.removeItem(KEY);
+    if (q != null) history.replaceState(null, '', location.pathname + location.hash);
   } catch {}
 })();
 
-export const isDemo = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+export const isDemo = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } };
 
 let snap = null;      // copia de trabajo (tiempos recorridos a "ahora")
 let loading = null;
@@ -43,7 +48,7 @@ async function load() {
     } catch {}
   }
   if (!loading) {
-    loading = import('../data/demo-anfiteatro.js?v=20261206m').then(({ DEMO_SNAPSHOT }) => {
+    loading = import('../data/demo-anfiteatro.js?v=20261207a').then(({ DEMO_SNAPSHOT }) => {
       const copy = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
       // El examen empezó hace unos minutos: los relojes del panel corren de verdad
       shiftTimes(copy, Date.now() - copy.at);

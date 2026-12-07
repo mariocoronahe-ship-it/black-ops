@@ -1,22 +1,22 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261206m';
-import { esc, toast } from '../ui.js?v=20261206m';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261206m';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261206m';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261206m';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261206m';
-import { bindFormsImport } from './forms-ui.js?v=20261206m';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261206m';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261206m';
-import { inkMark } from '../fx/atlas.js?v=20261206m';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261206m';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261206m';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261206m';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261206m';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261206m';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261206m';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261206m';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261206m';
-import { mountAsistente } from '../fx/asistente.js?v=20261206m';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261207a';
+import { esc, toast } from '../ui.js?v=20261207a';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261207a';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261207a';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261207a';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261207a';
+import { bindFormsImport } from './forms-ui.js?v=20261207a';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261207a';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261207a';
+import { inkMark } from '../fx/atlas.js?v=20261207a';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261207a';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261207a';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261207a';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261207a';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261207a';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261207a';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261207a';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261207a';
+import { mountAsistente } from '../fx/asistente.js?v=20261207a';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -1716,7 +1716,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261206m');
+        const rv = await import('../fx/exam-review.js?v=20261207a');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
