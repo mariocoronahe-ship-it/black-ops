@@ -9,7 +9,7 @@
      Investigación   = examen, sesión bibliográfica y protocolo (33.3% cada uno)
    Todo en escala 0–10. Lo que falta no cuenta (los pesos se reparten entre lo que sí hay).
    ========================================================================== */
-import { adminExamAction } from './fx/exam-lockdown.js?v=20261206j';
+import { adminExamAction } from './fx/exam-lockdown.js?v=20261206m';
 
 export const SEMINARIOS = [
   { id: 'am', nombre: 'Atención Médica', corto: 'Atención Méd.' },

@@ -125,6 +125,9 @@ function defaultExam() {
     // para que ningún pulso de residente las pueda pisar.
     pardons: {},
     forced: {},
+    // Acceso cerrado: ya nadie nuevo entra; solo los de «roster» (los que estaban adentro al cerrarlo)
+    entryClosed: false,
+    roster: null,
     source: 'banco', // 'banco' | 'custom' (examen cargado por la docente)
     custom: null, // { title, count, uploadedAt, device }
   };
@@ -568,7 +571,7 @@ async function saveHojas(cfg, mes, rid, doc) {
 }
 const pubHojas = (doc) => ({ hojas: doc.hojas, ex: doc.ex, updatedAt: doc.updatedAt });
 
-const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen', 'set_mode', 'rol_ia'];
+const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen', 'set_mode', 'rol_ia', 'close_entry', 'finish_all'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -853,6 +856,49 @@ export default async function handler(req, res) {
           return reply();
         }
 
+        // Cerrar (o abrir) el acceso: se guarda quién estaba adentro en ese momento
+        if (action === 'close_entry') {
+          const open = body.open === true;
+          for (const g of targets) {
+            const ex = lanes[g];
+            if (!ex.active) continue;
+            if (open) { ex.entryClosed = false; ex.roster = null; continue; }
+            ex.entryClosed = true;
+            ex.roster = Object.values(residents)
+              .filter((r) => gradeOfResidentId(r.id) === g && r.sessionId === ex.sessionId && r.state !== 'navegando' && (r.lastSeen || 0) >= (ex.startedAt || 0) - 120000)
+              .map((r) => r.id);
+          }
+          await saveTargets();
+          return reply();
+        }
+
+        // Terminar para todos: se entrega lo que cada quien lleva, se califica y cada residente ve su resultado.
+        // El carril sigue activo unos instantes para que los celulares reciban «entregado».
+        if (action === 'finish_all') {
+          let n = 0;
+          for (const g of targets) {
+            const ex = lanes[g];
+            if (!ex.active) continue;
+            const forced = { ...(ex.forced || {}) };
+            for (const r of Object.values(residents)) {
+              if (gradeOfResidentId(r.id) !== g || r.sessionId !== ex.sessionId) continue;
+              const d = derive(r, ex);
+              if (d.state === 'entregado' || d.state === 'navegando') continue;
+              forced[r.id] = now; n++;
+            }
+            ex.forced = forced;
+            ex.entryClosed = true;
+            if (!Array.isArray(ex.roster)) {
+              ex.roster = Object.values(residents)
+                .filter((r) => gradeOfResidentId(r.id) === g && r.sessionId === ex.sessionId && r.state !== 'navegando')
+                .map((r) => r.id);
+            }
+            ex.finishedAllAt = now;
+          }
+          await saveTargets();
+          return send(res, 200, { ok: true, forcedCount: n, exam: pub(primaryExam(lanes, grade)), exams: pubLanes(lanes), residents: deriveAll(residents, lanes) });
+        }
+
         if (action === 'stop') {
           for (const g of targets) {
             if (!lanes[g].active) continue;
@@ -984,14 +1030,18 @@ export default async function handler(req, res) {
       r.lastSeen = now;
       r.browser = cleanBrowser(body.browser, req.headers?.['user-agent']);
 
-      if (r.sessionId !== exam.sessionId) resetResidentForSession(r, exam, exam.active);
+      // Acceso cerrado: quien no estaba adentro ya no entra a este examen
+      const shut = Boolean(exam.active && exam.entryClosed && !(Array.isArray(exam.roster) && exam.roster.includes(id))
+        && !(r.sessionId === exam.sessionId && r.state === 'entregado'));
+      if (r.sessionId !== exam.sessionId) resetResidentForSession(r, exam, exam.active && !shut);
+      if (shut && r.state !== 'entregado') r.state = 'navegando';
 
       const bodySession = body.sessionId ? String(body.sessionId) : null;
       const sameSession = !bodySession || bodySession === exam.sessionId;
 
       if (body.section) r.section = String(body.section).slice(0, 40);
 
-      if (sameSession && exam.active && r.state !== 'entregado') {
+      if (sameSession && exam.active && !shut && r.state !== 'entregado') {
         const evs = cleanEvents(body.events);
         if (evs && evs.length >= (r.events || []).length) r.events = evs;
         if (body.qTotal != null) {
@@ -1005,7 +1055,7 @@ export default async function handler(req, res) {
 
       // Examen cargado por la docente: la calificación se calcula aquí; el celular nunca recibe las respuestas.
       let customContent = null;
-      if (sameSession && (exam.active || action === 'review') && exam.source === 'custom') {
+      if (sameSession && ((exam.active && !shut) || action === 'review') && exam.source === 'custom') {
         customContent = await loadQuestions(cfg, exam);
         const n = customContent ? customContent.questions.length : (exam.questionCount || 0);
         const src = action === 'submit' ? body.picks : (body.submitted?.picks ?? body.picks);
@@ -1023,7 +1073,7 @@ export default async function handler(req, res) {
       const publicQs = () => customContent.questions.map((q) => (q.img ? { stem: q.stem, options: q.options, img: q.img } : { stem: q.stem, options: q.options }));
 
       if (action === 'questions') {
-        if (!(exam.active && exam.source === 'custom' && sameSession) || !customContent) {
+        if (!(exam.active && !shut && exam.source === 'custom' && sameSession) || !customContent) {
           return send(res, 409, { error: 'no_questions' });
         }
         if (!TEST_MULTI_TAB && r.browser && !r.browser.allowed) return send(res, 403, { error: 'browser_not_allowed' });
@@ -1038,7 +1088,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const submitted = action === 'submit' || (sameSession && body.submitted && typeof body.submitted === 'object');
+      const submitted = !shut && (action === 'submit' || (sameSession && body.submitted && typeof body.submitted === 'object'));
       if (submitted && sameSession && r.state !== 'entregado') {
         const src = action === 'submit' ? body : body.submitted;
         const isCustom = exam.source === 'custom' && customContent;
@@ -1062,7 +1112,7 @@ export default async function handler(req, res) {
       if (!['heartbeat', 'progress', 'strike', 'submit', 'questions', 'review', 'review_topics'].includes(action)) return send(res, 400, { error: 'unknown_action' });
 
       if (r.state !== 'entregado') {
-        if (!exam.active) r.state = 'navegando';
+        if (!exam.active || shut) r.state = 'navegando';
         else if (r.state === 'navegando' || r.state === 'bloqueado_trampa') r.state = 'en_examen';
       }
       await saveResidents(cfg, residents);
@@ -1077,7 +1127,10 @@ export default async function handler(req, res) {
         : null;
       // Cada residente solo recibe los mensajes para todos o para él
       const myMsgs = (Array.isArray(exam.msgs) ? exam.msgs : []).filter((m) => m.to === 'all' || m.to === id);
-      return send(res, 200, { ok: true, exam: { ...pub(exam), msgs: myMsgs }, me: derive(r, exam), serverNow: now, ...(review ? { review } : {}) });
+      // A quien llegó tarde con el acceso cerrado el examen le aparece como no activo
+      const { roster: _roster, ...examOut } = pub(exam);
+      if (shut) { examOut.active = false; examOut.entryShut = true; }
+      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs }, me: derive(r, exam), serverNow: now, ...(review ? { review } : {}) });
     }
 
     return send(res, 405, { error: 'method_not_allowed' });

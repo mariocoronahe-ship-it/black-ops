@@ -1,12 +1,12 @@
-import { store } from '../store.js?v=20261206j';
-import { esc } from '../ui.js?v=20261206j';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261206j';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261206j';
-import { scrambleText } from './bo-scramble.js?v=20261206j';
-import { playAssemble } from './anf-assemble.js?v=20261206j';
-import { gradeSeal } from './atlas.js?v=20261206j';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261206j';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261206j';
+import { store } from '../store.js?v=20261206m';
+import { esc } from '../ui.js?v=20261206m';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261206m';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261206m';
+import { scrambleText } from './bo-scramble.js?v=20261206m';
+import { playAssemble } from './anf-assemble.js?v=20261206m';
+import { gradeSeal } from './atlas.js?v=20261206m';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261206m';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261206m';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -17,7 +17,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261206j';
+} from '../perfil.js?v=20261206m';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';

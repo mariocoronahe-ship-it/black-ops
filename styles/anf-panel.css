@@ -931,3 +931,83 @@ html.anf-dark body .bx-card.gm-depth header b { text-shadow: 0 0 18px color-mix(
 @media (prefers-reduced-motion: reduce) { .gm-medal .gm-gem, .gm-badge .gm-gem { animation: none; transition: none; } }
 :root body .tl-card:is(.is-top, .is-bad) :is(b, em) { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
 :root body .tl-card:is(.is-top, .is-bad) :is(small, .tl-k) { color: rgb(255 255 255 / 80%) !important; }
+
+/* ==========================================================================
+   Revelación de la calificación: suspenso → apagón → golpe
+   ========================================================================== */
+.anf-rv-flash, .anf-rv-vig { position: absolute; inset: 0; pointer-events: none; }
+.anf-rv-vig { z-index: 0; opacity: 0; transition: opacity .5s ease;
+  background: radial-gradient(ellipse 60% 55% at 50% 44%, transparent calc(70% - var(--rv-k, 0) * 38%), rgb(0 0 0 / calc(35% + var(--rv-k, 0) * 55%)) 100%); }
+.anf-reveal.is-suspense .anf-rv-vig { opacity: 1; }
+.anf-rv-flash { z-index: 5; opacity: 0; background: radial-gradient(circle at 50% 44%, #fff, rgba(var(--g-rgb, 142, 36, 64), .55) 38%, transparent 72%); mix-blend-mode: screen; }
+html.nx-on .anf-reveal.is-impact > .anf-rv-flash { animation: rvFlash .9s ease-out both !important; }
+@keyframes rvFlash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Suspenso: número oculto y borroso, anillo girando, latido que crece */
+html.nx-on .anf-reveal.is-suspense .nx-score-value { filter: blur(9px); opacity: .5 !important; transform: scale(.92); transition: none; }
+html.nx-on .anf-reveal.is-suspense .ax-score-ring { animation: rvSpin 1.1s linear infinite !important; }
+html.nx-on .anf-reveal.is-suspense .ax-score-ring .is-fill { stroke-dasharray: 16 84 !important; transition: none !important; }
+@keyframes rvSpin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+html.nx-on .anf-reveal.is-suspense.is-beat .ax-score-dial { animation: rvBeat .36s cubic-bezier(.3, 1.6, .5, 1) !important; }
+@keyframes rvBeat { 0% { transform: scale(1); } 30% { transform: scale(calc(1.04 + var(--rv-k, 0) * .06)); } 100% { transform: scale(1); } }
+html.nx-on .anf-reveal.is-suspense .anf-rv-ecg { opacity: .9; }
+.anf-rv-status { margin: 2px 0 0; min-height: 1.3em; font: italic 500 1rem/1.3 var(--nx-sans, inherit); letter-spacing: .01em; color: var(--g); opacity: 0; transition: opacity .3s; }
+.anf-reveal.is-suspense .anf-rv-status { opacity: 1; }
+.anf-reveal:not(.is-suspense) .anf-rv-status { display: none; }
+html.nx-on .anf-reveal .anf-rv-status.is-in { animation: rvLine .45s ease both !important; }
+@keyframes rvLine { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.anf-reveal.is-suspense :is(.ax-score-verdict, .anf-rv-late) { visibility: hidden; }
+
+/* Apagón: todo se va a negro un instante */
+.anf-reveal.is-blackout > :not(.anf-rv-vig):not(.anf-rv-flash) { opacity: .04 !important; transition: opacity .25s ease !important; }
+.anf-reveal.is-blackout .anf-rv-vig { opacity: 1; background: rgb(0 0 0 / 88%); }
+
+/* Golpe: el número cae del tamaño de la pantalla, la sala tiembla */
+html.nx-on .anf-reveal.is-impact .nx-score-value { animation: rvSlam .62s cubic-bezier(.2, 1.4, .4, 1) both !important; filter: none; text-shadow: 0 0 40px rgba(var(--g-rgb, 142, 36, 64), .55); }
+@keyframes rvSlam { 0% { opacity: 0; transform: scale(3.2); filter: blur(14px); } 45% { opacity: 1; transform: scale(.94); filter: blur(0); } 70% { transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
+html.nx-on .anf-reveal.is-impact:not(.is-after) { animation: rvQuake .55s cubic-bezier(.36, .07, .19, .97) .06s both !important; }
+@keyframes rvQuake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -2px); } 30%, 50%, 70% { transform: translate(-8px, 3px); } 40%, 60% { transform: translate(8px, -3px); } }
+@media (prefers-reduced-motion: reduce) { .anf-rv-flash, .anf-rv-vig, .anf-rv-status { display: none; } }
+
+/* ==========================================================================
+   Avisos de salida compactos (el grande y rojo queda solo para el bloqueo)
+   ========================================================================== */
+.anf-alert-stack:has(.anf-alert.is-compact:only-child) { width: min(330px, calc(100vw - 28px)); }
+:root body .anf-alert.is-compact {
+  grid-template-columns: 38px 1fr 22px; gap: 10px; align-items: center; padding: 10px 10px 12px 12px; border-radius: 18px;
+  animation: anfCompactIn .45s cubic-bezier(.2, .9, .3, 1.15) both;
+  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--k) 60%, #000), 0 1px 0 rgb(255 255 255 / 60%) inset;
+}
+@keyframes anfCompactIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+:root body .anf-alert.is-compact .anf-alert-ava { width: 38px; height: 38px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--k) 25%, transparent); animation: none; }
+:root body .anf-alert.is-compact .anf-alert-ava > span { font-size: .9rem; }
+:root body .anf-alert.is-compact .anf-alert-ava > i { width: 18px; height: 18px; right: -3px; bottom: -3px; }
+:root body .anf-alert.is-compact .anf-alert-ava > i svg { width: 11px; height: 11px; }
+:root body .anf-alert.is-compact .anf-alert-txt { gap: 1px; }
+:root body .anf-alert.is-compact .anf-alert-txt small { font-size: .74rem; gap: 6px; }
+:root body .anf-alert.is-compact .anf-alert-txt small em { font-size: .72rem; }
+:root body .anf-alert.is-compact .anf-alert-txt b { font-size: .98rem; }
+:root body .anf-alert.is-compact .anf-alert-txt > span:not(.anf-alert-acts) { font-size: .8rem; line-height: 1.2; }
+:root body .anf-alert.is-compact .anf-alert-acts { margin-top: 3px; }
+:root body .anf-alert.is-compact .anf-alert-acts button { padding: 0; border: 0; background: none; font-size: .8rem; color: var(--k); text-decoration: underline; text-underline-offset: 3px; }
+:root body .anf-alert.is-compact .anf-alert-x { width: 22px; height: 22px; padding: 5px; }
+:root body .anf-alert.is-compact .anf-alert-timer { left: 14px; right: 14px; bottom: 5px; height: 2px; animation-duration: 7s; }
+
+/* ---- Control de acceso y cierre por grado (Durante el examen) ---- */
+.ex-lane > .ex-gate { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 5px 12px 5px 10px; border-radius: 99px; font: 500 .86rem/1.2 var(--nx-sans); color: var(--nx-ink);
+  background: rgb(47 208 138 / 12%); box-shadow: inset 0 0 0 1px rgb(47 208 138 / 35%); }
+.ex-lane > .ex-gate::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #2fd08a; box-shadow: 0 0 10px #2fd08a; }
+.ex-lane > .ex-gate.is-closed { background: rgb(var(--g-rgb, 164, 147, 255) / 14%); background: color-mix(in srgb, var(--g) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 40%, transparent); }
+.ex-lane > .ex-gate.is-closed::before { background: none; width: 11px; height: 11px; border-radius: 2px; box-shadow: none;
+  background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='3' fill='%23a493ff'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5' fill='none' stroke='%23a493ff' stroke-width='2.4'/%3E%3C/svg%3E"); }
+.ex-lane > .ex-lane-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- Aviso de entrega (verde) ---- */
+:root body .anf-alert.is-done { --k: #1f9e6a; --kbg: rgb(47 208 138 / 13%); }
+html.anf-dark body .anf-alert.is-done { --k: #2fd08a; }
+:root body .anf-alert.is-done .anf-alert-ava > i { background: var(--k); }
+:root body .anf-alert.is-all { grid-template-columns: 52px 1fr 26px; gap: 12px; padding: 14px 12px 16px 14px; border-radius: 22px; }
+:root body .anf-alert.is-all .anf-alert-ava { width: 52px; height: 52px; }
+:root body .anf-alert.is-all .anf-alert-ava > span { font-style: normal; font-size: 1rem; }
+:root body .anf-alert.is-all .anf-alert-txt b { font-size: 1.1rem; }
+:root body .anf-reveal :is(.anf-rv-title, .ax-score-verdict) .w { display: inline-block; white-space: nowrap; opacity: 1 !important; transform: none !important; animation: none !important; }

@@ -1,9 +1,9 @@
 // Sonido compartido de Sala de Control. Los avisos del residente se silencian
 // también en el dispositivo docente, incluso al previsualizar un examen.
-import { getAudioState, onAudioChange } from './audio.js?v=20261206j';
-import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261206j';
+import { getAudioState, onAudioChange } from './audio.js?v=20261206m';
+import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261206m';
 
-const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage']);
+const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage', 'revealHeart', 'revealRise', 'revealHit']);
 const gradeNotes = { R1: 72, R2: 82, R3: 98, R4: 110 };
 const muted = () => getAudioState().muted || getAudioState().fxVol === 0;
 let ctx;
@@ -205,6 +205,21 @@ const CUES = {
       : [440, 523.25, 659.25];
     arp(t + 0.12, chord, 0.11, 1.9, 0.05);
     pad(t + 0.1, [chord[0] / 2, chord[2] / 2], 2.4, 0.014);
+  },
+  // Revelación: latido grave (lub-dub), ascenso de tensión y el golpe final
+  revealHeart(t, k = 0) {
+    sub(t, 72 + k * 18, 40, 0.22, 0.16 + k * 0.06);
+    sub(t + 0.17, 62 + k * 14, 36, 0.2, 0.11 + k * 0.05);
+  },
+  revealRise(t, dur = 5) {
+    air(t, dur, 0.05, 180, 5200);
+    voice(t, 55, dur, 0.035, 'sawtooth', dur * 0.8, 110);
+    voice(t, 82.4, dur, 0.02, 'triangle', dur * 0.9, 164.8);
+  },
+  revealHit(t) {
+    sub(t, 120, 30, 1.6, 0.26);
+    voice(t, 48, 1.2, 0.16, 'triangle', 0.004, 30);
+    air(t, 0.5, 0.09, 6000, 300);
   },
   // Alguien salió de la pantalla: tres llamadas de dos notas, insistentes pero limpias.
   exitAlert(t, kind) {

@@ -1,22 +1,22 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261206j';
-import { esc, toast } from '../ui.js?v=20261206j';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261206j';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261206j';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261206j';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261206j';
-import { bindFormsImport } from './forms-ui.js?v=20261206j';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261206j';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261206j';
-import { inkMark } from '../fx/atlas.js?v=20261206j';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261206j';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261206j';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261206j';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261206j';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261206j';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261206j';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261206j';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261206j';
-import { mountAsistente } from '../fx/asistente.js?v=20261206j';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261206m';
+import { esc, toast } from '../ui.js?v=20261206m';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261206m';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261206m';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261206m';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261206m';
+import { bindFormsImport } from './forms-ui.js?v=20261206m';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261206m';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261206m';
+import { inkMark } from '../fx/atlas.js?v=20261206m';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261206m';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261206m';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261206m';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261206m';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261206m';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261206m';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261206m';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261206m';
+import { mountAsistente } from '../fx/asistente.js?v=20261206m';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -460,7 +460,8 @@ function detectExits(rows, ex) {
   if (!hits.length) return;
   const now = Date.now();
   hits.forEach((h) => freshExit.set(h.r.id, now));
-  boSfx('exitAlert', hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit');
+  // Bloqueo: llamada fuerte. Salida o sin señal: un aviso suave, sin asustar
+  if (hits.some((h) => h.kind === 'lock')) boSfx('exitAlert', 'lock'); else boSfx('alertSoft');
   showExitAlert(hits);
 }
 const ALERT_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
@@ -481,14 +482,18 @@ function showExitAlert(hits) {
     document.body.appendChild(stack);
   }
   const worst = hits.some((h) => h.kind === 'lock') ? 'lock' : 'exit';
-  const flash = document.createElement('div');
-  flash.className = `anf-alert-flash is-${worst}`;
-  document.body.appendChild(flash);
-  setTimeout(() => flash.remove(), 1600);
+  // La pantalla se tiñe de rojo solo cuando alguien queda bloqueado
+  if (worst === 'lock') {
+    const flash = document.createElement('div');
+    flash.className = 'anf-alert-flash is-lock';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 1600);
+  }
   for (const h of hits.slice(0, 4)) {
     stack.querySelectorAll(`[data-alert-rid="${CSS.escape(h.r.id)}"]`).forEach((x) => x.remove());
     const el = document.createElement('div');
-    el.className = `anf-alert is-${h.kind}`;
+    const compact = h.kind !== 'lock';
+    el.className = `anf-alert is-${h.kind}${compact ? ' is-compact' : ''}`;
     el.dataset.alertRid = h.r.id;
     el.style.setProperty('--g', ALERT_INK[h.r.grade] || '#8e2440');
     const q = Math.min(h.r.qTotal || 0, (h.r.qIndex || 0) + 1);
@@ -510,7 +515,7 @@ function showExitAlert(hits) {
     const proxy = (sel) => { const t = document.querySelector(`#view ${sel}`); if (t) { t.click(); close(); } else toast('Abra «Durante el examen» para atenderlo'); };
     el.querySelector('[data-alert-mirror]').addEventListener('click', () => proxy(`[data-bo-mirror="${CSS.escape(h.r.id)}"]`));
     el.querySelector('[data-alert-unlock]')?.addEventListener('click', () => proxy(`[data-bo-unlock="${CSS.escape(h.r.id)}"]`));
-    let left = 10000;
+    let left = compact ? 7000 : 10000;
     let since = Date.now();
     let timer = setTimeout(close, left);
     el.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - since; el.classList.add('is-held'); });
@@ -518,6 +523,77 @@ function showExitAlert(hits) {
     stack.prepend(el);
   }
   while (stack.children.length > 4) stack.lastElementChild.remove();
+}
+
+/* ---------- Avisos de entrega ----------
+   Cada residente que entrega → aviso pequeño con su calificación.
+   Cuando ya no queda nadie contestando en un grado → aviso «Todos terminaron» con botón a resultados. */
+const doneSeen = new Map();
+const allDoneFor = new Set();
+let donePrimed = false;
+function detectDone(rows) {
+  const newly = [];
+  for (const r of rows) {
+    const prev = doneSeen.get(r.id);
+    doneSeen.set(r.id, r.state);
+    if (donePrimed && prev && prev !== 'entregado' && r.state === 'entregado') newly.push(r);
+  }
+  const finished = [];
+  for (const g of LANES) {
+    const lx = board.exams?.[g];
+    if (!lx?.active) continue;
+    const rs = rows.filter((r) => r.grade === g);
+    const done = rs.filter((r) => r.state === 'entregado').length;
+    const pending = rs.filter((r) => r.state === 'en_examen' || r.state === 'bloqueado_trampa').length;
+    const key = `${lx.sessionId}:${g}`;
+    if (done > 0 && pending === 0 && !allDoneFor.has(key)) {
+      allDoneFor.add(key);
+      if (donePrimed) finished.push({ g, done, avg: Math.round(rs.filter((r) => r.state === 'entregado' && r.scorePct != null).reduce((a, r, _, l) => a + r.scorePct / l.length, 0)) });
+    }
+  }
+  donePrimed = true;
+  if (!newly.length && !finished.length) return;
+  boSfx(finished.length ? 'confirm' : 'pick');
+  showDoneAlert(newly, finished);
+}
+function showDoneAlert(newly, finished) {
+  let stack = document.querySelector('.anf-alert-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'anf-alert-stack';
+    stack.setAttribute('role', 'status');
+    stack.setAttribute('aria-live', 'polite');
+    document.body.appendChild(stack);
+  }
+  const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const add = (html, cls, ms, rid) => {
+    if (rid) stack.querySelectorAll(`[data-alert-rid="${CSS.escape(rid)}"]`).forEach((x) => x.remove());
+    const el = document.createElement('div');
+    el.className = `anf-alert is-done ${cls}`;
+    if (rid) el.dataset.alertRid = rid;
+    el.innerHTML = `${html}<button type="button" class="anf-alert-x" aria-label="Cerrar aviso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><i class="anf-alert-timer" aria-hidden="true" style="animation-duration:${ms}ms"></i>`;
+    const close = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 450); };
+    el.querySelector('.anf-alert-x').addEventListener('click', close);
+    el.querySelector('[data-alert-results]')?.addEventListener('click', () => { document.querySelector('[data-anf-nav="eval:resultados"]')?.click(); close(); });
+    let timer = setTimeout(close, ms);
+    el.addEventListener('mouseenter', () => { clearTimeout(timer); el.classList.add('is-held'); });
+    el.addEventListener('mouseleave', () => { timer = setTimeout(close, 2500); el.classList.remove('is-held'); });
+    stack.prepend(el);
+  };
+  if (newly.length > 3) {
+    add(`<span class="anf-alert-ava"><span>${newly.length}</span><i>${OK}</i></span><span class="anf-alert-txt"><small>Entregaron</small><b>${newly.length} residentes</b><span>${esc(newly.slice(0, 3).map((r) => r.short || r.name).join(', '))} y más</span></span>`, 'is-compact', 6000);
+  } else {
+    for (const r of newly) {
+      add(`<span class="anf-alert-ava" style="--g:${ALERT_INK[r.grade] || '#3f7a5c'}"><span>${esc(r.ini)}</span><i>${OK}</i></span>
+        <span class="anf-alert-txt"><small>Entregó<em>${esc(r.grade)}</em></small><b>${esc(r.short || r.name)}</b><span>${r.scorePct != null ? `Calificación ${r.scorePct}%` : 'Calificando…'}</span></span>`, 'is-compact', 6000, r.id);
+    }
+  }
+  for (const f of finished) {
+    add(`<span class="anf-alert-ava" style="--g:${ALERT_INK[f.g] || '#3f7a5c'}"><span>${f.g}</span><i>${OK}</i></span>
+      <span class="anf-alert-txt"><small>Examen terminado</small><b>Todos los de ${f.g} entregaron</b><span>${f.done} ${f.done === 1 ? 'entrega' : 'entregas'}${f.avg ? `, promedio ${f.avg}%` : ''}</span>
+      <span class="anf-alert-acts"><button type="button" class="is-pri" data-alert-results>Ver resultados</button></span></span>`, 'is-all', 16000);
+  }
+  while (stack.children.length > 5) stack.lastElementChild.remove();
 }
 
 const ST_LABEL = {
@@ -1092,7 +1168,11 @@ function renderInner() {
     const liveRows = liveG.length ? rows.filter((r) => liveG.includes(r.grade)) : rows;
     const lanesMeta = liveG.map((g) => {
       const lx = board.exams[g];
-      return { g, topic: lx.topicLabel || 'Examen', end: lx.startedAt + (lx.durationMin || 20) * 60000 };
+      const rs = liveRows.filter((r) => r.grade === g);
+      const done = rs.filter((r) => r.state === 'entregado').length;
+      const pending = rs.filter((r) => r.state === 'en_examen' || r.state === 'bloqueado_trampa').length;
+      const inside = lx.entryClosed && Array.isArray(lx.roster) ? lx.roster.length : done + pending;
+      return { g, topic: lx.topicLabel || 'Examen', end: lx.startedAt + (lx.durationMin || 20) * 60000, closed: Boolean(lx.entryClosed), inside, done, pending };
     });
     let liveInner = '';
     if (liveView === 'panorama') {
@@ -1303,6 +1383,7 @@ export function mount(root, rerender) {
         board = data;
         lastSig = nextSig;
         try { detectExits(buildRows(true), viewEx()); } catch {}
+        try { detectDone(buildRows(true)); } catch {}
         try { recordExamHistory(board); } catch {}
         let resChanged = false;
         const ex = viewEx();
@@ -1552,6 +1633,35 @@ export function mount(root, rerender) {
       keep();
       return;
     }
+    const gate = e.target.closest('[data-ex-gate]');
+    if (gate) {
+      const g = gate.dataset.exGate;
+      const open = gate.dataset.open === '1';
+      if (!open && !window.confirm(`¿Cerrar el acceso al examen de ${g}?\n\nLos que ya están adentro siguen contestando; nadie más podrá entrar.`)) return;
+      try {
+        board = await adm('close_entry', { grade: g, open });
+        lastSig = boardSig(board);
+        boSfx(open ? 'unlock' : 'lockSeal');
+        const n = board.exams?.[g]?.roster?.length;
+        toast(open ? `Acceso abierto de nuevo en ${g}` : `Acceso cerrado en ${g}${n != null ? `: ${n} adentro` : ''}. Le aviso cuando terminen.`);
+      } catch { toast('No se pudo cambiar el acceso'); }
+      keep();
+      return;
+    }
+    const finAll = e.target.closest('[data-ex-finish-all]');
+    if (finAll) {
+      const g = finAll.dataset.exFinishAll;
+      const n = Number(finAll.dataset.pending) || 0;
+      if (!window.confirm(`¿Terminar el examen de ${g} para todos?\n\n${n ? `Los ${n} que siguen contestando entregan con lo que llevan. ` : ''}Se califica a cada uno al momento y cada residente ve su calificación en su celular.`)) return;
+      try {
+        board = await adm('finish_all', { grade: g });
+        lastSig = boardSig(board);
+        boSfx('seal');
+        toast(`Examen de ${g} terminado: ${board.forcedCount || 0} entregas automáticas. Ya puede ver los resultados.`);
+      } catch { toast('No se pudo terminar el examen'); }
+      keep();
+      return;
+    }
     const laneStop = e.target.closest('[data-bo-lane-stop]');
     if (laneStop) {
       const g = laneStop.dataset.boLaneStop;
@@ -1606,7 +1716,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261206j');
+        const rv = await import('../fx/exam-review.js?v=20261206m');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

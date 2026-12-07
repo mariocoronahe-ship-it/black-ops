@@ -5,15 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261206j';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261206j';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261206j';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261206j';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261206j';
-import { esc, toast } from '../ui.js?v=20261206j';
-import { detectCurrentBrowser } from './browser-check.js?v=20261206j';
-import { gradeSeal } from './atlas.js?v=20261206j';
-import { isDemo } from './demo-mode.js?v=20261206j';
+import { store, questions, loadStoreData } from '../store.js?v=20261206m';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261206m';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261206m';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261206m';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261206m';
+import { esc, toast } from '../ui.js?v=20261206m';
+import { detectCurrentBrowser } from './browser-check.js?v=20261206m';
+import { gradeSeal } from './atlas.js?v=20261206m';
+import { isDemo } from './demo-mode.js?v=20261206m';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -106,6 +106,7 @@ export async function fetchExamBoard() {
 }
 
 export const perfilCode = () => (perfilId() === 'mario' ? '12' : '1234');
+let entryShutFor = null;
 export async function adminExamAction(action, extra = {}) {
   const code = perfilCode();
   return apiPost({ action, code, ...extra });
@@ -117,9 +118,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261206j'),
-        import('../data/juegos_drive_v1.js?v=20261206j'),
-        import('../data/juegos_drive_v2.js?v=20261206j'),
+        import('../data/juegos_argos.js?v=20261206m'),
+        import('../data/juegos_drive_v1.js?v=20261206m'),
+        import('../data/juegos_drive_v2.js?v=20261206m'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -300,7 +301,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261206j');
+    const m = await import('./exam-review.js?v=20261206m');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -428,7 +429,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261206j').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261206m').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -533,6 +534,11 @@ export function initExamLockdownMonitor() {
       const examTarget = exam?.targetGrade || 'ALL';
       const examForMe = Boolean(exam?.active) && (examTarget === 'ALL' || examTarget === myGrade);
       showDocenteMessages(exam?.msgs, p.id, Number(res?.serverNow) || Date.now());
+      // Llegó tarde y la Dra. ya cerró el acceso: se le avisa una sola vez
+      if (exam?.entryShut && entryShutFor !== exam.sessionId) {
+        entryShutFor = exam.sessionId;
+        toast('El examen ya empezó y la Dra. Hernández cerró el acceso. Si es un error, avísele.');
+      }
       // Ya entregó en otro dispositivo (o en éste): el servidor lo sabe → sesión cerrada
       if (!isAdscrito() && examForMe && me?.state === 'entregado' && exam.sessionId && exam.sessionId !== 'lobby-inicial'
         && !exam.released?.[p.id] && !lockdownRoot) {
@@ -803,13 +809,14 @@ function runLockIntro(root, timers, resuming) {
   });
 }
 
-/* Revelación de la calificación: unos 6 s con suspenso.
+/* Revelación de la calificación (~7 s): suspenso y luego el número de golpe.
    0.0 s  la sala se oscurece y aparece «Examen entregado» letra por letra
-   0.8 s  se dibujan las gradas del anfiteatro alrededor del sello
-   1.6 s  el número sube despacio, con latidos, y frena al final (suspenso)
-   4.6 s  golpe: el número se fija, salpica la tinta y se escribe el veredicto
-   5.4 s  aciertos, barra y el botón para ver el repaso */
-const REVEAL = { title: 0, arcs: 800, count: 1600, impact: 4600, after: 5400, close: 10500 };
+   0.7 s  se dibujan las gradas del anfiteatro
+   1.5 s  suspenso: el número oculto y borroso, el anillo gira, el latido se acelera
+   6.4 s  apagón: silencio y oscuridad total un instante
+   6.9 s  GOLPE: destello, temblor, el número cae completo y el anillo se llena
+   7.7 s  veredicto, aciertos y el botón del repaso */
+const REVEAL = { title: 0, arcs: 700, suspense: 1500, blackout: 6400, impact: 6900, after: 7700, close: 14000 };
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const g = root.dataset?.g || perfil()?.grade || 'R2';
@@ -818,7 +825,8 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
   const tone = pct == null ? 'is-wait' : pct >= 80 ? 'is-high' : pct >= 60 ? 'is-mid' : 'is-low';
   // El color cuenta el resultado: vino si hay que reforzar, ámbar si aprobó justo, el del grado si salió bien
   const ink = tone === 'is-low' ? '#8e2440' : tone === 'is-mid' ? '#a8741a' : gradeInk;
-  const letters = (txt, base = 0, step = 38) => [...txt].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--d:${base + i * step}ms">${esc(ch)}</span>`)).join('');
+  // Letra por letra, pero cada palabra junta (para que nunca se corte a la mitad)
+  const letters = (txt, base = 0, step = 38) => { let i = 0; return txt.split(' ').map((w) => { const h = [...w].map((ch) => `<span style="--d:${base + (i++) * step}ms">${esc(ch)}</span>`).join(''); i++; return `<span class="w">${h}</span>`; }).join(' '); };
   const drops = Array.from({ length: 28 }, (_, i) => {
     const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.2;
     const d = 120 + (i * 37) % 110;
@@ -828,6 +836,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
   const arcs = [118, 104, 90].map((r, i) => `<path d="M${130 - r} 150A${r} ${r} 0 0 1 ${130 + r} 150" pathLength="1" style="--k:${i}"/>`).join('');
   root.innerHTML = `
     <section class="nx-film nx-score ax-score anf-reveal ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
+      <i class="anf-rv-flash" aria-hidden="true"></i><i class="anf-rv-vig" aria-hidden="true"></i>
       <p class="anf-rv-kick">Anfiteatro, entrega de ${esc(g)}</p>
       <h2 class="anf-rv-title" aria-label="${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}"><span aria-hidden="true">${letters(confirmed ? 'Examen entregado' : 'Respuestas guardadas')}</span></h2>
       <p class="ax-score-name">${esc(name)}</p>
@@ -842,6 +851,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
         <p class="nx-score-value" data-bo-score aria-live="off">${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
       </div>
       <svg class="anf-rv-ecg" viewBox="0 0 300 40" aria-hidden="true"><path d="M0 22H96l8-12 8 24 9-30 9 32 7-14H300" pathLength="1"/></svg>
+      <p class="anf-rv-status" aria-hidden="true" data-rv-status>Revisando tus respuestas…</p>
       <p class="ax-score-verdict" aria-label="${verdict}"><span aria-hidden="true">${letters(verdict, 0, 55)}</span></p>
       ${pct == null ? '<p class="anf-rv-late">Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits anf-rv-late">${correct} de ${total} aciertos</p>
       <div class="ax-score-bar anf-rv-late" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
@@ -872,33 +882,51 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
   } else {
     card.classList.add('is-dim');
     at(REVEAL.arcs, () => card.classList.add('is-arcs'));
-    at(REVEAL.count, () => {
-      card.classList.add('is-counting');
-      // Sube rápido y frena mucho al final: los últimos puntos tardan, como en una urna
-      const dur = REVEAL.impact - REVEAL.count;
-      let lastShown = -1, lastBeat = 0;
+    const status = root.querySelector('[data-rv-status]');
+    const LINES = ['Revisando tus respuestas…', 'Comparando con la clave…', 'Sumando aciertos…', 'Tu calificación es…'];
+    at(REVEAL.suspense, () => {
+      card.classList.add('is-counting', 'is-suspense');
+      boSfx('revealRise', (REVEAL.blackout - REVEAL.suspense) / 1000);
+      // El número no se ve: cifras al azar, borrosas. El latido se acelera hasta el apagón.
+      const dur = REVEAL.blackout - REVEAL.suspense;
       const t0 = performance.now();
+      let lastBeat = -1e9, lastShuffle = 0, line = -1;
       const tick = (now) => {
-        if (!root.isConnected) return;
+        if (!root.isConnected || card.classList.contains('is-blackout')) return;
         const k = Math.min(1, (now - t0) / dur);
-        const e = 1 - (1 - k) ** 4;
-        const v = Math.round(pct * e);
-        if (v !== lastShown) {
-          value.textContent = `${v}%`;
-          ring.setAttribute('stroke-dasharray', `${(pct * e).toFixed(2)} 100`);
-          lastShown = v;
+        if (now - lastShuffle > 70) { lastShuffle = now; value.textContent = `${10 + Math.floor(Math.random() * 90)}%`; }
+        if (now - lastBeat > 900 - k * 640) {
+          lastBeat = now; boSfx('revealHeart', k);
+          card.classList.remove('is-beat'); void card.offsetWidth; card.classList.add('is-beat');
+          try { navigator.vibrate?.(k > 0.7 ? 30 : 18); } catch {}
         }
-        // Latido: cada vez más espaciado conforme se acerca el número final
-        if (now - lastBeat > 140 + k * 520) { lastBeat = now; boSfx('examStep'); card.classList.remove('is-beat'); void card.offsetWidth; card.classList.add('is-beat'); }
+        const li = Math.min(LINES.length - 1, Math.floor(k * LINES.length));
+        if (li !== line && status) { line = li; status.textContent = LINES[li]; status.classList.remove('is-in'); void status.offsetWidth; status.classList.add('is-in'); }
+        card.style.setProperty('--rv-k', k.toFixed(3));
         if (k < 1) frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
     });
+    at(REVEAL.blackout, () => {
+      cancelAnimationFrame(frame);
+      card.classList.add('is-blackout');
+      value.textContent = '';
+    });
     at(REVEAL.impact, () => {
+      card.classList.remove('is-suspense', 'is-blackout');
       value.textContent = `${pct}%`;
-      ring.setAttribute('stroke-dasharray', `${pct} 100`);
       card.classList.add('is-impact');
+      boSfx('revealHit');
       boSfx('scoreReveal', pct);
+      try { navigator.vibrate?.([90, 40, 160]); } catch {}
+      // El anillo se llena de un tirón
+      const t0 = performance.now();
+      const fill = (now) => {
+        const k = Math.min(1, (now - t0) / 520);
+        ring.setAttribute('stroke-dasharray', `${(pct * (1 - (1 - k) ** 3)).toFixed(2)} 100`);
+        if (k < 1 && root.isConnected) frame = requestAnimationFrame(fill);
+      };
+      frame = requestAnimationFrame(fill);
     });
     at(REVEAL.after, () => { card.classList.add('is-after'); button.focus({ preventScroll: true }); });
   }
@@ -1500,7 +1528,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261206j').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261206m').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;

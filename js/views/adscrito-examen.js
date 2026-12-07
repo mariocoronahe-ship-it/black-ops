@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261206j';
+import { esc } from '../ui.js?v=20261206m';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -103,7 +103,13 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
   const laneCards = lanes.map((l) => `<div class="ex-lane" style="--g:${G_INK[l.g]}">
       <b>${l.g}</b><span>${esc(clip(l.topic, 60))}</span>
       <strong data-bo-clock="${l.end}">${(() => { const t = Math.max(0, Math.round((l.end - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; })()}</strong><small>restantes</small>
-      <button type="button" class="nx-btn" data-bo-lane-stop="${l.g}">Terminar ${l.g}</button>
+      <span class="ex-gate ${l.closed ? 'is-closed' : ''}">${l.closed ? `Acceso cerrado · <b>${l.done}</b> de ${l.inside} entregaron` : `Acceso abierto · <b>${l.inside}</b> adentro`}</span>
+      <span class="ex-lane-acts">
+        ${l.closed ? `<button type="button" class="nx-btn" data-ex-gate="${l.g}" data-open="1">Abrir acceso</button>` : `<button type="button" class="nx-btn" data-ex-gate="${l.g}">Cerrar acceso</button>`}
+        ${l.pending ? `<button type="button" class="nx-btn pri" data-ex-finish-all="${l.g}" data-pending="${l.pending}">Terminar y calificar a todos</button>`
+          : l.done ? `<button type="button" class="nx-btn pri" data-ex-step="resultados">Ver resultados</button><button type="button" class="nx-btn" data-bo-lane-stop="${l.g}">Cerrar sesión ${l.g}</button>`
+          : `<button type="button" class="nx-btn" data-bo-lane-stop="${l.g}">Terminar ${l.g}</button>`}
+      </span>
     </div>`).join('');
   const order = { locked: 0, out: 1, exam: 2, nav: 3, done: 4, idle: 5 };
   const sorted = list.slice().sort((a, b) => (a.r.grade.localeCompare(b.r.grade)) || (order[a.s.st] - order[b.s.st]) || a.r.name.localeCompare(b.r.name));

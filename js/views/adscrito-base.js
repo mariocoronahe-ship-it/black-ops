@@ -1,19 +1,19 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261206j';
-import { esc, toast } from '../ui.js?v=20261206j';
-import { inkRing } from '../fx/atlas.js?v=20261206j';
-import { boSfx } from '../fx/bo-sfx.js?v=20261206j';
-import { isDemo } from '../fx/demo-mode.js?v=20261206j';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261206j';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261206j';
-import { topbarHTML } from './anf-topbar.js?v=20261206j';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261206j';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261206j';
-import { formsBotonHTML } from './forms-ui.js?v=20261206j';
-import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261206j';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261206j';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261206m';
+import { esc, toast } from '../ui.js?v=20261206m';
+import { inkRing } from '../fx/atlas.js?v=20261206m';
+import { boSfx } from '../fx/bo-sfx.js?v=20261206m';
+import { isDemo } from '../fx/demo-mode.js?v=20261206m';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261206m';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261206m';
+import { topbarHTML } from './anf-topbar.js?v=20261206m';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261206m';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261206m';
+import { formsBotonHTML } from './forms-ui.js?v=20261206m';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261206m';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261206m';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
