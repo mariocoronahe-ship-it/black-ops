@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261207a';
+import { esc } from '../ui.js?v=20261207b';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';

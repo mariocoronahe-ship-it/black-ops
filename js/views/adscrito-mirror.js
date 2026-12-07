@@ -5,10 +5,11 @@
    avance, sus salidas de pantalla y el tiempo. Se actualiza cada ~2.5 s.
    También abre en otra pestaña (#/adscrito?espejo=ID) a pantalla completa.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261207a';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261207a';
-import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261207a';
-import { boSfx } from '../fx/bo-sfx.js?v=20261207a';
+import { esc } from '../ui.js?v=20261207b';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261207b';
+import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261207b';
+import { boSfx } from '../fx/bo-sfx.js?v=20261207b';
+import { relatoHTML } from './salidas.js?v=20261207b';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let el = null;
@@ -20,7 +21,6 @@ let showKey = false;
 let lastQ = -1;
 
 const ST = { navegando: 'En sala de espera', en_examen: 'Contestando', entregado: 'Entregó', bloqueado_trampa: 'Bloqueado', sin_entrar: 'Sin entrar' };
-const KIND = { salida: 'Salió de la pantalla', recarga: 'Recargó o cerró', parpadeo: 'Parpadeo', interrupcion: 'Interrupción', cambio: 'Cambio de app', pestana: 'Cambio de pestaña' };
 
 export function mirrorFromHash(d) {
   const m = (location.hash || '').match(/[?&]espejo=([a-z0-9_]+)/i);
@@ -186,8 +186,9 @@ function paint() {
         <aside class="mx-side">
           <h3>Mapa del examen</h3>
           <div class="mx-map">${mapCells || '<span class="mx-muted">Aún no empieza</span>'}</div>
-          <h3>Bitácora</h3>
-          <ul class="mx-log">${events.slice(-7).reverse().map((e) => `<li class="${e.k === 'salida' || e.k === 'recarga' ? 'is-hot' : ''}"><b>${esc(KIND[e.k] || e.k)}</b><span>en la pregunta ${esc(e.q)}${e.s ? ` · ${esc(e.s)} s` : ''}</span></li>`).join('') || '<li class="mx-muted">Sin incidencias</li>'}</ul>
+          <h3>Qué pasó en cada salida</h3>
+          <div class="sx">${relatoHTML(events, esc)}</div>
+          <p class="sx-note">No se ve su pantalla fuera de la app: esto se deduce de cuándo salió, cuánto tardó y qué respondió al volver.</p>
         </aside>
       </div>
       <footer class="mx-foot">Solo lectura · el residente no ve que lo está observando · ← → cambia de residente · Esc cierra</footer>

@@ -3,13 +3,13 @@
    La Dra. elige el archivo, ve qué se encontró en cada hoja, corrige a quién
    corresponde cada fila dudosa y confirma. Solo entonces se guarda.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261207a';
-import { esc, toast } from '../ui.js?v=20261207a';
-import { boSfx } from '../fx/bo-sfx.js?v=20261207a';
-import { isDemo } from '../fx/demo-mode.js?v=20261207a';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261207a';
-import { updateExp, rec } from '../expediente.js?v=20261207a';
-import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261207a';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261207b';
+import { esc, toast } from '../ui.js?v=20261207b';
+import { boSfx } from '../fx/bo-sfx.js?v=20261207b';
+import { isDemo } from '../fx/demo-mode.js?v=20261207b';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261207b';
+import { updateExp, rec } from '../expediente.js?v=20261207b';
+import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261207b';
 
 const byId = (id) => ALL_RESIDENTS.find((r) => r.id === id);
 let plan = null; // { archivo, hojas, ignoradas }

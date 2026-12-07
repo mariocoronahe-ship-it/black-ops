@@ -1,22 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261207a';
-import { esc, toast } from '../ui.js?v=20261207a';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261207a';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261207a';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261207a';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261207a';
-import { bindFormsImport } from './forms-ui.js?v=20261207a';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261207a';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261207a';
-import { inkMark } from '../fx/atlas.js?v=20261207a';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261207a';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261207a';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261207a';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261207a';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261207a';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261207a';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261207a';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261207a';
-import { mountAsistente } from '../fx/asistente.js?v=20261207a';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261207b';
+import { esc, toast } from '../ui.js?v=20261207b';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261207b';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261207b';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261207b';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261207b';
+import { bindFormsImport } from './forms-ui.js?v=20261207b';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261207b';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261207b';
+import { inkMark } from '../fx/atlas.js?v=20261207b';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261207b';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261207b';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261207b';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261207b';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261207b';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261207b';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261207b';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261207b';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261207b';
+import { mountAsistente } from '../fx/asistente.js?v=20261207b';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -449,11 +450,16 @@ function detectExits(rows, ex) {
   for (const r of rows) {
     const { st, exits } = rosterState(r, ex);
     const prev = exitSeen.get(r.id);
-    const cur = { exits, st };
+    const rel = relatoSalidas(r.events);
+    const last = rel.items.filter((x) => x.cuenta).slice(-1)[0];
+    const lastChange = rel.items.filter((x) => x.cambio).slice(-1)[0];
+    const cur = { exits, st, changes: rel.conCambio };
     exitSeen.set(r.id, cur);
     if (!exitPrimed || !prev) continue;
-    if (st === 'locked' && prev.st !== 'locked') hits.push({ r, why: exits ? `Se bloqueó tras ${exits} ${exits === 1 ? 'salida' : 'salidas'} de la pantalla` : 'Bloqueado por el candado anti-trampa', kind: 'lock' });
-    else if (exits > prev.exits) hits.push({ r, why: `${exits} ${exits === 1 ? 'salida' : 'salidas'} de pantalla`, kind: 'exit' });
+    const nTxt = `${exits}.ª salida`;
+    if (st === 'locked' && prev.st !== 'locked') hits.push({ r, why: exits ? `Se bloqueó tras ${exits} ${exits === 1 ? 'salida' : 'salidas'} de la pantalla${last ? `; la última: ${last.que.toLowerCase()} ${last.dur}` : ''}` : 'Bloqueado por el candado anti-trampa', kind: 'lock' });
+    else if (exits > prev.exits) hits.push({ r, why: last ? `${last.que} ${last.dur}, en la pregunta ${last.q} (${nTxt})` : `${exits} ${exits === 1 ? 'salida' : 'salidas'} de pantalla`, kind: 'exit' });
+    else if (rel.conCambio > (prev.changes || 0) && lastChange) hits.push({ r, why: `${lastChange.vuelta} (había salido ${lastChange.dur})`, kind: 'exit' });
     else if (st === 'out' && prev.st !== 'out') hits.push({ r, why: 'Perdió la señal durante el examen', kind: 'out' });
   }
   exitPrimed = true;
@@ -1237,7 +1243,8 @@ function vigilanceSummaryHTML(rows, ex) {
   const exitLine = (r) => {
     const e = lastExit(r);
     if (!e) return `${r.strikes} ${r.strikes === 1 ? 'salida' : 'salidas'}`;
-    return `Última salida ${e.ts ? agoTxt(e.ts) : ''}${e.q ? `, en la pregunta ${e.q}` : ''}${e.s ? `, ${Math.round(e.s)} s fuera` : ''}`;
+    const sum = resumenSalidas(r.events);
+    return `Última salida ${e.ts ? agoTxt(e.ts) : ''}${e.q ? `, en la pregunta ${e.d || e.q}` : ''}${sum ? `. ${sum}` : ''}`;
   };
   const person = (r, st, line, acts, cls = '') => {
     const s = rosterState(r, ex);
@@ -1716,7 +1723,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261207a');
+        const rv = await import('../fx/exam-review.js?v=20261207b');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
