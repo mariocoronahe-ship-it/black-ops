@@ -3,13 +3,12 @@
    La Dra. elige el archivo, ve qué se encontró en cada hoja, corrige a quién
    corresponde cada fila dudosa y confirma. Solo entonces se guarda.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261208e';
-import { esc, toast } from '../ui.js?v=20261208e';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208e';
-import { isDemo } from '../fx/demo-mode.js?v=20261208e';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208e';
-import { updateExp, rec } from '../expediente.js?v=20261208e';
-import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261208e';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261208h';
+import { esc, toast } from '../ui.js?v=20261208h';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208h';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208h';
+import { updateExp, rec } from '../expediente.js?v=20261208h';
+import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261208h';
 
 const byId = (id) => ALL_RESIDENTS.find((r) => r.id === id);
 let plan = null; // { archivo, hojas, ignoradas }
@@ -105,7 +104,6 @@ function onChange(e) {
 async function onClick(e) {
   if (e.target.closest('[data-fm-close]')) { cerrar(); return; }
   if (!e.target.closest('[data-fm-apply]')) return;
-  if (isDemo()) { toast('Está viendo datos de ejemplo: salga de ellos para cargar su base'); return; }
   const hojas = plan.hojas.filter((h) => h.usar !== false);
   const tot = { examenes: 0, hojas: 0, calif: 0, tesis: 0, rol: 0, datos: 0, residentes: new Set() };
   let roster = null;

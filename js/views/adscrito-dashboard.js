@@ -8,8 +8,8 @@
    Todo es HTML y CSS; los detalles salen al pasar el dedo/ratón (title).
    ========================================================================== */
 
-import { esc } from '../ui.js?v=20261208e';
-import { examOrderFor } from '../fx/exam-lockdown.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
+import { examOrderFor } from '../fx/exam-lockdown.js?v=20261208h';
 
 const clip = (s, n = 70) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -184,7 +184,7 @@ function liveMatrixHTML(m, exam) {
       <span><i class="sw-dot is-exit"></i>Salió en esa pregunta</span>
       <span><i class="sw-dot is-int"></i>Interrupción</span>
     </div>
-    ${m.content ? '' : '<p class="muted mono bo-dash-note">Con el banco CALOT cada residente tiene preguntas distintas: el detalle /por pregunta solo existe con el examen cargado (Word).</p>'}`;
+    `;
 }
 
 function perQuestionHTML(m) {
@@ -255,7 +255,7 @@ function cheatTimelineHTML(m, exam, now) {
   const end = exam.active ? now : Number(exam.endedAt) || now;
   const span = Math.max(60000, end - start);
   const lanes = m.people.filter((p) => p.r.events.some((e) => e.k !== 'parpadeo' && e.k !== 'cambio'));
-  const KIND = { salida: 'Salió', recarga: 'Recargó/cerró', interrupcion: 'Interrupción', cambio: 'Cambió respuesta', pestana: 'Cambió de pestaña (modo prueba)' };
+  const KIND = { salida: 'Salió', recarga: 'Recargó/cerró', interrupcion: 'Interrupción', cambio: 'Cambió respuesta' };
   const lanesHTML = lanes.map((p) => {
     const marks = p.r.events.filter((e) => e.k !== 'parpadeo' && e.ts).map((e) => {
       const left = Math.max(0, Math.min(100, ((e.ts - (e.k === 'cambio' ? 0 : e.s * 1000) - start) / span) * 100));
@@ -356,4 +356,70 @@ export function dashboardHTML(rows, exam, results, now = Date.now()) {
         ${cheatTimelineHTML(m, exam, now)}
       </section>
     </div>`;
+}
+
+/**
+ * Panorámica sencilla del examen en vivo: una fila por residente y una casilla por pregunta.
+ * Bien, mal, sin contestar y en cuál va. Tocar el nombre abre su pantalla.
+ * @param stateOf (r) => {st} para saber si está fuera de pantalla o bloqueado
+ */
+const PM_OK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PM_BAD = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const PM_DOT = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.6" fill="currentColor"/></svg>';
+
+export function panoMatrixHTML(m, exam, { stateOf = () => ({}), waiting = 0 } = {}) {
+  if (!m.people.length) {
+    return `<section class="pm"><p class="pm-empty">Todavía no entra nadie al examen.${waiting ? ` Faltan ${waiting}.` : ''}</p></section>`;
+  }
+  const cols = Array.from({ length: m.N }, (_, i) => i);
+  const rank = (p) => (p.r.locked || p.r.state === 'bloqueado_trampa' ? 0 : p.submitted ? 2 : 1);
+  const people = m.people.slice().sort((a, b) => rank(a) - rank(b) || String(a.r.grade).localeCompare(String(b.r.grade)) || a.r.name.localeCompare(b.r.name));
+  const body = people.map((p) => {
+    const st = stateOf(p.r).st;
+    const locked = st === 'locked' || p.r.locked;
+    const status = p.submitted ? 'Entregó'
+      : locked ? 'Bloqueado'
+        : st === 'out' ? 'Fuera de la app'
+          : p.currentQ != null ? `Va en la ${p.currentQ + 1}` : 'Conectado';
+    const cells = cols.map((i) => {
+      let cls = 'is-empty';
+      let mark = '';
+      let tip = `Pregunta ${i + 1}: sin contestar`;
+      if (m.content) {
+        const v = p.picks[i];
+        if (v != null) {
+          const ok = v === m.content.questions[i].answer;
+          cls = ok ? 'is-ok' : 'is-bad';
+          mark = ok ? PM_OK : PM_BAD;
+          tip = `Pregunta ${i + 1}: ${ok ? 'bien' : 'mal'}`;
+        }
+      } else if (i < p.answered) {
+        cls = 'is-done';
+        mark = PM_DOT;
+        tip = `Pregunta ${i + 1}: contestada`;
+      }
+      const here = p.currentQ === i;
+      if (here) tip += ' · va aquí';
+      return `<td class="pm-c ${cls}${here ? ' is-here' : ''}" title="${esc(tip)}">${mark}</td>`;
+    }).join('');
+    return `<tr class="${locked ? 'is-locked' : st === 'out' ? 'is-out' : p.submitted ? 'is-done' : ''}">
+      <th scope="row">
+        <button type="button" class="pm-who" data-bo-mirror="${esc(p.r.id)}" title="Ver la pantalla de ${esc(p.r.name)}">
+          <b>${esc(p.r.name)}</b><small>${esc(p.r.grade || '')} · ${status}</small>
+        </button>
+        ${locked ? `<button type="button" class="pm-unlock" data-bo-unlock="${esc(p.r.id)}">Desbloquear</button>` : ''}
+      </th>
+      ${cells}
+      <td class="pm-score ${p.pct == null ? '' : STATUS(p.pct)}">${p.pct == null ? '—' : `${p.pct}%`}</td>
+    </tr>`;
+  }).join('');
+  return `<section class="pm">
+    <div class="pm-wrap">
+      <table class="pm-t">
+        <thead><tr><th scope="col">Residente</th>${cols.map((i) => `<th scope="col">${i + 1}</th>`).join('')}<th scope="col">Calif.</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    <p class="pm-key">${m.content ? `<span><i class="is-ok">${PM_OK}</i>Bien</span><span><i class="is-bad">${PM_BAD}</i>Mal</span>` : `<span><i class="is-done">${PM_DOT}</i>Contestada</span>`}<span><i class="is-empty"></i>Sin contestar</span><span><i class="is-here"></i>Va aquí</span>${waiting ? `<span class="pm-wait">Faltan por entrar: ${waiting}</span>` : ''}</p>
+  </section>`;
 }

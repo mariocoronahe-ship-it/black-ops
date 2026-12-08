@@ -1,25 +1,4 @@
-/* ==========================================================================
-   Anfiteatro · Estética Unificada CALOT (Negro OLED #000 + Rojo Neón + Partículas)
-   Portada R1–R4 · Módulos por Grado con Selector Circular estilo Videojuego
-   Botón Protagonista Panel Dra. Hernández · Sala de Espera OLED
-   ========================================================================== */
 
-:root {
-  --bo-black: #000000;
-  --bo-surface: #07070a;
-  --bo-surface-2: #0d0a0c;
-  --bo-red: #ff1f3d;
-  --bo-red-deep: #be123c;
-  --bo-red-soft: #ff5c74;
-  --bo-red-glow: rgba(255, 31, 61, 0.38);
-  --bo-border: rgba(255, 31, 61, 0.24);
-  --bo-border-hi: rgba(255, 65, 92, 0.72);
-  --bo-text: #ffffff;
-  --bo-muted: #9ca3af;
-}
-
-/* Ocultar por completo HUD/navegación de CALOT para residentes */
-body.is-resident-wait .hud,
 body.is-resident-wait .tabbar,
 body.is-resident-wait .laser-line,
 body.is-resident-wait #fab-menu,

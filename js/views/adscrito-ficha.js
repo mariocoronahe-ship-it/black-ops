@@ -6,20 +6,19 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261208e';
-import { esc, toast } from '../ui.js?v=20261208e';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261208e';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208e';
-import { isDemo } from '../fx/demo-mode.js?v=20261208e';
-import { glowCols, pillRows } from '../fx/hyper.js?v=20261208e';
-import { lineaTiempoHTML } from './linea-tiempo.js?v=20261208e';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208e';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261208e';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261208h';
+import { esc, toast } from '../ui.js?v=20261208h';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261208h';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208h';
+import { glowCols, pillRows } from '../fx/hyper.js?v=20261208h';
+import { lineaTiempoHTML } from './linea-tiempo.js?v=20261208h';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208h';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261208h';
 import {
-  expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats, demoState,
+  expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261208e';
+} from '../expediente.js?v=20261208h';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
@@ -31,7 +30,6 @@ const tone = (v) => (v == null ? '' : v >= 9 ? 'is-top' : v >= 8 ? 'is-ok' : v >
 const pct10 = (v) => (v == null ? 0 : Math.max(0, Math.min(100, v * 10)));
 
 let fichaId = null;
-let demo = false;
 let regGrade = 'ALL';
 let reportBusy = false;
 let fxExamKey = null;
@@ -39,15 +37,13 @@ let fxExamKey = null;
 export const getFicha = () => fichaId;
 export function openFicha(id, examKey = null) { fichaId = id; fxExamKey = examKey; }
 export function closeFicha() { fichaId = null; }
-const st = () => (demo ? demoCache || (demoCache = demoState()) : expState());
-let demoCache = null;
+const st = () => expState();
 
 function rosterMap() {
   try { return JSON.parse(localStorage.getItem(ROSTER_KEY) || '{}') || {}; } catch { return {}; }
 }
 
 function syncBadge() {
-  if (demo || isDemo()) return '<span class="fx-sync is-demo">Datos de ejemplo · no se guardan</span>';
   const s = expSync();
   const t = { local: 'Guardado en este equipo', saving: 'Guardando…', saved: 'Guardado y sincronizado (cifrado)', error: 'Guardado en este equipo · sin conexión al servidor' }[s] || '';
   return `<span class="fx-sync is-${s}">${t}</span>`;
@@ -186,7 +182,7 @@ function evoChart(exams, color) {
 }
 
 function examDetailHTML(m, x) {
-  const h = (demo ? st() : expState()).history.find((e) => e.key === x.key);
+  const h = expState().history.find((e) => e.key === x.key);
   const d = h?.detail;
   const all = h ? Object.entries(h.results).map(([id, v]) => ({ id, pct: v.pct })).sort((a, b) => b.pct - a.pct) : [];
   const place = all.findIndex((v) => v.id === m.id) + 1;
@@ -201,7 +197,7 @@ function examDetailHTML(m, x) {
   if (!d) return `${head}<p class="fx-note">Este examen no tiene el detalle por pregunta guardado.</p>`;
   if (!d.qs || !picks) {
     return `${head}${times.length ? `<h4>Tiempo en cada pregunta</h4><ol class="fx-xd-times">${times.map((t, i) => `<li><span>P${i + 1}</span><b>${fmtDur(t)}</b></li>`).join('')}</ol>` : ''}
-      <p class="fx-note">En el banco CALOT cada residente tiene preguntas distintas: solo se guarda el tiempo.</p>`;
+      `;
   }
   const maxT = Math.max(1, ...times);
   return `${head}
@@ -274,7 +270,6 @@ export function registroHTML() {
   return `<section class="fx-reg">
     <div class="fx-reg-bar">
       <div class="bx-seg" role="group" aria-label="Grado">${['ALL', ...GRADES].map((g) => `<button type="button" class="${g === regGrade ? 'is-on' : ''}" data-fx-rgrade="${g}" style="--g:${G_INK[g] || 'var(--fx-all, #1f1a17)'}">${g === 'ALL' ? 'Todos' : g}</button>`).join('')}</div>
-      <label class="fx-toggle"><input type="checkbox" data-fx-demo ${demo ? 'checked' : ''}><span>Ver con datos de ejemplo</span></label>
       ${syncBadge()}
     </div>
 
@@ -296,7 +291,7 @@ export function registroHTML() {
       </div>
     </article>
 
-    ${empty && !demo ? `<p class="fx-hint">Todavía no hay datos: el registro se llena solo con cada examen en vivo y con las hojas que capture en la ficha de cada residente. Active «Ver con datos de ejemplo» para ver cómo se verá.</p>` : ''}
+    ${empty ? `<p class="fx-hint">Todavía no hay datos: el registro se llena solo con cada examen en vivo y con las hojas que capture en la ficha de cada residente.</p>` : ''}
 
     <div class="fx-kpis">
       ${kpi(fmt1(S.globalUnam), 'Promedio UNAM del servicio', `${S.ranked.length} con promedio`)}
@@ -356,7 +351,7 @@ export function registroHTML() {
           <label><span>Exámenes %</span><input class="nx-input" name="exams" inputmode="numeric" value="${w.exams}"></label>
           <label><span>PUEM %</span><input class="nx-input" name="puem" inputmode="numeric" value="${w.puem}"></label>
         </div>
-        <button class="nx-btn" type="submit" ${demo ? 'disabled' : ''}>Guardar ponderación</button>
+        <button class="nx-btn" type="submit">Guardar ponderación</button>
         <p class="fx-note">Ajústela a la regla vigente de la UNAM o de la sede. Si un residente tiene su promedio oficial capturado, ese se respeta.</p>
       </form>
     </div>
@@ -645,7 +640,7 @@ export function bindFicha(root, go, { addSession } = {}) {
     const rg = e.target.closest('[data-fx-rgrade]');
     if (rg) { boSfx('pick'); regGrade = rg.dataset.fxRgrade; redraw(); return; }
     const et = e.target.closest('[data-fx-etapa]');
-    if (et && fichaId && !demo) {
+    if (et && fichaId) {
       const i = Number(et.dataset.fxEtapa);
       updateExp(() => { const t = rec(fichaId).tesis; t.etapa = t.etapa === i ? i - 1 : i; });
       boSfx(i === TESIS_ETAPAS.length - 1 ? 'unlocked' : 'pick');
@@ -685,11 +680,10 @@ export function bindFicha(root, go, { addSession } = {}) {
       redraw();
       return;
     }
-    if (e.target.matches('[data-fx-demo]')) { demo = e.target.checked; demoCache = null; boSfx('swap'); redraw(); return; }
     const fld = e.target.closest('[data-fx-field]');
-    if (fld && fichaId && !demo) { updateExp(() => { rec(fichaId)[fld.dataset.fxField] = fld.value.trim(); }, { silent: true }); soft(); return; }
+    if (fld && fichaId) { updateExp(() => { rec(fichaId)[fld.dataset.fxField] = fld.value.trim(); }, { silent: true }); soft(); return; }
     const tf = e.target.closest('[data-fx-tesis]');
-    if (tf && fichaId && !demo) { updateExp(() => { rec(fichaId).tesis[tf.dataset.fxTesis] = tf.value.trim(); }, { silent: true }); soft(); }
+    if (tf && fichaId) { updateExp(() => { rec(fichaId).tesis[tf.dataset.fxTesis] = tf.value.trim(); }, { silent: true }); soft(); }
   });
 
   root.addEventListener('submit', async (e) => {
@@ -709,7 +703,6 @@ export function bindFicha(root, go, { addSession } = {}) {
       redraw();
       return;
     }
-    if (demo) { toast('Está viendo datos de ejemplo: desactívelos para capturar'); return; }
     if (f.matches('[data-fx-evform]') && fichaId) {
       const vals = ['cog', 'psi', 'afe', 'cal'].map((k) => d[k]).filter((v) => String(v || '').trim());
       if (!vals.length) { toast('Capture al menos una calificación'); return; }

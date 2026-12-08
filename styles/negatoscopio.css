@@ -656,10 +656,7 @@ body :is(.bo-closed-review, .bo-full-review) { width: min(640px, 100%); margin: 
   border-color: var(--g);
   color: var(--nx-ink);
   box-shadow: inset 0 -2px 0 var(--g), 0 0 22px -8px var(--g);
-}
-
-/* ==========================================================================
-   Neón CALOT · colores vivos por grado, imágenes grandes y red neuronal
+} imágenes grandes y red neuronal
    R1 azul frío · R2 verde · R3 ámbar · R4 rojo. Sobrescribe lo anterior.
    ========================================================================== */
 [data-g="R1"], [data-bo-grade="R1"] { --g: #4da3ff; --g-soft: #b9dcff; --g-rgb: 77, 163, 255; }
@@ -667,9 +664,6 @@ body :is(.bo-closed-review, .bo-full-review) { width: min(640px, 100%); margin: 
 [data-g="R3"], [data-bo-grade="R3"] { --g: #ffc23d; --g-soft: #ffe6a8; --g-rgb: 255, 194, 61; }
 [data-g="R4"], [data-bo-grade="R4"] { --g: #ff2d55; --g-soft: #ffb3c1; --g-rgb: 255, 45, 85; }
 .nx-wait.is-armed { --g: #ff2d55; --g-rgb: 255, 45, 85; }
-
-/* Fondo: monitores de colores y la red neuronal de CALOT */
-.nx-boxes { opacity: .5; }
 .nx-boxes i:nth-child(4n+1) { background: linear-gradient(#173a66, #0d1a2b); }
 .nx-boxes i:nth-child(4n+2) { background: linear-gradient(#11513f, #0b211b); }
 .nx-boxes i:nth-child(4n+3) { background: linear-gradient(#5a4410, #22190a); }

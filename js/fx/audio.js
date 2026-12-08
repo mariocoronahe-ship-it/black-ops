@@ -1,15 +1,15 @@
-// CALOT-OS — Web Audio API Ambient & UI SFX Console Engine
+// Anfiteatro · motor de audio (ambiente y efectos de interfaz)
 // Comparte contexto, bus maestro (limitador a -1 dBFS) y reverb con portal-audio.js.
-import { isDocenteSilentDevice } from '../perfil.js?v=20261208e';
-import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261208e';
+import { isDocenteSilentDevice } from '../perfil.js?v=20261208h';
+import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261208h';
 
-const STORAGE_KEY = 'calot:audio-v1';
-const UNMUTE_MIGRATION_KEY = 'calot:audio-unmute-v2';
+const STORAGE_KEY = 'anf:audio-v1';
+const UNMUTE_MIGRATION_KEY = 'anf:audio-unmute-v2';
 
 export const AMBIENT_MODES = [
   { id: 'elegante', label: 'Elegante', short: 'Elegante', sub: 'Campanas cristal sobre drone cálido' },
   { id: 'fogata', label: 'Lluvia y fogata', short: 'Fogata', sub: 'Para estudiar: lluvia, fuego y retumbo' },
-  { id: 'tension', label: 'Tensión', short: 'Tensión', sub: 'Para juegos: pulso grave y tic-tac' },
+  { id: 'tension', label: 'Tensión', short: 'Tensión', sub: 'Pulso grave y tic-tac' },
   { id: 'off', label: 'Silencio', short: 'Silencio', sub: 'Solo efectos de interfaz' },
 ];
 
@@ -42,8 +42,7 @@ function loadState() {
     if (typeof localStorage === 'undefined') return base;
     if (!localStorage.getItem(UNMUTE_MIGRATION_KEY)) {
       localStorage.setItem(UNMUTE_MIGRATION_KEY, '1');
-      localStorage.removeItem('calot:portal-sfx');
-      localStorage.removeItem('calot:voz');
+      localStorage.removeItem('anf:portal-sfx');
       localStorage.removeItem(STORAGE_KEY);
       return base;
     }

@@ -3,8 +3,8 @@
 // a -1 dBFS), reverb con pre-delay y reflexiones tempranas, ruido marrón, saturación cálida,
 // ducking de camas bajo golpes y voz, y la preferencia de silencio del usuario.
 
-import { isDocenteSilentDevice } from '../perfil.js?v=20261208e';
-const PORTAL_SFX_KEY = 'calot:portal-sfx';
+import { isDocenteSilentDevice } from '../perfil.js?v=20261208h';
+const PORTAL_SFX_KEY = 'anf:portal-sfx';
 
 let sharedCtx = null;
 let sharedComp = null;

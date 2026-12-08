@@ -7,14 +7,14 @@
    «Revisar con IA» manda la propuesta al servidor y regresa cambios sugeridos
    con su motivo; ella decide cuáles acepta.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208e';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208e';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208e';
-import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261208e';
-import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261208e';
-import { cfgDelPrograma } from '../data/programa-2026.js?v=20261208e';
-import { pillRows } from '../fx/hyper.js?v=20261208e';
-import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208h';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208h';
+import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261208h';
+import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261208h';
+import { cfgDelPrograma } from '../data/programa-2026.js?v=20261208h';
+import { pillRows } from '../fx/hyper.js?v=20261208h';
+import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261208h';
 
 const KEY = 'anf:rol:v3';
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -261,7 +261,7 @@ export function bindRolTab(root, go) {
         boSfx('unlock');
       } catch (err) {
         const msg = String(err?.message || '');
-        st.ia = { mes: st.mes, error: msg.includes('ia_sin_configurar') ? 'La IA no está configurada en el servidor.' : msg.includes('demo') ? 'En modo de ejemplo la IA no se consulta.' : 'No se pudo consultar a la IA. Intente de nuevo.' };
+        st.ia = { mes: st.mes, error: msg.includes('ia_sin_configurar') ? 'La IA no está configurada en el servidor.' : 'No se pudo consultar a la IA. Intente de nuevo.' };
       }
       st.iaBusy = false; save(); go();
     }

@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -25,7 +25,7 @@ const tone = (p) => (p == null ? '' : p >= 80 ? 'is-good' : p >= 60 ? 'is-mid' :
 /* ---------------- Pasos ---------------- */
 export const STEPS = [
   { id: 'preparar', n: 1, title: 'Preparar', hint: 'Suba el examen y láncelo' },
-  { id: 'durante', n: 2, title: 'Durante el examen', hint: 'Cambie entre vistas en vivo' },
+  { id: 'durante', n: 2, title: 'Durante el examen', hint: 'Quién va en qué pregunta' },
   { id: 'resultados', n: 3, title: 'Resultados', hint: 'Gráficas claras y revisión' },
 ];
 
@@ -38,14 +38,7 @@ export function stepperHTML(step, { live = 0, done = 0 } = {}) {
   </nav>`;
 }
 
-/* ---------------- 2 · Durante el examen (Vista Bloques) ---------------- */
-
-function blocksHTML(r, st) {
-  const n = Math.max(1, Math.min(60, Number(r.qTotal) || 1));
-  const filled = st === 'done' ? n : Math.min(n, Number(r.answered) || 0);
-  const here = (st === 'exam' || st === 'out') ? Math.min(n - 1, Number(r.qIndex) || 0) : -1;
-  return `<span class="ex-blocks" style="--n:${n}" aria-label="${filled} de ${n} contestadas">${Array.from({ length: n }, (_, i) => `<i class="${i < filled ? 'is-on' : ''}${i === here ? ' is-here' : ''}"></i>`).join('')}</span>`;
-}
+/* ---------------- 2 · Durante el examen (panorámica) ---------------- */
 
 export const LV_ICON = {
   exam: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/></svg>',
@@ -57,42 +50,10 @@ export const LV_ICON = {
 };
 export const LV_STATE = { idle: 'Sin entrar', nav: 'En sala de espera', exam: 'Contestando', out: 'Fuera de la pantalla', locked: 'Bloqueado', done: 'Entregó' };
 
-// Fila de un residente durante el examen: aro de avance, nombre grande y estado con color
-function liveRowHTML(r, s, i) {
-  const n = Math.max(1, Number(r.qTotal) || 1);
-  const ans = s.st === 'done' ? n : Math.min(n, Number(r.answered) || 0);
-  const pct = Math.round((ans / n) * 100);
-  const q = Math.min(n, (r.qIndex || 0) + 1);
-  const live = s.st === 'exam' || s.st === 'out' || s.st === 'locked';
-  const score = s.st === 'done' && r.scorePct != null ? (r.scorePct / 10).toFixed(1) : null;
-  const scoreTone = r.scorePct == null ? '' : r.scorePct >= 80 ? 'is-good' : r.scorePct >= 60 ? 'is-mid' : 'is-low';
-  const sub = live ? `Pregunta ${q} de ${n}` : s.st === 'done' ? `${r.correct ?? '—'} de ${r.total || n} aciertos` : s.st === 'nav' ? 'Esperando que empiece' : 'Todavía no entra';
-  return `<li class="ex-row lv-row s-${s.st}" data-rid="${esc(r.id)}" style="--g:${G_INK[r.grade]};--i:${i};--p:${pct}">
-    <button type="button" class="lv-ava" data-bo-mirror="${esc(r.id)}" title="Ver pantalla en vivo de ${esc(r.name)}" aria-label="Ver pantalla de ${esc(r.name)}">
-      <span>${esc(r.ini)}</span>${s.st === 'locked' || s.st === 'done' || s.st === 'out' ? `<i class="lv-ava-badge">${LV_ICON[s.st]}</i>` : ''}
-    </button>
-    <span class="lv-id">
-      <b class="lv-name">${esc(r.name)}</b>
-      <span class="lv-meta"><em class="lv-grade">${r.grade}</em><span>${sub}</span>${s.exits ? `<em class="lv-exits">${s.exits} ${s.exits === 1 ? 'salida' : 'salidas'}</em>` : ''}</span>
-    </span>
-    <span class="lv-prog">
-      ${blocksHTML(r, s.st)}
-      <small>${s.st === 'idle' ? '' : `${ans} de ${n} contestadas`}</small>
-    </span>
-    ${score ? `<span class="lv-score ${scoreTone}" title="Calificación"><b>${score}</b><small>de 10</small></span>` : `<span class="lv-pill is-${s.st}">${LV_ICON[s.st]}<span>${LV_STATE[s.st]}</span></span>`}
-    <span class="ex-acts lv-acts">
-      ${s.st !== 'idle' ? `<button type="button" class="nx-btn" data-bo-mirror="${esc(r.id)}">Pantalla</button>` : ''}
-      ${r.locked ? `<button type="button" class="nx-btn pri lv-unlock" data-bo-unlock="${esc(r.id)}">Desbloquear</button>` : ''}
-      ${live ? `<button type="button" class="nx-btn" data-ex-finish="${esc(r.id)}">Entregar ya</button>` : ''}
-    </span>
-  </li>`;
-}
-
-export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, msgHTML = '' } = {}) {
+export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, msgHTML = '', matrixHTML = '' } = {}) {
   if (!lanes.length) {
     return `<section class="ex-empty">
       <h2>No hay ningún examen activo en este momento</h2>
-      <p>Puede explorar arriba las otras vistas en vivo (Panorámica, Red, Tarjetas o Vigilancia) para ver quién está en sala de espera, o ir al paso 1 para lanzar un examen.</p>
       <button type="button" class="nx-btn pri" data-ex-step="preparar">Ir a 1 · Preparar examen</button>
     </section>`;
   }
@@ -111,26 +72,21 @@ export function duranteHTML(rows, ex, { stateOf, lanes = [], msgOpen = false, ms
           : `<button type="button" class="nx-btn" data-bo-lane-stop="${l.g}">Terminar ${l.g}</button>`}
       </span>
     </div>`).join('');
-  const order = { locked: 0, out: 1, exam: 2, nav: 3, done: 4, idle: 5 };
-  const sorted = list.slice().sort((a, b) => (a.r.grade.localeCompare(b.r.grade)) || (order[a.s.st] - order[b.s.st]) || a.r.name.localeCompare(b.r.name));
   return `<section class="ex-live">
     <div class="ex-live-head">
       <div class="ex-lanes">${laneCards}</div>
       <div class="ex-counts">
         <span><b>${joined}</b> de ${list.length} entraron</span>
         <span><b>${count('exam') + count('out')}</b> contestando</span>
-        <span><b>${count('done')}</b> terminaron</span>
+        <span><b>${count('done')}</b> entregaron</span>
         <span class="${alerts.length ? 'is-hot' : ''}"><b>${alerts.length}</b> con alerta</span>
       </div>
       <div class="ex-live-actions">
-        <button type="button" class="nx-btn" data-ex-msg aria-expanded="${msgOpen}">${msgOpen ? 'Ocultar avisos' : 'Mandar un aviso'}</button>
+        <button type="button" class="nx-btn" data-ex-msg aria-expanded="${msgOpen}">${msgOpen ? 'Ocultar aviso' : 'Mandar un aviso'}</button>
       </div>
     </div>
     ${msgOpen ? `<div class="ex-msg">${msgHTML}</div>` : ''}
-    <p class="ex-legend"><span><i class="is-on"></i>Pregunta contestada</span><span><i></i>Falta</span><span><i class="is-here"></i>Pregunta actual</span><span class="ex-legend-note">Toque las iniciales de un residente para espiar su pantalla en vivo.</span></p>
-    <ul class="ex-roster lv">
-      ${sorted.map(({ r, s }, i) => liveRowHTML(r, s, i)).join('')}
-    </ul>
+    ${matrixHTML}
   </section>`;
 }
 
@@ -270,28 +226,6 @@ function questionDifficultyHTML(perQ, rows) {
     `;
   }
 
-  // Respaldo cuando se usó el banco aleatorio (preguntas distintas por residente): mostrar temas fallados
-  const topicCounts = new Map();
-  rows.forEach((r) => (r.missTopics || []).forEach((t) => topicCounts.set(t, (topicCounts.get(t) || 0) + 1)));
-  const topTopics = [...topicCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  if (topTopics.length) {
-    const maxC = Math.max(1, ...topTopics.map((x) => x[1]));
-    return `
-      <p class="ex-card-lead">Temas con más errores registrados en este examen:</p>
-      <ol class="ex-qbars">
-        ${topTopics.map(([tName, cnt]) => `
-          <li class="ex-qbar-item is-low">
-            <div class="ex-qbar-head">
-              <span class="ex-qbar-stem"><b>${esc(tName)}</b></span>
-              <span class="ex-qbar-stat is-low"><b>${cnt}</b> ${cnt === 1 ? 'residente falló' : 'residentes fallaron'}</span>
-            </div>
-            <div class="ex-qbar-dual"><span class="is-err" style="width:${Math.round((cnt / maxC) * 100)}%"></span></div>
-          </li>
-        `).join('')}
-      </ol>
-    `;
-  }
-
   return `<p class="ex-note">El análisis detallado por reactivo se muestra automáticamente cuando los residentes entregan su evaluación.</p>`;
 }
 
@@ -366,7 +300,7 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
     </div>
 
     <section class="ex-card">
-      <h3>3 · Preguntas donde más se equivocaron <small>prioridad de retroalimentación</small></h3>
+      <h3>3 · Preguntas donde más se equivocaron</h3>
       ${questionDifficultyHTML(m.perQ, rows)}
     </section>
 

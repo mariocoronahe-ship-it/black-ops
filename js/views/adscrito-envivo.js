@@ -9,8 +9,8 @@
    viven en un motor de módulo que sobrevive al redibujado (el canvas se
    reinserta en su hueco), así nada parpadea ni vuelve a empezar.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208e';
-import { inkMark } from '../fx/atlas.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
+import { inkMark } from '../fx/atlas.js?v=20261208h';
 
 const GC_LIGHT = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 const GC_DARK = { R1: '#5ba4f5', R2: '#34d399', R3: '#fbbf24', R4: '#fb5678' };
@@ -311,13 +311,13 @@ function histSVG(scores) {
   const W = 480, H = 176;
   const ghost = !scores.length;
   const ranges = [
-    { lbl: '< 6.0', sub: 'Reprobado', col: 'var(--nx-bad, #b3263e)', match: (s) => s < 60, demo: 1 },
-    { lbl: '6.0–6.9', sub: 'Suficiente', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 60 && s < 70, demo: 2 },
-    { lbl: '7.0–7.9', sub: 'Regular', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 70 && s < 80, demo: 4 },
-    { lbl: '8.0–8.9', sub: 'Bien', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 80 && s < 90, demo: 5 },
-    { lbl: '9.0–10', sub: 'Excelente', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 90, demo: 3 },
+    { lbl: '< 6.0', sub: 'Reprobado', col: 'var(--nx-bad, #b3263e)', match: (s) => s < 60 },
+    { lbl: '6.0–6.9', sub: 'Suficiente', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 60 && s < 70 },
+    { lbl: '7.0–7.9', sub: 'Regular', col: 'var(--nx-warn, #a8741a)', match: (s) => s >= 70 && s < 80 },
+    { lbl: '8.0–8.9', sub: 'Bien', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 80 && s < 90 },
+    { lbl: '9.0–10', sub: 'Excelente', col: 'var(--nx-ok, #3f7a5c)', match: (s) => s >= 90 },
   ];
-  const counts = ranges.map((r) => (ghost ? r.demo : scores.filter(r.match).length));
+  const counts = ranges.map((r) => scores.filter(r.match).length);
   const max = Math.max(1, ...counts);
   const bw = 64, gapB = 22;
   const x0 = (W - (ranges.length * (bw + gapB) - gapB)) / 2;
@@ -482,7 +482,7 @@ export function envivoHTML(rows, ex, { lanes = [], residentName = (id) => id, sa
       ${plate('stats', 7, '#8e2440', 'hx-stats', `
         <p class="hx-kick">Lám. VII · Estadísticas</p>
         <h4>Distribución de calificaciones</h4>
-        <p class="hx-sub">${scores.length ? `${scores.length} ${scores.length === 1 ? 'entregado' : 'entregados'} · ${esc(ex.topicLabel || 'examen actual')}` : 'Aparecerá cuando entreguen; esta es una figura de muestra.'}</p>
+        <p class="hx-sub">${scores.length ? `${scores.length} ${scores.length === 1 ? 'entregado' : 'entregados'} · ${esc(ex.topicLabel || 'examen actual')}` : 'Aparecerá cuando entreguen.'}</p>
         <div class="hx-avg">${prom != null ? `${num('prom', prom)}<small>%</small>` : '<b class="hx-num">—</b>'}<span>promedio</span></div>
         ${histSVG(scores)}`)}
       ${plate('ranking', 8, '#a8741a', 'hx-rank', `

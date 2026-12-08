@@ -6,13 +6,12 @@
    («pon a Dulce en piso en enero»); los cambios llegan como propuestas que
    ella aplica con un botón.
    ========================================================================== */
-import { esc, toast } from '../ui.js?v=20261208e';
-import { boSfx } from './bo-sfx.js?v=20261208e';
-import { perfilCode } from './exam-lockdown.js?v=20261208e';
-import { isDemo } from './demo-mode.js?v=20261208e';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208e';
-import { expState, demoState, globalStats, residentSummary, TESIS_ETAPAS, fmt1 } from '../expediente.js?v=20261208e';
-import { rolContexto, rolAplicar, rolMesActual } from '../views/adscrito-rol.js?v=20261208e';
+import { esc, toast } from '../ui.js?v=20261208h';
+import { boSfx } from './bo-sfx.js?v=20261208h';
+import { perfilCode } from './exam-lockdown.js?v=20261208h';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208h';
+import { expState, globalStats, residentSummary, TESIS_ETAPAS, fmt1 } from '../expediente.js?v=20261208h';
+import { rolContexto, rolAplicar, rolMesActual } from '../views/adscrito-rol.js?v=20261208h';
 
 const KEY = 'anf:asistente:v1';
 const SUGERENCIAS = [
@@ -36,7 +35,7 @@ export const caritaHTML = (size = 56, cls = '') => `
 
 /* ---------------- Contexto que se manda a la IA ---------------- */
 function contexto() {
-  const est = isDemo() ? demoState() : expState();
+  const est = expState();
   const S = globalStats(est);
   const residentes = ALL_RESIDENTS.map((m) => {
     const s = residentSummary(m.id, est);
@@ -54,7 +53,6 @@ function contexto() {
   let rol = null;
   try { rol = rolContexto(rolMesActual()); } catch {}
   return {
-    datosDeEjemplo: isDemo(),
     servicio: {
       promedioUNAM: S.globalUnam != null ? Number(fmt1(S.globalUnam)) : null,
       examenes: S.exams, hojasCapturadas: S.evalsCount, hojasPendientesDelMes: S.missingEval,

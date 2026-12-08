@@ -104,27 +104,19 @@ export function wipeTestersLocalData() {
   } catch {}
 }
 
-// ======================= MODOS DE PRUEBA (temporales) =======================
-
-/* MODO DE PRUEBA (apagado para examen real):
-   - Salidas de pantalla y recargas SÍ cuentan y bloquean el examen en el celular.
-   - Se exige navegador permitido (Safari en iPhone / Chrome en Android).
-   - Elegir una tarjeta «EN USO» pide confirmación. */
-export const TEST_MULTI_TAB = false;
-// ===========================================================================
 
 export const perfilId = () => {
   // Prioridad por pestaña (sessionStorage) para poder abrir un residente en una pestaña y a la Dra. Hernández en otra del mismo navegador
   const tabCur = getSS(PERFIL_KEY);
   if (tabCur && PROFILES[tabCur]) return tabCur;
-  const cur = getLS(PERFIL_KEY) || getLS('calot:perfil');
+  const cur = getLS(PERFIL_KEY);
   if (cur && PROFILES[cur]) return cur;
   return 'r2_mario';
 };
 export const perfil = () => PROFILES[perfilId()];
 export const isOwner = () => Boolean(perfil().owner);
 export const isAdscrito = () => {
-  const tabRol = getSS('calot:rol');
+  const tabRol = getSS('anf:rol');
   if (tabRol) return tabRol === 'adscrito';
   return perfil().role === 'adscrito';
 };
@@ -149,13 +141,13 @@ export function setPerfil(id) {
   const isAds = PROFILES[id]?.role === 'adscrito';
   try {
     sessionStorage.setItem(PERFIL_KEY, id);
-    sessionStorage.setItem('calot:rol', isAds ? 'adscrito' : 'residente');
+    sessionStorage.setItem('anf:rol', isAds ? 'adscrito' : 'residente');
     // Al entrar, el panel docente abre siempre en «Módulos» (Examen en vivo / Expediente)
     sessionStorage.removeItem('bo:panel-mode');
   } catch {}
   try {
     localStorage.setItem(PERFIL_KEY, id);
-    localStorage.setItem('calot:rol', isAds ? 'adscrito' : 'residente');
+    localStorage.setItem('anf:rol', isAds ? 'adscrito' : 'residente');
   } catch {}
 }
 

@@ -3,7 +3,7 @@
    un relato corto: qué pasó, cuánto duró, en qué pregunta y qué hizo al volver
    (si cambió o dio una respuesta enseguida). No ve la pantalla del residente: lo deduce. */
 
-const SALIDAS = new Set(['salida', 'recarga', 'interrupcion', 'pestana']);
+const SALIDAS = new Set(['salida', 'recarga', 'interrupcion']);
 const VENTANA = 180000; // un cambio de respuesta hasta 3 min después de volver se liga a la salida
 
 export const durTxt = (s) => {
@@ -19,7 +19,6 @@ const horaTxt = (ts) => (ts ? new Date(ts).toLocaleTimeString('es-MX', { hour: '
 function queFue(e) {
   if (e.k === 'salida') return 'Salió de la app';
   if (e.k === 'recarga') return 'Cerró o recargó el examen';
-  if (e.k === 'pestana') return 'Cambió de pestaña (modo prueba, no cuenta)';
   const w = String(e.why || '');
   if (/dividida|angosta/i.test(w)) return 'Abrió la pantalla dividida';
   if (/panel/i.test(w)) return 'Se le abrió un panel encima de la app';
@@ -44,7 +43,7 @@ export function relatoSalidas(events) {
       vuelta = c.from
         ? `Al volver cambió su respuesta de ${c.from} a ${c.to}${otra}, ${tras < 1 ? 'de inmediato' : `a los ${durTxt(tras)}`}`
         : `Al volver contestó la ${c.to}${otra}, ${tras < 1 ? 'de inmediato' : `a los ${durTxt(tras)}`}`;
-    } else if (e.k !== 'pestana') {
+    } else {
       vuelta = 'Al volver no cambió ninguna respuesta';
     }
     const cuenta = e.k === 'salida' || e.k === 'recarga';
@@ -63,7 +62,7 @@ export function relatoSalidas(events) {
   return {
     items,
     n: items.length,
-    fuera: exits.reduce((a, e) => a + (e.k === 'pestana' ? 0 : Number(e.s) || 0), 0),
+    fuera: exits.reduce((a, e) => a + (Number(e.s) || 0), 0),
     conCambio: items.filter((x) => x.cambio).length,
   };
 }

@@ -1,19 +1,17 @@
 /* ==========================================================================
-   CALOT-OS · Anfiteatro · Motor de Bloqueo Simultáneo y Examen Anti-Trampa R2
+   Anfiteatro · Motor de bloqueo simultáneo y examen anti-trampa
    Mientras la Dra. Hernández prepara el examen, los R2 navegan libremente.
    En cuanto activa el examen, a todos se les bloquea la interfaz con una
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261208e';
-import { perfil, perfilId, isAdscrito, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208e';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208e';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208e';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208e';
-import { esc, toast } from '../ui.js?v=20261208e';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208e';
-import { gradeSeal } from './atlas.js?v=20261208e';
-import { isDemo } from './demo-mode.js?v=20261208e';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208h';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208h';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208h';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208h';
+import { esc, toast } from '../ui.js?v=20261208h';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208h';
+import { gradeSeal } from './atlas.js?v=20261208h';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -21,21 +19,11 @@ const ENDPOINT = '/api/examen';
 const SECTION_LABELS = {
   espera: 'En espera de examen',
   portada: 'Selección de perfil',
-  inicio: 'En espera de examen',
-  resumenes: 'Resúmenes PUEM',
-  aprende: 'Lectura de tema',
-  repasa: 'Tarjetas SM-2',
-  puem: 'Banco PUEM',
-  juegos: 'Juegos quirúrgicos',
-  recursos: 'Atlas 3D y Escalas',
-  stats: 'Progreso',
-  ranking: 'Liga CALOT',
-  hgr72: 'Modo Guardia HGR 72',
 };
 
 function rng(seed) {
   let h = 2166136261;
-  const s = String(seed || 'calot');
+  const s = String(seed || 'anfiteatro');
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 16777619);
@@ -58,8 +46,6 @@ function seededShuffle(arr, seed) {
   return out;
 }
 
-// Modo de prueba (TEST_MULTI_TAB): vive en js/perfil.js
-export { TEST_MULTI_TAB };
 
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado. */
 export function examOrderFor(sessionId, residentId, n) {
@@ -72,7 +58,7 @@ export function optionOrderFor(sessionId, residentId, orig, n) {
 }
 
 function currentSectionLabel() {
-  const h = (location.hash || '#/inicio').replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'inicio';
+  const h = (location.hash || '#/espera').replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'espera';
   return SECTION_LABELS[h] || h;
 }
 
@@ -111,17 +97,12 @@ let blockedRoot = null;
 let pillEl = null;
 let lockedHash = '';
 
-const BROWSER = (() => {
-  const b = detectCurrentBrowser();
-  // En modo demostración el examen se puede ver desde cualquier navegador (nada se manda al servidor)
-  return (TEST_MULTI_TAB || isDemo()) && !b.allowed ? { ...b, allowed: true, testMode: true } : b;
-})();
+const BROWSER = detectCurrentBrowser();
 export const currentBrowserInfo = () => BROWSER;
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const MIN_EXIT_SEC = 2; // salidas más cortas = «parpadeo» (no cuentan)
 const COUNTED = new Set(['salida', 'recarga']);
-const EXIT_VERB = { salida: 'salió', recarga: 'recargó/cerró', interrupcion: 'interrupción' };
 
 const storeKey = (sessionId, id) => `bo:exam:${sessionId}:${id}`;
 function loadLocal(sessionId, id) {
@@ -130,10 +111,6 @@ function loadLocal(sessionId, id) {
 function saveLocal(sessionId, id, data) {
   try { localStorage.setItem(storeKey(sessionId, id), JSON.stringify(data)); } catch {}
 }
-
-const hasReview = (id) => {
-  try { return JSON.parse(localStorage.getItem(`bo:exam-review:${id}`) || '[]').length > 0; } catch { return false; }
-};
 
 const fmtSec = (s) => (s < 10 ? `${(Math.round(s * 10) / 10).toString()} s` : `${Math.round(s)} s`);
 
@@ -146,7 +123,6 @@ export function isExamLockActive() {
    Sesión cerrada permanente: tras entregar, el residente ya no regresa a la app.
    Solo se libera si la docente reinicia, lanza otro examen o lo libera desde su panel.
    ------------------------------------------------------------------ */
-let pendingReview = null; // Promise del repaso recién calculado
 const CLOSED_KEY = 'bo:exam-closed'; // + ':<residente>' (cada pestaña/residente tiene el suyo)
 let closedRoot = null;
 function readClosed(id = perfilId()) {
@@ -163,7 +139,7 @@ const closedFor = (id) => {
   return f && f.id === id ? f : null;
 };
 
-function showClosedScreen(f, reviewItems = []) {
+function showClosedScreen(f) {
   if (!f) return;
   if (closedRoot) return;
   closeLockdownOverlay();
@@ -194,23 +170,6 @@ function showClosedScreen(f, reviewItems = []) {
   `;
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
   root.addEventListener('contextmenu', stop);
-  const slot = document.createElement('div');
-  slot.className = 'bo-closed-review';
-  slot.innerHTML = '<p class="bo-review-loading mono">Preparando tu repaso personalizado…</p>';
-  root.appendChild(slot);
-  if (reviewItems.length) {
-    const details = document.createElement('details');
-    details.className = 'nx-film bo-full-review';
-    details.innerHTML = `<summary>Revisar las ${reviewItems.length} respuestas</summary>${reviewItems.map((item) => `
-      <article>
-        <h3>${esc(item.q)}</h3>
-        <p>${item.ok ? 'Correcta' : 'Incorrecta'} · Tu respuesta: ${esc(item.chosen)}</p>
-        ${item.ok ? '' : `<p>Respuesta correcta: ${esc(item.correct)}</p>`}
-        ${item.exp ? `<p>${esc(item.exp)}</p>` : ''}
-      </article>`).join('')}`;
-    root.appendChild(details);
-  }
-  renderClosedReview(slot, f);
   document.body.appendChild(root);
   document.body.classList.add('is-exam-locked', 'is-exam-closed');
   closedRoot = root;
@@ -222,42 +181,6 @@ function showClosedScreen(f, reviewItems = []) {
   }
 }
 
-/** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
-async function renderClosedReview(slot, f) {
-  try {
-    const m = await import('./exam-review.js?v=20261208e');
-    let rec = m.loadReview(f.id, f.sessionId);
-    if (!rec && pendingReview) rec = await pendingReview;
-    if (!rec || rec.sessionId !== f.sessionId) {
-      // Entregó en otro dispositivo: el servidor da la clave y sus respuestas ya selladas
-      try {
-        const r = await apiPost({ action: 'review', id: f.id, name: f.name, sessionId: f.sessionId, browser: BROWSER });
-        const rv = r?.review;
-        if (rv?.questions?.length) {
-          const items = [];
-          const all = [];
-          rv.questions.forEach((q, i) => {
-            const k = rv.key?.[i];
-            if (!Number.isInteger(k)) return;
-            all.push({ stem: q.stem, right: q.options[k] });
-            const pk = rv.picks?.[i];
-            if (pk !== k) items.push({ n: i + 1, stem: q.stem, picked: Number.isInteger(pk) ? q.options[pk] : 'Sin responder', right: q.options[k] });
-          });
-          rec = m.buildReview({ residentId: f.id, sessionId: f.sessionId, title: f.topic, items, allQuestions: all });
-        }
-      } catch {}
-    }
-    if (!slot.isConnected) return;
-    if (!rec) { slot.innerHTML = ''; return; }
-    slot.innerHTML = m.reviewSectionHTML(rec, { locked: true });
-    slot.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-bo-review-open]');
-      if (b) m.openTopicReader(rec.items[Number(b.dataset.boReviewOpen)], { allowNavigate: false });
-    });
-  } catch {
-    if (slot.isConnected) slot.innerHTML = '';
-  }
-}
 
 function hideClosedScreen() {
   if (!closedRoot) return;
@@ -266,7 +189,7 @@ function hideClosedScreen() {
   document.body.classList.remove('is-exam-closed');
   if (!lockdownRoot && !blockedRoot) document.body.classList.remove('is-exam-locked');
   lockedHash = '';
-  try { history.replaceState(null, '', '#/inicio'); } catch {}
+  try { history.replaceState(null, '', '#/espera'); } catch {}
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
@@ -293,11 +216,6 @@ async function confirmPendingDelivery(f) {
         grade.textContent = `Calificación: ${f.pct}%`;
         status.after(grade);
       }
-    }
-    const slot = closedRoot?.querySelector('.bo-closed-review');
-    if (slot && !slot.querySelector('[data-bo-review-open]')) {
-      pendingReview = null;
-      renderClosedReview(slot, f);
     }
   } catch {}
 }
@@ -343,7 +261,7 @@ export function initExamLockdownMonitor() {
   // Píldora flotante en modo exploración para que el R2 vea quién es o pueda cambiar de tarjeta antes del examen
   const ensureExplorePill = (examActive) => {
     const inGate = Boolean(document.getElementById('boot-gate')) || document.body.classList.contains('is-landing');
-    if (isOnAdscritoView() || (examActive && !hasReview(effectiveResident().id)) || inGate) {
+    if (isOnAdscritoView() || examActive || inGate) {
       if (pillEl) pillEl.hidden = true;
       return;
     }
@@ -352,13 +270,8 @@ export function initExamLockdownMonitor() {
       pillEl.className = 'bo-explore-pill mono';
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
-        if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261208e').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
-          return;
-        }
         if (e.target.closest('[data-bo-switch]')) {
           sessionStorage.removeItem(BOOT_KEY);
-          sessionStorage.removeItem('calot:booted');
           location.hash = '#/';
           location.reload();
           return;
@@ -388,7 +301,6 @@ export function initExamLockdownMonitor() {
     pillEl.innerHTML = `
       <span>${esc(p.grade || p.ciclo || '')} · <b>${esc(p.name)}</b> · Exploración activa</span>
       ${BROWSER.allowed ? '' : `<span class="bo-pill-warn">${esc(BROWSER.name)}: para el examen usa Safari (iPhone) o Chrome (Android)</span>`}
-      ${hasReview(p.id) ? '<button type="button" class="bo-pill-btn mono" data-bo-myerrors style="border-color:rgba(255,196,92,.55);color:#ffd9a0">Mis errores del examen</button>' : ''}
       <button type="button" class="bo-pill-btn mono" data-bo-switch>Cambiar de perfil</button>
       <button type="button" class="bo-pill-btn mono" data-bo-docente style="border-color:rgba(255,58,82,.55);color:#ff8096">Control Docente (HE)</button>
     `;
@@ -739,7 +651,7 @@ function runLockIntro(root, timers, resuming) {
    1.5 s  suspenso: el número oculto y borroso, el anillo gira, el latido se acelera
    6.4 s  apagón: silencio y oscuridad total un instante
    6.9 s  GOLPE: destello, temblor, el número cae completo y el anillo se llena
-   7.7 s  veredicto, aciertos y el botón del repaso */
+   7.7 s  veredicto, aciertos y el botón para continuar */
 const REVEAL = { title: 0, arcs: 700, suspense: 1500, blackout: 6400, impact: 6900, after: 7700, close: 14000 };
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -779,7 +691,7 @@ function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone)
       <p class="ax-score-verdict" aria-label="${verdict}"><span aria-hidden="true">${letters(verdict, 0, 55)}</span></p>
       ${pct == null ? '<p class="anf-rv-late">Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits anf-rv-late">${correct} de ${total} aciertos</p>
       <div class="ax-score-bar anf-rv-late" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
-      <button class="nx-btn anf-rv-late" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
+      <button class="nx-btn anf-rv-late" type="button" data-bo-view-review>Continuar</button>
       <p class="anf-rv-sr" role="status">${pct == null ? 'Calificación en revisión' : `Calificación: ${pct}%. ${verdict}. ${correct} de ${total} aciertos.`}</p>
     </section>`;
   root.classList.add('is-score');
@@ -870,8 +782,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   document.body.classList.add('is-exam-locked');
   lockedHash = location.hash;
   try {
-    const aiDrawer = document.getElementById('calot-ai-drawer');
-    if (aiDrawer) aiDrawer.hidden = true;
     document.getElementById('modal')?.classList.remove('open');
     document.getElementById('fab-menu')?.classList.remove('open');
   } catch {}
@@ -1068,8 +978,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   // ---- Detección de salidas, parpadeos, recargas e interrupciones ----
   const registerExit = (kind, sec, q, why, d) => {
-    // Modo prueba con varias pestañas: cambiar de pestaña no se castiga
-    if (TEST_MULTI_TAB && COUNTED.has(kind)) { why = `${EXIT_VERB[kind] || kind} · ${why} · modo prueba (no cuenta)`; kind = 'pestana'; }
     addEvent({ k: kind, q, d, s: sec, why });
     if (COUNTED.has(kind)) {
       // Sin aviso: no suena ni aparece nada; la Dra. igual recibe la alerta y el registro
@@ -1413,12 +1321,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     };
     if (closedFlag) writeClosed(closedFlag);
     let serverMe = null;
-    let serverReview = null;
     for (let tries = 0; tries < 3 && !serverMe; tries++) {
       try {
         const r = await apiPost({ action: 'submit', id: p.id, name: p.name, browser: BROWSER, ...payload(), ...(isCustom ? {} : { correct }), total, answered: answeredCount() });
         serverMe = r?.me || null;
-        serverReview = r?.review || null;
       } catch {
         await new Promise((res) => setTimeout(res, 800));
       }
@@ -1428,40 +1334,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (!root.isConnected) return;
     const pct = isCustom ? (serverMe?.scorePct ?? null) : Math.round((correct / total) * 100);
 
-    const reviewItems = isCustom ? [] : qs.map((q, i) => {
-      const a = st.answers[i];
-      return {
-        q: `${i + 1}. ${q.stem}`,
-        chosen: a ? q.options[a.i] : 'Sin responder',
-        correct: q.options[q.answer],
-        ok: Boolean(a && a.i === q.answer),
-        exp: q.explanation,
-      };
-    });
-
-    // Repaso personalizado: una tarjeta por pregunta fallada (en el orden que la vio el residente)
-    if (!silentLock && (!isCustom || serverReview?.key)) {
-      const items = [];
-      const all = [];
-      qs.forEach((q, i) => {
-        const a = st.answers[i];
-        let rightIdx = q.answer;
-        if (isCustom) {
-          const k = serverReview?.key?.[q.orig];
-          rightIdx = Number.isInteger(k) && q.optMap ? q.optMap.indexOf(k) : -1;
-        }
-        if (rightIdx < 0) return;
-        const right = q.options[rightIdx];
-        all.push({ stem: q.stem, right });
-        if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
-      });
-      pendingReview = import('./exam-review.js?v=20261208e').then((m) => {
-        const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
-        apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
-        return rec;
-      }).catch(() => null);
-    }
-
     if (closedFlag) {
       closedFlag.pct = pct;
       closedFlag.confirmed = serverMe?.state === 'entregado';
@@ -1470,7 +1342,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     showScoreReveal(root, { pct, correct, total, name: p.name, confirmed: serverMe?.state === 'entregado' }, () => {
       const saved = closedFlag && readClosed(p.id);
       if (saved?.sessionId === exam.sessionId) {
-        showClosedScreen(saved, reviewItems);
+        showClosedScreen(saved);
         return;
       }
       closeLockdownOverlay();

@@ -240,8 +240,6 @@ html.nx-on .fx-sync::before { content: ''; width: 7px; height: 7px; border-radiu
 html.nx-on .fx-sync.is-saved::before { background: #3f7a5c; }
 html.nx-on .fx-sync.is-saving::before { background: #a8741a; animation: bxPulse 1s infinite; }
 html.nx-on .fx-sync.is-error::before { background: #b3263e; }
-html.nx-on .fx-sync.is-demo { color: #a8741a; }
-html.nx-on .fx-sync.is-demo::before { background: #a8741a; }
 html.nx-on .fx-hero {
   position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 22px; align-items: center;
   padding: 26px 28px; border-radius: 3px; border: 1px solid var(--nx-line2);
@@ -325,8 +323,6 @@ html.nx-on .fx-steps button:hover i { border-color: #a8741a; }
 
 /* ---------------- Registro global ---------------- */
 html.nx-on .fx-reg-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-html.nx-on .fx-toggle { display: inline-flex; align-items: center; gap: 8px; font: italic .92rem/1 var(--nx-sans); cursor: pointer; }
-html.nx-on .fx-toggle input { accent-color: #a8741a; width: 16px; height: 16px; }
 html.nx-on .fx-hint { margin: 0; padding: 12px 16px; border-left: 3px solid #a8741a; background: rgb(168 116 26 / 7%); font: italic .95rem/1.4 var(--nx-sans); }
 html.nx-on .fx-ai {
   position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; padding: 22px 26px; border-radius: 3px;

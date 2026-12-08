@@ -5,11 +5,11 @@
    avance, sus salidas de pantalla y el tiempo. Se actualiza cada ~2.5 s.
    También abre en otra pestaña (#/adscrito?espejo=ID) a pantalla completa.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208e';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208e';
-import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261208e';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208e';
-import { relatoHTML } from './salidas.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208h';
+import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261208h';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208h';
+import { relatoHTML } from './salidas.js?v=20261208h';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let el = null;

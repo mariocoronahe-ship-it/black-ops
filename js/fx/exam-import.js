@@ -42,7 +42,7 @@ function loadMammoth() {
   return mammothPromise;
 }
 
-import { docxBlocks } from './docx-read.js?v=20261208e';
+import { docxBlocks } from './docx-read.js?v=20261208h';
 
 const OPT_RE = /^\(?([A-Ha-h])\s*[).:\-–]\s*(.*)$/s;
 const ANS_RE = /^(?:respuesta(?:\s+correcta)?|resp\.?|r|correcta|clave)\s*[:=.\-–]\s*\(?([A-Ha-h])\)?\s*\.?$/i;
@@ -350,7 +350,7 @@ export async function parseExamFile(file) {
   }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208e');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208h');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

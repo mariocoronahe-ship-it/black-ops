@@ -34,7 +34,6 @@ const imgKey = (id) => `blackops:examen:img:${id}`;
 const imgCode = (id) => `BLACKOPS-EXAM-IMG-${id}`;
 const MAX_IMG_CHARS = 420000;
 
-const TEST_MULTI_TAB = false;
 const ADMIN_CODES = new Set(['1234', 'he', '12']);
 const VALID_R2 = new Set([
   // R1 (8)
@@ -61,10 +60,8 @@ const memQsByStamp = {};
 const memImgs = {};
 let memRoster = null;
 let memExp = null;
-// Pruebas locales: BO_EXAM_MEMORY=1 guarda todo en memoria (no toca la nube compartida)
-const MEMORY_ONLY = process.env.BO_EXAM_MEMORY === '1';
 
-const EVENT_KINDS = new Set(['salida', 'recarga', 'parpadeo', 'interrupcion', 'cambio', 'pestana']);
+const EVENT_KINDS = new Set(['salida', 'recarga', 'parpadeo', 'interrupcion', 'cambio']);
 const MAX_EVENTS = 80;
 
 function redisEnv() {
@@ -132,7 +129,6 @@ function defaultExam() {
 }
 
 async function loadDoc(cfg, redisKey, syncCode, fallbackFn) {
-  if (MEMORY_ONLY) return fallbackFn();
   if (cfg) {
     try {
       const raw = await redis(cfg, 'GET', redisKey);
@@ -154,7 +150,6 @@ async function loadDoc(cfg, redisKey, syncCode, fallbackFn) {
 }
 
 async function saveDoc(cfg, redisKey, syncCode, data) {
-  if (MEMORY_ONLY) return;
   if (cfg) {
     try { await redis(cfg, 'SET', redisKey, JSON.stringify(data)); return; } catch {}
   }
@@ -201,7 +196,6 @@ function secretKey() {
 function encryptJSON(obj) {
   const key = secretKey();
   if (!key) {
-    if (MEMORY_ONLY) return { plain: obj };
     throw new Error('no_secret');
   }
   const iv = crypto.randomBytes(12);
@@ -212,7 +206,7 @@ function encryptJSON(obj) {
 
 function decryptJSON(doc) {
   if (!doc || typeof doc !== 'object') return null;
-  if (doc.plain) return MEMORY_ONLY ? doc.plain : null;
+  if (doc.plain) return null;
   if (!doc.enc) return null;
   const key = secretKey();
   if (!key) return null;
@@ -1054,7 +1048,7 @@ export default async function handler(req, res) {
 
       // Examen cargado por la docente: la calificación se calcula aquí; el celular nunca recibe las respuestas.
       let customContent = null;
-      if (sameSession && ((exam.active && !shut) || action === 'review') && exam.source === 'custom') {
+      if (sameSession && exam.active && !shut && exam.source === 'custom') {
         customContent = await loadQuestions(cfg, exam);
         const n = customContent ? customContent.questions.length : (exam.questionCount || 0);
         const src = action === 'submit' ? body.picks : (body.submitted?.picks ?? body.picks);
@@ -1075,7 +1069,7 @@ export default async function handler(req, res) {
         if (!(exam.active && !shut && exam.source === 'custom' && sameSession) || !customContent) {
           return send(res, 409, { error: 'no_questions' });
         }
-        if (!TEST_MULTI_TAB && r.browser && !r.browser.allowed) return send(res, 403, { error: 'browser_not_allowed' });
+        if (r.browser && !r.browser.allowed) return send(res, 403, { error: 'browser_not_allowed' });
         await saveResidents(cfg, residents);
         return send(res, 200, {
           ok: true,
@@ -1100,34 +1094,19 @@ export default async function handler(req, res) {
         r.submittedAt = now;
       }
 
-      // Temas que el residente debe repasar (los calcula su celular al calificar) → panel docente
-      if (action === 'review_topics' && sameSession) {
-        const list = Array.isArray(body.topics) ? body.topics : [];
-        r.missTopics = list.slice(0, 40).map((x) => String(x || '').slice(0, 90)).filter(Boolean);
-      }
-
-      if (!['heartbeat', 'progress', 'strike', 'submit', 'questions', 'review', 'review_topics'].includes(action)) return send(res, 400, { error: 'unknown_action' });
+      if (!['heartbeat', 'progress', 'strike', 'submit', 'questions'].includes(action)) return send(res, 400, { error: 'unknown_action' });
 
       if (r.state !== 'entregado') {
         if (!exam.active || shut) r.state = 'navegando';
         else if (r.state === 'navegando' || r.state === 'bloqueado_trampa') r.state = 'en_examen';
       }
       await saveResidents(cfg, residents);
-      // Ya entregado: se le revela la clave para su repaso personalizado (nunca antes de entregar)
-      const review = (action === 'submit' || action === 'review') && sameSession && r.state === 'entregado'
-        && exam.source === 'custom' && customContent
-        ? {
-          key: customContent.questions.map((q) => q.answer),
-          picks: Array.isArray(r.picks) ? r.picks : [],
-          ...(action === 'review' ? { questions: publicQs() } : {}),
-        }
-        : null;
       // Cada residente solo recibe los mensajes para todos o para él
       const myMsgs = (Array.isArray(exam.msgs) ? exam.msgs : []).filter((m) => m.to === 'all' || m.to === id);
       // A quien llegó tarde con el acceso cerrado el examen le aparece como no activo
       const { roster: _roster, ...examOut } = pub(exam);
       if (shut) { examOut.active = false; examOut.entryShut = true; }
-      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs }, me: derive(r, exam), serverNow: now, ...(review ? { review } : {}) });
+      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs }, me: derive(r, exam), serverNow: now });
     }
 
     return send(res, 405, { error: 'method_not_allowed' });

@@ -1,12 +1,11 @@
-import { store } from '../store.js?v=20261208e';
-import { esc, matchSearch } from '../ui.js?v=20261208e';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208e';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208e';
-import { scrambleText } from './bo-scramble.js?v=20261208e';
-import { playAssemble } from './anf-assemble.js?v=20261208e';
-import { gradeSeal } from './atlas.js?v=20261208e';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261208e';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208e';
+import { esc, matchSearch } from '../ui.js?v=20261208h';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208h';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208h';
+import { scrambleText } from './bo-scramble.js?v=20261208h';
+import { playAssemble } from './anf-assemble.js?v=20261208h';
+import { gradeSeal } from './atlas.js?v=20261208h';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261208h';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208h';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -15,13 +14,10 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-  doctorTitle,
-  TEST_MULTI_TAB,
-} from '../perfil.js?v=20261208e';
+} from '../perfil.js?v=20261208h';
 
 export const BOOT_KEY = 'blackops:booted:v4';
-export const ROLE_KEY = 'calot:rol';
-export const INTRO_PENDING = 'calot:intro-pendiente';
+export const ROLE_KEY = 'anf:rol';
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 const GRADE_META = [
@@ -32,24 +28,6 @@ const GRADE_META = [
 ];
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
 
-export function loadBootData() { return Promise.resolve(); }
-
-export function getBootMetrics() {
-  const rawName = String(store.state.settings?.name || 'Residente').trim();
-  return { modulesCount: 0, dueCount: 0, modelsCount: 0, doctorLabel: doctorTitle(rawName) };
-}
-
-export function playBootSound() { boSfx('confirm'); }
-
-export function runAiHackSequence(onComplete) {
-  sessionStorage.setItem(BOOT_KEY, '1');
-  playBootSound();
-  onComplete?.();
-}
-
-export function renderPulsingCoreHTML({ isOrbit = false } = {}) {
-  return `<div class="boot-core${isOrbit ? ' is-orbit' : ''}" aria-hidden="true"><span class="boot-ring boot-ring-a"></span><span class="boot-ring boot-ring-b"></span></div>`;
-}
 
 function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
   const list = RESIDENTS_BY_GRADE[grade] || [];
@@ -359,7 +337,7 @@ export function wireBootPortada(container, onEnter) {
     if (entered || rosterList?.classList.contains('has-pick')) return;
     const prof = profileByCode(resId);
     if (!prof || !reveal) return;
-    if (nodeEl?.classList.contains('is-sealed') && !TEST_MULTI_TAB
+    if (nodeEl?.classList.contains('is-sealed')
       && !window.confirm(`${prof.name} ya aparece conectado en otro dispositivo.\n\n¿Eres tú y quieres entrar aquí?`)) return;
 
     pendingProf = prof;
@@ -409,10 +387,6 @@ export function wireBootPortada(container, onEnter) {
     setPerfil(prof.id);
     setLS(ROLE_KEY, 'residente');
     markBody();
-    try {
-      store.reloadProfile?.();
-      store.setSettings?.({ name: prof.short || prof.name });
-    } catch {}
     boSfx('confirm');
     nextHash = '#/espera';
     timerId = window.setTimeout(triggerEnter, reduced ? 180 : 650);
@@ -486,7 +460,6 @@ export function wireBootPortada(container, onEnter) {
     setPerfil(prof.id);
     setLS(ROLE_KEY, 'adscrito');
     markBody();
-    try { store.reloadProfile?.(); } catch {}
     say(`Acceso concedido · ${prof.title}`, 'is-ok');
     nextHash = '#/adscrito';
     // Se enciende la lámpara y el panel se abre (5 s), con su sonido de entrada
@@ -604,7 +577,6 @@ function consumeDocenteLink() {
   setPerfil(prof.id);
   setLS(ROLE_KEY, 'adscrito');
   markBody();
-  try { store.reloadProfile?.(); } catch {}
   sessionStorage.setItem(BOOT_KEY, '1');
   return 'entered';
 }
@@ -653,4 +625,3 @@ export function mountInitialBootGate(onEnterApp) {
   };
 }
 
-export function playRoleIntro() { return; }

@@ -1,5 +1,4 @@
-/* =========================================================
-   CALOT-OS — Views, Metal Tabs, Repaso, Atlas, Bitácora, Escalas
+ Metal Tabs, Repaso, Atlas, Bitácora, Escalas
    ========================================================= */
 
 /* ---------- wordmark ---------- */
@@ -279,18 +278,6 @@ canvas.synapse { position: absolute; right: -20px; top: -40px; width: min(520px,
   .lamp-text, .statue .eye { animation: none !important; }
 }
 .os-ink .s { color: var(--crimson-ink); }
-
-/* ---------- Family B Navigation Well + Tabs (CALOT-OS v3) ---------- */
-.tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--well-bg);
-  box-shadow: var(--well-sh);
-  flex-wrap: wrap;
-  max-width: 100%;
-}
 .tab {
   display: inline-flex;
   align-items: center;
@@ -331,8 +318,6 @@ canvas.synapse { position: absolute; right: -20px; top: -40px; width: min(520px,
 .aprende-prose ul, .aprende-prose ol { padding-left: 1.4rem; margin: 0.6rem 0; }
 .aprende-prose li { margin-bottom: 0.45rem; }
 .aprende-prose strong { color: var(--ink); }
-.calot-hub-card { transition: transform 0.25s var(--ease), border-color 0.25s var(--ease); }
-.calot-hub-card:hover { transform: translateY(-3px); border-color: var(--crimson-bd); }
 
 @media (max-width: 900px) {
   .aprende-reader-layout { grid-template-columns: 1fr !important; }

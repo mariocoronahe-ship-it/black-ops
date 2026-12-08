@@ -3,8 +3,8 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208e';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208h';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261208h';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';
@@ -94,13 +94,8 @@ const ICON = {
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.grid}</svg>`;
 
 export const LIVE_VIEWS = [
-  { id: 'bloques', label: 'Bloques de avance', hint: 'Progreso pregunta a pregunta', ic: 'grid' },
-  { id: 'panorama', label: 'Panorámica y espejo', hint: 'Mosaico y pantalla en vivo', ic: 'live' },
-  { id: 'red', label: 'Red en vivo', hint: 'Cada residente como un punto que late', ic: 'net' },
-  { id: 'matriz', label: 'Matriz por pregunta', hint: 'Tabla residente × reactivo', ic: 'chart' },
-  { id: 'tarjetas', label: 'Tarjetas detalladas', hint: 'Navegador y bitácora individual', ic: 'users' },
-  { id: 'vigilancia', label: 'Vigilancia y salidas', hint: 'Bloqueos e interrupciones', ic: 'shield' },
-];
+  { id: 'bloques', label: 'Panorámica', hint: 'Todos los residentes, pregunta por pregunta', ic: 'grid' },
+]
 
 /**
  * Panel lateral izquierdo: grado activo arriba, el examen como pasos y el
@@ -173,9 +168,6 @@ export function drawerHTML({
                 <button type="button" data-anf-nav="${s.nav}"${active ? ' aria-current="step"' : ''}>
                   <i aria-hidden="true">${i + 1}</i><span>${esc(s.label)}</span>${s.badge}
                 </button>
-                ${s.id === 'durante' && active ? `<div class="anf-nv-views" role="group" aria-label="Vistas durante el examen">
-                  ${LIVE_VIEWS.map((v) => `<button type="button" class="${liveView === v.id ? 'is-on' : ''}" data-anf-nav="eval:durante:${v.id}" title="${esc(v.hint)}">${ico(v.ic)}<span>${esc(v.label.split(' ')[0])}</span>${v.id === 'vigilancia' && alertCount ? `<em class="anf-nv-badge is-alert">${alertCount}</em>` : ''}</button>`).join('')}
-                </div>` : ''}
               </li>`;
             }).join('')}
           </ol>

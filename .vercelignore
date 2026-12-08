@@ -4,5 +4,7 @@
 .env.local
 .env.*.local
 mockups
-docs/superpowers
-
+docs
+scripts
+README.md
+assets/voz/tester-*.mp3

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - Rama de trabajo: `feat/negatoscopio` (base `c5bb149`).
-- Versión única de caché en todo lo tocado: `?v=20261208e`.
+- Versión única de caché en todo lo tocado: `?v=20261208h`.
 - Sonido: nada de `type: 'square'`, samples `glitch`, ruido `highpass`, ni tonos > 650 Hz sin paso-bajo; cuerpo sub-grave 36–140 Hz. Siempre respetar `getAudioState().muted`.
 - Cero emojis y cero figuras decorativas (anillos giratorios, miras/escuadras, `NX_XRAY`, EKG, donas SVG, espectros falsos, canvas Matrix, `calot-hero.png`) en: `boot.js`, `espera.js`, `docente-entry.js`, `adscrito.js`, `adscrito-dashboard.js`, `exam-lockdown.js`, `exam-review.js`, `negatoscopio.css`.
 - No tocar: `/api/*`, claves de storage, `examOrderFor`, detección anti-trampa, `exam-import.js`, `eval-cinematic.js`, vistas de estudio (`aprende`, `resumenes`, `puem`, `juegos`, `hgr72`).
@@ -41,7 +41,7 @@
   - Patrones prohibidos: `NX_XRAY`, `bo-takeover-canvas`, `calot-hero.png`, `bo-ret-ring`, `bo-dentry-ring`, `bo-dentry-hud`, `hudSpectrum(`, `hudWave(`, `hudEkg(`, `hudSpark(`, `bo-hcard-streak`, `bo-hcard-tiles`, `ID-72`, `EXP · R2-`, `function donut(`, `playCalotEvaluation(`, `icon('`.
   - En `bo-sfx.js`: prohibir `'square'`, `'glitch'`, `highpass`; exigir que `boSfx` contenga `muted()`.
   - En `adscrito.js` `downloadCSV`: prohibir la línea literal `'R2',`.
-  - Versiones: todo `import ... ?v=` y `<link|script ... ?v=` en `index.html` y en `js/` que apunte a los 12 módulos del spec §4.8 debe ser `?v=20261208e`.
+  - Versiones: todo `import ... ?v=` y `<link|script ... ?v=` en `index.html` y en `js/` que apunte a los 12 módulos del spec §4.8 debe ser `?v=20261208h`.
   - `node --check` de cada `.js` tocado (spawn).
 - [ ] **Step 2: Ejecutar y confirmar que falla**
   Run: `node scripts/check-sala-control.mjs`
@@ -157,7 +157,7 @@
 **Files:**
 - Modify: `index.html`, todos los imports listados en spec §4.8, `.vercelignore` (+`docs/superpowers`)
 
-- [ ] **Step 1:** Unificar `?v=20261208e`.
+- [ ] **Step 1:** Unificar `?v=20261208h`.
 - [ ] **Step 2:** Run `node scripts/check-sala-control.mjs` → Expected: `OK · 0 hallazgos`, exit 0.
 - [ ] **Step 3:** Recorrido completo en navegador (portada → espera → examen → entrega; entrada docente → 8 secciones) en escritorio y 390 px.
-- [ ] **Step 4: Commit** `chore(black-ops): versión única 20261208e`
+- [ ] **Step 4: Commit** `chore(black-ops): versión única 20261208h`
