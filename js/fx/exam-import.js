@@ -42,11 +42,14 @@ function loadMammoth() {
   return mammothPromise;
 }
 
-import { docxBlocks } from './docx-read.js?v=20261208d';
+import { docxBlocks } from './docx-read.js?v=20261208e';
 
 const OPT_RE = /^\(?([A-Ha-h])\s*[).:\-–]\s*(.*)$/s;
 const ANS_RE = /^(?:respuesta(?:\s+correcta)?|resp\.?|r|correcta|clave)\s*[:=.\-–]\s*\(?([A-Ha-h])\)?\s*\.?$/i;
-const NUM_RE = /^(?:(?:pregunta|reactivo|caso)\s*(?:n[oº°]\.?\s*)?)?(\d{1,3})\s*(?:[.)\-–:]\s*)+(.*)$/is;
+const NUM_RE = /^(?:(?:pregunta|reactivo|caso)\s*(?:n[oº°]\.?\s*)?)?(\d{1,3})\s*(?:[.)\-–:]\s*)+(?!\d)(?!\s*\d+(?:[.,]\d+)?\s*%)(.*)$/is;
+// Pregunta escrita sin número: lleva «?» o empieza como pregunta
+const QLIKE_RE = /\?|^[¿¡]?\s*(?:cu[aá]l(?:es)?|qu[eé]|c[oó]mo|cu[aá]nt[oa]s?|d[oó]nde|qui[eé]n|por\s*qu[eé]|(?:a|en|con|para|de)\s+qu[eé]|le\s+indicar[ií]a|esta|este|relaciona|si\s+se\s+presenta|mencione|se[ñn]ale|indique)(?![a-záéíóúñü])|,\s*(?:qu[eé]|cu[aá]l(?:es)?|cu[aá]nt[oa]s?)\s+\S+\s+\S+/i;
+const qlike = (t) => QLIKE_RE.test(t) || t.length > 150;
 const KEY_LINE_RE = /^(\d{1,3})\s*[.)\-–:]?\s*\(?([A-Ha-h])\)?\s*\.?$/;
 // Clave global en un párrafo suelto: «la respuesta correcta es siempre el inciso A»,
 // «todas las respuestas correctas son B», «la respuesta será la letra C»…
@@ -187,8 +190,17 @@ function parseBlocks(rawBlocks) {
   let globalKey = -1;
 
   let pendingImg = '';
-  const startQuestion = (stem) => {
-    cur = { stem: stem.trim(), options: [], strong: [], marked: [], answer: -1, answerFrom: '', imgData: pendingImg };
+  const startQuestion = (stem, numbered = false) => {
+    // Caso clínico escrito antes de la pregunta numerada («Al paciente anterior…» → «11. Según…»): va junto
+    const prev = questions[questions.length - 2];
+    if (numbered && cur && cur.options.length === 0 && prev && prev.options.length >= 2 && !/relaciona/i.test(cur.stem)) {
+      cur.stem = `${cur.stem}\n\n${stem.trim()}`;
+      cur.lastPara = stem.trim();
+      return;
+    }
+    // Si la anterior se va a descartar (no tiene incisos), su imagen es de esta pregunta
+    if (cur && questions.length >= 2 && cur.options.length < 2 && cur.imgData && !pendingImg) { pendingImg = cur.imgData; cur.imgData = ''; }
+    cur = { stem: stem.trim(), lastPara: stem.trim(), options: [], strong: [], marked: [], answer: -1, answerFrom: '', imgData: pendingImg };
     pendingImg = '';
     questions.push(cur);
   };
@@ -272,11 +284,27 @@ function parseBlocks(rawBlocks) {
 
     // Pregunta nueva: número escrito, elemento de lista numerada, o texto después de incisos
     const nm = t.match(NUM_RE);
-    if (nm && nm[2].trim()) { startQuestion(nm[2]); continue; }
+    if (nm && nm[2].trim()) { startQuestion(nm[2], true); continue; }
+    // Preguntas e incisos escritos sin número ni letra: tras una pregunta, los renglones cortos son sus incisos
+    // Después de «Relaciona las columnas…» la siguiente pregunta de verdad empieza otra
+    if (cur && /relaciona/i.test(cur.stem) && cur.options.length === 0 && QLIKE_RE.test(t) && !/relaciona/i.test(t)) { startQuestion(t); continue; }
+    if (cur && !b.listId && !/relaciona/i.test(cur.stem)) {
+      const plainOpt = (cur.options.length === 0 ? qlike(cur.lastPara || cur.stem) : cur.plainOpts)
+        && !qlike(t) && t.length <= 160 && cur.options.length < 6;
+      if (plainOpt) {
+        cur.plainOpts = true;
+        cur.options.push(t.replace(MARK_RE, '').trim());
+        cur.strong.push(b.strong);
+        cur.marked.push(MARK_RE.test(t));
+        continue;
+      }
+      if (cur.plainOpts && qlike(t)) { startQuestion(t); continue; }
+    }
     if (listQuestions && b.depth === 1) { startQuestion(t); continue; }
     if (!cur || cur.options.length >= 2) { startQuestion(t); continue; }
     // Si aún no hay incisos, es continuación del enunciado (caso clínico de varios párrafos)
     cur.stem = `${cur.stem}\n${t}`;
+    cur.lastPara = t;
   }
 
   const out = [];
@@ -322,7 +350,7 @@ export async function parseExamFile(file) {
   }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208d');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208e');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

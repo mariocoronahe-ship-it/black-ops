@@ -1,4 +1,4 @@
-import { boSfx } from './bo-sfx.js?v=20261208d';
+import { boSfx } from './bo-sfx.js?v=20261208e';
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const active = new WeakSet();

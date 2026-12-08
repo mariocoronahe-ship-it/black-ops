@@ -2,11 +2,11 @@
 // Secuencia: emblema que se dibuja en la oscuridad → boom y zoom a través del emblema →
 // título que cae letra por letra → cuenta regresiva gigante → estallido y apertura.
 
-import { getEngine, isPortalAudioMuted } from './portal-audio.js?v=20261208d';
-import { sceneFor, drawWaves } from './scenes.js?v=20261208d';
-import { startSceneScore } from './scene-audio.js?v=20261208d';
-import { warmSfx } from './sfx-bank.js?v=20261208d';
-import { voiceForScene } from './voice.js?v=20261208d';
+import { getEngine, isPortalAudioMuted } from './portal-audio.js?v=20261208e';
+import { sceneFor, drawWaves } from './scenes.js?v=20261208e';
+import { startSceneScore } from './scene-audio.js?v=20261208e';
+import { warmSfx } from './sfx-bank.js?v=20261208e';
+import { voiceForScene } from './voice.js?v=20261208e';
 
 export const PORTAL_MODULES = new Set(['juegos', 'recursos', 'stats', 'resumenes', 'repasa', 'hgr72']);
 

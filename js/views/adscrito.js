@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208d';
-import { esc, toast } from '../ui.js?v=20261208d';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208d';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208d';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208d';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208d';
-import { bindFormsImport } from './forms-ui.js?v=20261208d';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208d';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208d';
-import { inkMark } from '../fx/atlas.js?v=20261208d';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208d';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208d';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208d';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208d';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208d';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208d';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208d';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208d';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208d';
-import { mountAsistente } from '../fx/asistente.js?v=20261208d';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208e';
+import { esc, toast } from '../ui.js?v=20261208e';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208e';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208e';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208e';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208e';
+import { bindFormsImport } from './forms-ui.js?v=20261208e';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208e';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208e';
+import { inkMark } from '../fx/atlas.js?v=20261208e';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208e';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208e';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208e';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208e';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208e';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208e';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208e';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208e';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208e';
+import { mountAsistente } from '../fx/asistente.js?v=20261208e';
 export const section = 'adscrito';
 
 let board = {
@@ -1712,7 +1712,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261208d');
+        const rv = await import('../fx/exam-review.js?v=20261208e');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');

@@ -1,12 +1,12 @@
-import { icon } from '../icons.js?v=20261208d';
-import { CATALOGO_RECURSOS as CATALOGO_COMPLETO } from '../data/catalogo_recursos.js?v=20261208d';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208d';
-import { render as renderEscalas, mount as mountEscalas } from './escalas.js?v=20261208d';
-import { esc } from '../ui.js?v=20261208d';
-import { store } from '../store.js?v=20261208d';
-import { playUiSfx } from '../fx/audio.js?v=20261208d';
-import { queueSubPortal, consumeQueuedSubPortal, playSubPortal } from '../fx/portal.js?v=20261208d';
-import * as S from '../scroll.js?v=20261208d';
+import { icon } from '../icons.js?v=20261208e';
+import { CATALOGO_RECURSOS as CATALOGO_COMPLETO } from '../data/catalogo_recursos.js?v=20261208e';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208e';
+import { render as renderEscalas, mount as mountEscalas } from './escalas.js?v=20261208e';
+import { esc } from '../ui.js?v=20261208e';
+import { store } from '../store.js?v=20261208e';
+import { playUiSfx } from '../fx/audio.js?v=20261208e';
+import { queueSubPortal, consumeQueuedSubPortal, playSubPortal } from '../fx/portal.js?v=20261208e';
+import * as S from '../scroll.js?v=20261208e';
 
 export const section = 'atlas';
 

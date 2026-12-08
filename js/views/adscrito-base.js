@@ -1,20 +1,20 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208d';
-import { esc, toast, matchSearch } from '../ui.js?v=20261208d';
-import { inkRing } from '../fx/atlas.js?v=20261208d';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208d';
-import { isDemo } from '../fx/demo-mode.js?v=20261208d';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261208d';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261208d';
-import { topbarHTML } from './anf-topbar.js?v=20261208d';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261208d';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261208d';
-import { formsBotonHTML } from './forms-ui.js?v=20261208d';
-import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261208d';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208d';
-import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261208d';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208e';
+import { esc, toast, matchSearch } from '../ui.js?v=20261208e';
+import { inkRing } from '../fx/atlas.js?v=20261208e';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208e';
+import { isDemo } from '../fx/demo-mode.js?v=20261208e';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261208e';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261208e';
+import { topbarHTML } from './anf-topbar.js?v=20261208e';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261208e';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261208e';
+import { formsBotonHTML } from './forms-ui.js?v=20261208e';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261208e';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208e';
+import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261208e';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
