@@ -8,8 +8,8 @@
    Todo es HTML y CSS; los detalles salen al pasar el dedo/ratón (title).
    ========================================================================== */
 
-import { esc } from '../ui.js?v=20261208h';
-import { examOrderFor } from '../fx/exam-lockdown.js?v=20261208h';
+import { esc } from '../ui.js?v=20261208i';
+import { examOrderFor } from '../fx/exam-lockdown.js?v=20261208i';
 
 const clip = (s, n = 70) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -53,7 +53,7 @@ export function buildDashboard(rows, exam, results) {
     const badBrowser = Boolean(r.browser && !r.browser.allowed);
     if (exam.active && !badBrowser && r.state !== 'entregado' && r.state !== 'sin_entrar') {
       const d = Math.max(0, Math.min(N - 1, Number(r.qIndex) || 0));
-      currentQ = content ? examOrderFor(exam.sessionId, r.id, N)[d] : d;
+      currentQ = content ? examOrderFor(exam.sessionId, r.id, N, content.questions)[d] : d;
     }
     const exits = r.events.filter((e) => e.k === 'salida' || e.k === 'recarga');
     const ints = r.events.filter((e) => e.k === 'interrupcion');

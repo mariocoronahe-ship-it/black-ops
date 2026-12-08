@@ -5,11 +5,12 @@
    avance, sus salidas de pantalla y el tiempo. Se actualiza cada ~2.5 s.
    También abre en otra pestaña (#/adscrito?espejo=ID) a pantalla completa.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208h';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208h';
-import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261208h';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208h';
-import { relatoHTML } from './salidas.js?v=20261208h';
+import { esc } from '../ui.js?v=20261208i';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208i';
+import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261208i';
+import { caseOf } from '../fx/exam-cases.js?v=20261208i';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208i';
+import { relatoHTML } from './salidas.js?v=20261208i';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let el = null;
@@ -122,7 +123,7 @@ function paint() {
   const content = res?.contents?.[meta.grade] || res?.content || null;
   const picks = sameSession ? res?.picks?.[curId] || null : null;
   const n = content?.questions?.length || r.qTotal || lx.questionCount || 0;
-  const order = n ? examOrderFor(lx.sessionId, curId, n) : [];
+  const order = n ? examOrderFor(lx.sessionId, curId, n, content?.questions || null) : [];
   const cur = Math.max(0, Math.min(n - 1, Number(r.qIndex) || 0));
   const orig = order[cur] ?? cur;
   const q = content?.questions?.[orig] || null;
@@ -145,6 +146,7 @@ function paint() {
   const questionHTML = q ? `
     <div class="mx-q ${moved ? 'is-moved' : ''}">
       <p class="mx-q-num">Pregunta ${cur + 1} de ${n}</p>
+      ${(() => { const c = caseOf(content.questions, orig); return c ? `<div class="mx-q-case"><b>Caso clínico (pregunta ${c.from + 1} del Word)</b>\n${esc(c.text)}</div>` : ''; })()}
       <p class="mx-q-stem">${esc(q.stem)}</p>
       ${q.img ? `<figure class="mx-q-img"><img src="/api/examen?img=${esc(q.img)}" alt=""></figure>` : ''}
       <ol class="mx-opts">${optOrder.map((oi, pos) => {

@@ -745,3 +745,12 @@ html.is-hidden-tab .anf-portal * { animation-play-state: paused !important; }
 .anf-hint { margin: -6px 0 4px; font: italic 1.05rem/1.3 'Newsreader', Georgia, serif; color: var(--anf-mut); text-align: center; animation: anf-in .8s var(--anf-ease) 1.5s both; }
 .anf-hint b { color: var(--anf-ink); font-style: normal; font-weight: 600; }
 .anf-login-k { margin: 0 0 12px; font: italic .95rem/1 'Newsreader', Georgia, serif; color: var(--anf-wine); }
+/* Casos clínicos seriados: en el editor de la Dra. y arriba de la pregunta del residente */
+.bo-imp-serie { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 8px; font-size: .9rem; color: #76675a; cursor: pointer; }
+.bo-imp-serie input { margin-top: 3px; accent-color: #8a5a35; }
+.bo-imp-serie.is-on { color: inherit; font-weight: 600; }
+html.nx-on .bo-q-case { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--nx-accent, #c9a26b); background: rgb(255 255 255 / 4%); border-radius: 6px; }
+html.nx-on .bo-q-case > p { margin: 0 0 6px; font-size: .78rem; opacity: .75; }
+html.nx-on .bo-q-case .bo-text-canvas { width: 100%; display: block; font-size: .95rem; opacity: .9; }
+html.nx-on .bo-q-case .bo-q-img { margin: 8px 0 0; }
+.mx-q-case { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid #c9a26b; font-size: .92em; opacity: .85; white-space: pre-line; }

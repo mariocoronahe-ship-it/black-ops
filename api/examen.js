@@ -331,7 +331,8 @@ function cleanQuestions(list) {
     const answer = Math.round(Number(q.answer));
     if (!stem || options.length < 2 || !(answer >= 0 && answer < options.length)) return null;
     const img = /^[a-f0-9]{16,40}$/.test(String(q.img || '')) ? String(q.img) : '';
-    out.push(img ? { stem, options, answer, img } : { stem, options, answer });
+    // serie: continúa el caso clínico de la pregunta anterior (viajan juntas al revolver)
+    out.push({ stem, options, answer, ...(img ? { img } : {}), ...(q.serie && out.length ? { serie: true } : {}) });
   }
   return out.length ? out : null;
 }
@@ -1063,7 +1064,7 @@ export default async function handler(req, res) {
         }
       }
 
-      const publicQs = () => customContent.questions.map((q) => (q.img ? { stem: q.stem, options: q.options, img: q.img } : { stem: q.stem, options: q.options }));
+      const publicQs = () => customContent.questions.map((q) => ({ stem: q.stem, options: q.options, ...(q.img ? { img: q.img } : {}), ...(q.serie ? { serie: true } : {}) }));
 
       if (action === 'questions') {
         if (!(exam.active && !shut && exam.source === 'custom' && sameSession) || !customContent) {

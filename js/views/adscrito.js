@@ -1,22 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208h';
-import { esc, toast } from '../ui.js?v=20261208h';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208h';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208h';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208h';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208h';
-import { bindFormsImport } from './forms-ui.js?v=20261208h';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208h';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261208h';
-import { inkMark } from '../fx/atlas.js?v=20261208h';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208h';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208h';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208h';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208h';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261208h';
-import { envivoMount } from './adscrito-envivo.js?v=20261208h';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208h';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208h';
-import { mountAsistente } from '../fx/asistente.js?v=20261208h';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208i';
+import { esc, toast } from '../ui.js?v=20261208i';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208i';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208i';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208i';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208i';
+import { caseOf } from '../fx/exam-cases.js?v=20261208i';
+import { bindFormsImport } from './forms-ui.js?v=20261208i';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208i';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261208i';
+import { inkMark } from '../fx/atlas.js?v=20261208i';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208i';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208i';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208i';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208i';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261208i';
+import { envivoMount } from './adscrito-envivo.js?v=20261208i';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208i';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208i';
+import { mountAsistente } from '../fx/asistente.js?v=20261208i';
 export const section = 'adscrito';
 
 let board = {
@@ -340,6 +341,7 @@ function importEditorHTML() {
               <span>Pregunta ${qi + 1}${q.answerFrom ? ` · respuesta por ${esc(q.answerFrom)}` : ''}</span>
               <button type="button" class="btn btn-sm btn-ghost" data-bo-imp-del="${qi}">Quitar</button>
             </div>
+            ${qi > 0 ? `<label class="bo-imp-serie ${q.serie ? 'is-on' : ''}"><input type="checkbox" data-bo-imp-serie="${qi}" ${q.serie ? 'checked' : ''}><span>${q.serie ? `Sigue el caso clínico de la pregunta ${caseOf(d.questions, qi)?.from + 1}: le sale junto y en orden, con el caso arriba` : 'Sigue el caso clínico de la pregunta anterior'}</span></label>` : ''}
             <textarea class="input" rows="3" data-bo-imp="stem" data-q="${qi}">${esc(q.stem)}</textarea>
             ${q.imgData || q.img ? `<figure class="bo-imp-img"><img src="${q.imgData ? esc(q.imgData) : `/api/examen?img=${esc(q.img)}`}" alt="Imagen de la pregunta ${qi + 1}"><figcaption><span>Imagen de la pregunta</span><button type="button" class="btn btn-sm btn-ghost" data-bo-imp-imgdel="${qi}">Quitar imagen</button></figcaption></figure>`
               : `<label class="bo-imp-addimg"><span>＋ Agregar imagen (radiografía, foto clínica, TAC…)</span><input type="file" accept="image/*" data-bo-imp-img="${qi}" hidden></label>`}
@@ -352,7 +354,7 @@ function importEditorHTML() {
       </ol>
       <div class="bo-import-actions bo-import-savebar">
         <button type="button" class="btn btn-ghost" data-bo-act="import-cancel">Cancelar</button>
-        <label class="btn btn-ghost bo-file-btn">Leer otro Word<input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>
+        <label class="btn btn-ghost bo-file-btn">Leer otro archivo<input type="file" accept=".docx,.pdf,.txt,.md,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>
         <button type="button" class="btn btn-glow" data-bo-act="import-save" ${!d.questions.length || importBusy ? 'disabled' : ''}>${importBusy ? 'Guardando…' : `Guardar examen (${d.questions.length} preguntas)`}</button>
       </div>
     </div>`;
@@ -370,17 +372,17 @@ function customExamCardHTML(ex) {
         <p class="mono muted">Cargado ${esc(fmtTime(c.uploadedAt))}${c.device ? ` desde ${esc(c.device)}` : ''} · guardado cifrado</p>
         <div class="bo-import-actions">
           <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-edit" ${ex.active ? 'disabled' : ''}>Revisar / editar</button>
-          ${ex.active ? '' : `<label class="btn btn-sm btn-ghost bo-file-btn">${importBusy ? 'Leyendo…' : 'Subir otro Word'}<input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>`}
+          ${ex.active ? '' : `<label class="btn btn-sm btn-ghost bo-file-btn">${importBusy ? 'Leyendo…' : 'Subir otro Word o PDF'}<input type="file" accept=".docx,.pdf,.txt,.md,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>`}
           <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-clear" ${ex.active && ex.source === 'custom' ? 'disabled' : ''}>Borrar examen</button>
         </div>
       </div>`;
   } else {
     body = `
       <div class="bo-import-empty" data-bo-import>
-        <p class="muted">Sube el Word (.docx) con sus preguntas, o el Excel/CSV de Google Forms con columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta». La respuesta correcta se detecta si el inciso está en <b>negritas</b> o con una marca al lado, si hay una línea «Respuesta: C», una hoja de respuestas al final («1-A, 2-C») o una nota como «la respuesta correcta es siempre el inciso A». Antes de guardar podrá revisar y corregir todo.</p>
+        <p class="muted">Sube el Word (.docx) o el PDF con sus preguntas, o el Excel/CSV de Google Forms con columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta». La respuesta correcta se detecta si el inciso está en <b>negritas</b> o con una marca al lado, si hay una línea «Respuesta: C», una hoja de respuestas al final («1-A, 2-C») o una nota como «la respuesta correcta es siempre el inciso A». Antes de guardar podrá revisar y corregir todo.</p>
         <label class="btn btn-glow bo-file-btn">
-          ${importBusy ? 'Leyendo…' : 'Elegir archivo (Word, o Excel/CSV de Google Forms)'}
-          <input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden />
+          ${importBusy ? 'Leyendo…' : 'Elegir archivo (Word, PDF, o Excel/CSV de Google Forms)'}
+          <input type="file" accept=".docx,.pdf,.txt,.md,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden />
         </label>
         ${(() => { const pf = preguntasPendientes(); return pf?.preguntas?.length ? `<button type="button" class="btn btn-glow bo-forms-q" data-bo-act="import-forms">Usar las ${pf.preguntas.length} preguntas de «${esc(pf.titulo)}» (Google Forms)</button>` : ''; })()}
         <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-paste-toggle">${pasteOpen ? 'Ocultar' : 'o pegar el texto'}</button>
@@ -394,7 +396,7 @@ function customExamCardHTML(ex) {
     <div class="ads-sec-head">
       <div>
         <p class="mono ads-kicker">Preguntas de la Dra. Hernández ${gradeFilter === 'ALL' ? 'para R1–R4' : `solo para ${gradeFilter}`}</p>
-        <h2>Subir examen (Word o Google Forms)</h2>
+        <h2>Subir examen (Word, PDF o Google Forms)</h2>
       </div>
     </div>
     ${body}
@@ -623,7 +625,7 @@ const SECTIONS = [
   { id: 'perfiles', title: 'Residentes', sub: 'Detalle, respuestas y temas de cada residente', c: '#8ab4ff' },
   { id: 'vigilancia', title: 'Vigilancia en vivo', sub: 'Salidas de pantalla, interrupciones y bloqueos', c: 'var(--crimson)' },
   { id: 'mensajes', title: 'Mensajes y alertas', sub: 'Escriba a todos o a un residente', c: '#c38bff' },
-  { id: 'consola', title: 'Consola de examen', sub: 'Subir examen (Word o Google Forms), configurar y lanzar', c: '#ff8a5c' },
+  { id: 'consola', title: 'Consola de examen', sub: 'Subir examen (Word, PDF o Google Forms), configurar y lanzar', c: '#ff8a5c' },
 ];
 const secById = (id) => SECTIONS.find((x) => x.id === id) || null;
 function getSec() {
@@ -1175,6 +1177,13 @@ export function mount(root, rerender) {
       rerenderNow();
       return;
     }
+    const serieIn = e.target.closest('[data-bo-imp-serie]');
+    if (serieIn && importDraft) {
+      const q = importDraft.questions[Number(serieIn.dataset.boImpSerie)];
+      if (serieIn.checked) q.serie = true; else delete q.serie;
+      rerenderNow();
+      return;
+    }
     const fileIn = e.target.closest('[data-bo-imp-file]');
     if (fileIn && fileIn.files?.[0]) {
       const file = fileIn.files[0];
@@ -1182,7 +1191,7 @@ export function mount(root, rerender) {
       rerenderNow();
       try {
         const parsed = await parseExamFile(file);
-        loadDraft(parsed, parsed.title || file.name.replace(/\.(docx|txt|md|xlsx|xls|csv)$/i, ''));
+        loadDraft(parsed, parsed.title || file.name.replace(/\.(docx|pdf|txt|md|xlsx|xls|csv)$/i, ''));
       } catch (err) {
         toast(err?.message || 'No se pudo leer el archivo');
       }
@@ -1620,7 +1629,7 @@ export function mount(root, rerender) {
           delete q.imgData;
         }
         const qsList = importDraft.questions
-          .map((q) => ({ stem: String(q.stem || '').trim(), options: q.options.map((o) => String(o || '').trim()), answer: q.answer, ...(q.img ? { img: q.img } : {}) }));
+          .map((q, i) => ({ stem: String(q.stem || '').trim(), options: q.options.map((o) => String(o || '').trim()), answer: q.answer, ...(q.img ? { img: q.img } : {}), ...(q.serie && i > 0 ? { serie: true } : {}) }));
         board = await adm('upload_exam', {
           title: importDraft.title,
           questions: qsList,

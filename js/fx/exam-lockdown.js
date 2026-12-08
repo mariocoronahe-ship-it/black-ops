@@ -5,13 +5,14 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208h';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208h';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208h';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208h';
-import { esc, toast } from '../ui.js?v=20261208h';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208h';
-import { gradeSeal } from './atlas.js?v=20261208h';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208i';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208i';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208i';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208i';
+import { esc, toast } from '../ui.js?v=20261208i';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208i';
+import { gradeSeal } from './atlas.js?v=20261208i';
+import { caseChains, caseOf } from './exam-cases.js?v=20261208i';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -47,9 +48,11 @@ function seededShuffle(arr, seed) {
 }
 
 
-/** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado. */
-export function examOrderFor(sessionId, residentId, n) {
-  return seededShuffle(Array.from({ length: n }, (_, i) => i), `${sessionId}:${residentId}:questions`);
+/** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
+ *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
+export function examOrderFor(sessionId, residentId, n, list = null) {
+  const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
+  return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
 }
 
 /** Orden en que el residente ve los incisos de una pregunta (posición mostrada → inciso original). */
@@ -865,12 +868,13 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       activeSessionId = null;
       return;
     }
-    const order = seededShuffle(list.map((_, i) => i), `${seedStr}:questions`);
+    const order = examOrderFor(exam.sessionId, p.id, list.length, list);
     qs = order.map((orig) => {
       const q = list[orig];
+      const caso = caseOf(list, orig);
       // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
       const opts = seededShuffle(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`);
-      return { orig, stem: q.stem, img: q.img || '', options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
+      return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
   } else {
     // Ya no hay banco predeterminado: sin examen cargado no hay preguntas
@@ -1196,7 +1200,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
             <span>Pregunta ${st.qIdx + 1}</span>
             <button type="button" class="bo-flag-btn ${st.flags[st.qIdx] ? 'is-on' : ''}" data-bo-flag aria-pressed="${st.flags[st.qIdx] ? 'true' : 'false'}">${st.flags[st.qIdx] ? 'Marcada para revisar' : 'Marcar para revisar'}</button>
           </div>
-          <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
+          ${q.caso ? `<section class="bo-q-case" aria-label="Caso clínico">
+            <p class="mono">Caso clínico (las siguientes preguntas son sobre este paciente)</p>
+            <canvas class="bo-text-canvas" data-bo-text data-bo-case data-lh="1.55" role="img" aria-label="Caso clínico"></canvas>
+            ${q.caso.img ? `<figure class="bo-q-img"><img src="/api/examen?img=${encodeURIComponent(q.caso.img)}" alt="Imagen del caso" loading="eager" draggable="false" data-bo-qimg></figure>` : ''}
+          </section>` : ''}
+          <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-bo-stem data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
           ${q.img ? `<figure class="bo-q-img"><img src="/api/examen?img=${encodeURIComponent(q.img)}" alt="Imagen de la pregunta" loading="eager" draggable="false" data-bo-qimg></figure>` : ''}
           <div class="bo-options-list" role="radiogroup" aria-label="Opciones de respuesta">
             ${q.options.map((_, idx) => `
@@ -1220,9 +1229,20 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         </footer>
       </div>
     `;
-    const canvases = examStage.querySelectorAll('canvas[data-bo-text]');
-    canvases[0]._boText = q.stem;
-    q.options.forEach((opt, i) => { canvases[i + 1]._boText = opt; });
+    const caseCanvas = examStage.querySelector('canvas[data-bo-case]');
+    if (caseCanvas) caseCanvas._boText = q.caso.text;
+    examStage.querySelector('canvas[data-bo-stem]')._boText = q.stem;
+    examStage.querySelectorAll('.bo-opt-btn canvas[data-bo-text]').forEach((c, i) => { c._boText = q.options[i]; });
+    // Si la red del hospital corta la imagen, se vuelve a pedir (hasta 4 veces)
+    examStage.querySelectorAll('img[data-bo-qimg]').forEach((im) => {
+      let tries = 0;
+      im.addEventListener('error', () => {
+        if (tries >= 4 || !im.isConnected) return;
+        tries += 1;
+        const base = im.src.replace(/&r=\d+$/, '');
+        setTimeout(() => { if (im.isConnected) im.src = `${base}&r=${tries}`; }, 700 * tries);
+      });
+    });
     lastPaintW = examStage.clientWidth;
     paintAllCanvases(examStage);
     examStage.querySelector('.bo-map-btn.is-current')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });

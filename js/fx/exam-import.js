@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Anfiteatro · Lector del examen de la Dra. Hernández (Word .docx o texto)
+   Anfiteatro · Lector del examen de la Dra. Hernández (Word .docx, PDF o texto)
    Convierte el documento en preguntas { stem, options[], answer } y detecta
    la respuesta correcta por:
      · inciso en negritas (o subrayado / resaltado)
@@ -42,7 +42,8 @@ function loadMammoth() {
   return mammothPromise;
 }
 
-import { docxBlocks } from './docx-read.js?v=20261208h';
+import { docxBlocks } from './docx-read.js?v=20261208i';
+import { markSeries } from './exam-cases.js?v=20261208i';
 
 const OPT_RE = /^\(?([A-Ha-h])\s*[).:\-–]\s*(.*)$/s;
 const ANS_RE = /^(?:respuesta(?:\s+correcta)?|resp\.?|r|correcta|clave)\s*[:=.\-–]\s*\(?([A-Ha-h])\)?\s*\.?$/i;
@@ -329,6 +330,11 @@ function parseBlocks(rawBlocks) {
     if (!(answer >= 0 && answer < q.options.length)) { answer = -1; from = ''; }
     out.push({ stem: q.stem, options: q.options, answer, answerFrom: from, ...(q.imgData ? { imgData: q.imgData } : {}) });
   });
+  markSeries(out);
+  if (rawBlocks.badImgs?.length) {
+    const kinds = [...new Set(rawBlocks.badImgs)].join(', ');
+    warnings.unshift(`${rawBlocks.badImgs.length === 1 ? 'Una imagen del Word está' : `${rawBlocks.badImgs.length} imágenes del Word están`} en formato ${kinds}, que el celular no puede mostrar. Agréguela${rawBlocks.badImgs.length === 1 ? '' : 's'} a mano con «Agregar imagen» en su pregunta (una captura de pantalla sirve).`);
+  }
   return { questions: out, warnings, globalKey: globalKey >= 0 ? String.fromCharCode(65 + globalKey) : null };
 }
 
@@ -348,9 +354,17 @@ export async function parseExamFile(file) {
     });
     return parseBlocks(blocksFromHtml(res.value));
   }
+  if (name.endsWith('.pdf') || file?.type === 'application/pdf') {
+    const { pdfBlocks } = await import('./pdf-read.js?v=20261208i');
+    const res = parseBlocks(await pdfBlocks(await file.arrayBuffer()));
+    if (!res.questions.length) throw new Error('No encontré preguntas con incisos en el PDF. Revise que tenga «1.» y «a)» o suba el Word.');
+    // En PDF el subrayado y el color no se pueden leer con seguridad: la Dra. confirma la correcta
+    res.warnings.unshift('Del PDF no se puede leer qué inciso está subrayado: elija «Todas son la A» o toque la correcta en cada pregunta.');
+    return res;
+  }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208h');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208i');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

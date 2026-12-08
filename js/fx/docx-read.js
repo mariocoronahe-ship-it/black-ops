@@ -127,6 +127,7 @@ export async function docxBlocks(arrayBuffer) {
   if (relDoc) for (const r of relDoc.getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = r.getAttribute('Target');
 
   const imgCache = {};
+  const badImgs = [];
   const imgData = (rid) => {
     const target = rels[rid];
     if (!target) return '';
@@ -135,7 +136,9 @@ export async function docxBlocks(arrayBuffer) {
     const bytes = files[path];
     const ext = (path.split('.').pop() || '').toLowerCase();
     const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' }[ext];
-    if (!bytes || !mime) return (imgCache[path] = '');
+    if (!bytes) return (imgCache[path] = '');
+    // EMF/WMF/TIFF: el navegador no los puede mostrar; se avisa a la Dra. para que la agregue a mano
+    if (!mime) { badImgs.push(ext.toUpperCase()); return (imgCache[path] = ''); }
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return (imgCache[path] = `data:${mime};base64,${btoa(bin)}`);
@@ -201,9 +204,17 @@ export async function docxBlocks(arrayBuffer) {
             else if (xl === 'noBreakHyphen') t = '-';
             else if (xl === 'sym') t = CHECK_SYMS.has(String(attr(x, 'char') || '').toUpperCase()) ? ' ✓' : '';
             else if (xl === 'br' || xl === 'cr') { if (attr(x, 'type') !== 'page') parts.push({ text: '', em: 0, total: 0, img: '' }); continue; }
-            else if (xl === 'drawing' || xl === 'pict' || xl === 'object') {
-              const blip = x.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip')[0];
-              const rid = blip?.getAttributeNS(R, 'embed') || x.getElementsByTagNameNS('urn:schemas-microsoft-com:vml', 'imagedata')[0]?.getAttributeNS(R, 'id');
+            else if (xl === 'drawing' || xl === 'pict' || xl === 'object' || xl === 'AlternateContent') {
+              // Word guarda dos copias (nueva y de respaldo) en AlternateContent: basta la primera
+              const src = xl === 'AlternateContent' ? (kid(x, 'Choice') || kid(x, 'Fallback') || x) : x;
+              const blip = src.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip')[0];
+              const vml = src.getElementsByTagNameNS('urn:schemas-microsoft-com:vml', 'imagedata')[0] || src.getElementsByTagNameNS('urn:schemas-microsoft-com:vml', 'fill')[0];
+              const rid = blip?.getAttributeNS(R, 'embed') || blip?.getAttributeNS(R, 'link') || vml?.getAttributeNS(R, 'id');
+              // Imagen dentro de un cuadro de texto: su texto también cuenta
+              if (xl === 'AlternateContent' || xl === 'drawing') {
+                const tx = [...src.getElementsByTagNameNS(W, 't')].map((n) => n.textContent).join(' ').trim();
+                if (tx) { cur().text += ` ${tx}`; cur().total += tx.replace(/\s/g, '').length; }
+              }
               if (rid && !cur().img) cur().img = imgData(rid);
               continue;
             }
@@ -256,5 +267,6 @@ export async function docxBlocks(arrayBuffer) {
   const size = {};
   blocks.forEach((b) => { if (b.listId) size[b.listId] = (size[b.listId] || 0) + 1; });
   blocks.forEach((b) => { if (b.listId) b.listSize = size[b.listId]; });
+  if (badImgs.length) blocks.badImgs = badImgs;
   return blocks;
 }
