@@ -1,7 +1,7 @@
 /* Hojas de evaluación en el modo demostración: mismas respuestas que /api/examen,
    guardadas en este navegador (sessionStorage). Arranca con capturas de ejemplo del
    mes en curso: unos residentes completos, otros a medias y algunos sin nada. */
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208c';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208d';
 
 const KEY = 'anf:demo:hojas:v2';
 const MAX = { expo_am: 10, atencion: 100, destreza: 100, taller: 10, valores: 100, rp: 100, biblio: 45, protocolo: 100 };

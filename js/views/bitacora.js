@@ -1,7 +1,7 @@
-import { icon } from '../icons.js?v=20261208c';
-import { store, todayISO } from '../store.js?v=20261208c';
-import { esc, modal, toast, fmtDate, placeSeg } from '../ui.js?v=20261208c';
-import * as S from '../scroll.js?v=20261208c';
+import { icon } from '../icons.js?v=20261208d';
+import { store, todayISO } from '../store.js?v=20261208d';
+import { esc, modal, toast, fmtDate, placeSeg } from '../ui.js?v=20261208d';
+import * as S from '../scroll.js?v=20261208d';
 
 export const section = 'bitacora';
 

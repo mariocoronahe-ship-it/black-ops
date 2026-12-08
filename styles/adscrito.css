@@ -3513,3 +3513,8 @@ body[data-perfil="hernandez"] .bo-panel-neural { opacity: 0.35; z-index: 0; }
 .bo-imp-mode-btn:focus-visible { outline: 2px solid #3fb67a; outline-offset: 2px; }
 .bo-imp-mode-note { margin: 0; font-size: .88em; opacity: .78; }
 .bo-imp-mode .bo-import-actions { justify-content: flex-start; }
+
+/* El botón Guardar siempre a la vista mientras revisa las preguntas */
+.bo-import-savebar { position: sticky; bottom: 10px; z-index: 5; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg, #fff) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0,0,0,.14); }

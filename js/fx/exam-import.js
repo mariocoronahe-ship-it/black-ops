@@ -42,9 +42,11 @@ function loadMammoth() {
   return mammothPromise;
 }
 
+import { docxBlocks } from './docx-read.js?v=20261208d';
+
 const OPT_RE = /^\(?([A-Ha-h])\s*[).:\-–]\s*(.*)$/s;
 const ANS_RE = /^(?:respuesta(?:\s+correcta)?|resp\.?|r|correcta|clave)\s*[:=.\-–]\s*\(?([A-Ha-h])\)?\s*\.?$/i;
-const NUM_RE = /^(\d{1,3})\s*[.)\-–:]\s*(.*)$/s;
+const NUM_RE = /^(?:(?:pregunta|reactivo|caso)\s*(?:n[oº°]\.?\s*)?)?(\d{1,3})\s*(?:[.)\-–:]\s*)+(.*)$/is;
 const KEY_LINE_RE = /^(\d{1,3})\s*[.)\-–:]?\s*\(?([A-Ha-h])\)?\s*\.?$/;
 // Clave global en un párrafo suelto: «la respuesta correcta es siempre el inciso A»,
 // «todas las respuestas correctas son B», «la respuesta será la letra C»…
@@ -71,11 +73,14 @@ function blocksFromHtml(html) {
     });
     return Math.min(1, em / total);
   };
+  let listSeq = 0;
   const walk = (node, depth) => {
     for (const el of node.children) {
       const tag = el.tagName.toLowerCase();
       if (tag === 'ol' || tag === 'ul') {
         let i = 0;
+        const listId = ++listSeq;
+        const listSize = [...el.children].filter((x) => x.tagName.toLowerCase() === 'li').length;
         for (const li of el.children) {
           if (li.tagName.toLowerCase() !== 'li') continue;
           // texto propio del <li> sin las sublistas
@@ -83,7 +88,7 @@ function blocksFromHtml(html) {
           clone.querySelectorAll('ol, ul').forEach((x) => x.remove());
           const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
           const img = clone.querySelector('img[src^="data:image"]')?.getAttribute('src') || '';
-          if (text || img) blocks.push({ text, img, strong: emphasisRatio(clone), depth: depth + 1, listIndex: i, ordered: tag === 'ol' });
+          if (text || img) blocks.push({ text, img, strong: emphasisRatio(clone), depth: depth + 1, listIndex: i, ordered: tag === 'ol', listId, listSize });
           i += 1;
           walk(li, depth + 1);
         }
@@ -127,10 +132,53 @@ function blocksFromText(text) {
 }
 
 /**
+ * Incisos escritos en la misma línea: «A) uno B) dos C) tres» o «1. Enunciado a) uno b) dos».
+ * Solo corta si encuentra A y B (mismo tipo de letra y signo) en orden.
+ */
+function splitInline(text) {
+  const t = String(text || '');
+  for (const up of [true, false]) {
+    const L = (i) => (up ? 'ABCDEFGH' : 'abcdefgh')[i];
+    for (const sep of ['\\)', '\\.', ':', '-']) {
+      const cuts = [];
+      let from = 0;
+      for (let i = 0; i < 8; i++) {
+        const re = new RegExp(`(^|\\s)\\(?${L(i)}\\s*${sep}\\s`, 'g');
+        re.lastIndex = from;
+        const m = re.exec(t);
+        if (!m) break;
+        const at = m.index + m[1].length;
+        cuts.push(at);
+        from = at + 2;
+      }
+      if (cuts.length >= 2) {
+        const parts = [];
+        const stem = t.slice(0, cuts[0]).trim();
+        if (stem) parts.push(stem);
+        cuts.forEach((c, k) => parts.push(t.slice(c, cuts[k + 1] ?? t.length).trim()));
+        return parts;
+      }
+    }
+  }
+  return [t];
+}
+
+function expandInline(blocks) {
+  const out = [];
+  for (const b of blocks) {
+    const parts = b.text ? splitInline(b.text) : [b.text];
+    if (parts.length < 2) { out.push(b); continue; }
+    parts.forEach((txt, k) => out.push({ ...b, text: txt, img: k ? '' : b.img, inlineSplit: k > 0 }));
+  }
+  return out;
+}
+
+/**
  * Convierte bloques en preguntas.
  * @returns {{ questions: Array<{stem:string, options:string[], answer:number, answerFrom:string}>, warnings: string[] }}
  */
-function parseBlocks(blocks) {
+function parseBlocks(rawBlocks) {
+  const blocks = expandInline(rawBlocks);
   const questions = [];
   const warnings = [];
   const answerKey = new Map();
@@ -175,8 +223,9 @@ function parseBlocks(blocks) {
         continue;
       }
     }
-    const many = [...t.matchAll(/(\d{1,3})\s*[.)\-–:]\s*\(?([A-Ha-h])\)?(?=[\s,;]|$)/g)];
-    if (many.length >= 3 && many.map((m) => m[0]).join('').length > t.replace(/[\s,;]/g, '').length * 0.7) {
+    const keyBody = t.replace(/^(?:hoja\s+de\s+)?(?:respuestas(?:\s+correctas)?|clave(?:\s+de\s+respuestas)?|soluciones)\s*:?\s*/i, '');
+    const many = [...keyBody.matchAll(/(\d{1,3})\s*[.)\-–:=]?\s*\(?([A-Ha-h])\)?(?=[\s,;.]|$)/g)];
+    if (many.length >= 3 && many.map((m) => m[0].replace(/\s/g, '')).join('').length > keyBody.replace(/[\s,;.]/g, '').length * 0.7) {
       many.forEach((m) => answerKey.set(Number(m[1]), m[2].toUpperCase().charCodeAt(0) - 65));
       inKey = true;
       continue;
@@ -201,12 +250,19 @@ function parseBlocks(blocks) {
 
     // Incisos: «A) texto», o elementos de una sublista de Word
     const om = t.replace(/^\s*(?:\*+|[✓✔✅☑])\s*/, '').match(OPT_RE);
-    const isListOption = listQuestions && b.depth >= 2;
+    // Incisos con viñetas o letras automáticas de Word (sin «A)» escrito): una lista de 2+ renglones
+    // justo después del enunciado son sus incisos
+    const listAsOptions = !listQuestions && b.listId && cur && !b.inlineSplit && (
+      cur.optList === b.listId || (cur.options.length === 0 && b.listSize >= 2 && cur.optList == null));
+    const isListOption = (listQuestions && b.depth >= 2) || listAsOptions;
     if (cur && (om || isListOption)) {
       const txt = om ? om[2].trim() : t;
       const letterIdx = om ? om[1].toUpperCase().charCodeAt(0) - 65 : cur.options.length;
-      if (letterIdx === cur.options.length || isListOption) {
+      // Letras automáticas de Word que siguen contando entre preguntas (e, f, g…): cada pregunta reinicia en A
+      if (om && b.autoLabel === 'letter' && cur.options.length === 0) cur.optBase = letterIdx;
+      if (letterIdx - (cur.optBase || 0) === cur.options.length || isListOption) {
         const mk = MARK_RE.test(txt) || (om && /^\s*(?:\*+|[✓✔✅☑])/.test(t));
+        if (listAsOptions) cur.optList = b.listId;
         cur.options.push(txt.replace(MARK_RE, '').trim());
         cur.strong.push(b.strong);
         cur.marked.push(Boolean(mk));
@@ -251,8 +307,13 @@ function parseBlocks(blocks) {
 export async function parseExamFile(file) {
   const name = String(file?.name || '').toLowerCase();
   if (name.endsWith('.docx')) {
-    const mammoth = await loadMammoth();
     const arrayBuffer = await file.arrayBuffer();
+    // Primero el lector propio (entiende la numeración automática de Word y no necesita internet)
+    try {
+      const own = parseBlocks(await docxBlocks(arrayBuffer));
+      if (own.questions.length) return own;
+    } catch (e) { console.warn('[examen] lector propio de Word falló, uso el de respaldo', e); }
+    const mammoth = await loadMammoth();
     const res = await mammoth.convertToHtml({ arrayBuffer }, {
       styleMap: ['u => u', 'highlight => mark'],
       ignoreEmptyParagraphs: true,
@@ -261,7 +322,7 @@ export async function parseExamFile(file) {
   }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208c');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208d');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

@@ -4,8 +4,8 @@
    Mientras está activo, ninguna llamada a /api/examen sale del teléfono: las responde este
    archivo con una copia en memoria, así que nada de lo que se haga aquí toca los datos reales.
    Dura solo en la pestaña donde se abrió. */
-import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261208c';
-import { demoHojas } from './demo-hojas.js?v=20261208c';
+import { perfilId, isAdscrito, ALL_RESIDENTS, RESIDENTS_BY_GRADE, PERFIL_KEY } from '../perfil.js?v=20261208d';
+import { demoHojas } from './demo-hojas.js?v=20261208d';
 
 const KEY = 'anf:demo';
 const ENDPOINT = '/api/examen';
@@ -48,7 +48,7 @@ async function load() {
     } catch {}
   }
   if (!loading) {
-    loading = import('../data/demo-anfiteatro.js?v=20261208c').then(({ DEMO_SNAPSHOT }) => {
+    loading = import('../data/demo-anfiteatro.js?v=20261208d').then(({ DEMO_SNAPSHOT }) => {
       const copy = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
       // El examen empezó hace unos minutos: los relojes del panel corren de verdad
       shiftTimes(copy, Date.now() - copy.at);
@@ -121,6 +121,26 @@ async function answer(method, url, body) {
       return json({ ...s.board, ok: true, demo: true, serverNow: now });
     }
     if (action === 'sala_link') return json({ ok: true, url: `${location.origin}/?sala=demostracion`, until: now + 8 * 3600000 });
+    // El examen que sube la Dra. durante el ensayo sí se usa en el ensayo (solo en esta pestaña)
+    if (action === 'upload_exam' || action === 'clear_exam') {
+      const want = String(body.grade || 'ALL').toUpperCase();
+      const gs = ['R1', 'R2', 'R3', 'R4'].filter((g) => want === 'ALL' || g === want);
+      if (gs.some((g) => s.board.exams?.[g]?.active)) return json({ ok: false, error: 'exam_active' }, 409);
+      for (const g of gs) {
+        const ex = s.board.exams?.[g];
+        if (!ex) continue;
+        if (action === 'clear_exam') { ex.custom = null; continue; }
+        const qs = Array.isArray(body.questions) ? body.questions : [];
+        const title = String(body.title || 'Examen departamental').slice(0, 80);
+        s.contents[g] = { title, questions: qs.map((q) => ({ stem: q.stem, options: [...q.options], answer: q.answer, ...(q.img ? { img: q.img } : {}) })), uploadedAt: now };
+        ex.custom = { title, count: qs.length, uploadedAt: now, device: 'Ensayo', images: 0 };
+        ex.topicLabel = title;
+        ex.questionCount = qs.length;
+      }
+      const pg = s.board.exam?.targetGrade;
+      if (pg && gs.includes(pg) && s.board.exams?.[pg]) s.board.exam.custom = s.board.exams[pg].custom;
+      return json({ ...s.board, ok: true, demo: true, serverNow: now });
+    }
     if (sim) simAdmin(action, body || {});
     return json({ ...s.board, ok: true, demo: true, serverNow: now });
   }

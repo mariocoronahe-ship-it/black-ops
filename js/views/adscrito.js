@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208c';
-import { esc, toast } from '../ui.js?v=20261208c';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208c';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208c';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208c';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208c';
-import { bindFormsImport } from './forms-ui.js?v=20261208c';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208c';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208c';
-import { inkMark } from '../fx/atlas.js?v=20261208c';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208c';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208c';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208c';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208c';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208c';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208c';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208c';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208c';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208c';
-import { mountAsistente } from '../fx/asistente.js?v=20261208c';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208d';
+import { esc, toast } from '../ui.js?v=20261208d';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208d';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208d';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208d';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208d';
+import { bindFormsImport } from './forms-ui.js?v=20261208d';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208d';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208d';
+import { inkMark } from '../fx/atlas.js?v=20261208d';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208d';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208d';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208d';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208d';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208d';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208d';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208d';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208d';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208d';
+import { mountAsistente } from '../fx/asistente.js?v=20261208d';
 export const section = 'adscrito';
 
 let board = {
@@ -353,8 +353,9 @@ function importEditorHTML() {
               </div>`).join('')}
           </li>`).join('')}
       </ol>
-      <div class="bo-import-actions">
+      <div class="bo-import-actions bo-import-savebar">
         <button type="button" class="btn btn-ghost" data-bo-act="import-cancel">Cancelar</button>
+        <label class="btn btn-ghost bo-file-btn">Leer otro Word<input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>
         <button type="button" class="btn btn-glow" data-bo-act="import-save" ${!d.questions.length || importBusy ? 'disabled' : ''}>${importBusy ? 'Guardando…' : `Guardar examen (${d.questions.length} preguntas)`}</button>
       </div>
     </div>`;
@@ -1711,7 +1712,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261208c');
+        const rv = await import('../fx/exam-review.js?v=20261208d');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1982,7 +1983,10 @@ export function mount(root, rerender) {
         lastSig = boardSig(board);
         importDraft = null;
         formDraft.source = 'custom'; // la consola pasa sola a este examen
-        toast(`Examen guardado cifrado (${qsList.length} preguntas) · listo en la Consola de Mando`);
+        toast(board?.demo
+          ? `Ensayo: examen cargado (${qsList.length} preguntas) solo para este ensayo. Para el examen real, salga del ensayo y súbalo de nuevo.`
+          : `Examen guardado (${qsList.length} preguntas). Ya puede lanzarlo.`);
+        setTimeout(() => root.querySelector('.bo-import-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       } catch (err) {
         const m = String(err?.message || '');
         console.error('[examen] upload_exam falló:', m);
