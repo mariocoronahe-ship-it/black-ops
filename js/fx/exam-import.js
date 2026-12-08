@@ -8,19 +8,36 @@
    Todo pasa en el navegador de la docente; nada se manda hasta que ella guarda.
    ========================================================================== */
 
-const MAMMOTH_URL = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js';
+// Varias copias del lector de Word: si la red del hospital bloquea una, prueba la siguiente
+const MAMMOTH_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',
+  'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+  'https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js',
+];
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    const t = setTimeout(() => { s.remove(); reject(new Error('timeout')); }, 15000);
+    s.onload = () => { clearTimeout(t); window.mammoth ? resolve(window.mammoth) : reject(new Error('vacío')); };
+    s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('bloqueado')); };
+    document.head.appendChild(s);
+  });
+}
 
 let mammothPromise = null;
 function loadMammoth() {
   if (window.mammoth) return Promise.resolve(window.mammoth);
   if (!mammothPromise) {
-    mammothPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = MAMMOTH_URL;
-      s.onload = () => resolve(window.mammoth);
-      s.onerror = () => { mammothPromise = null; reject(new Error('No se pudo cargar el lector de Word (revisa internet)')); };
-      document.head.appendChild(s);
-    });
+    mammothPromise = (async () => {
+      for (const url of MAMMOTH_URLS) {
+        try { return await loadScript(url); } catch { /* siguiente copia */ }
+      }
+      mammothPromise = null;
+      throw new Error('No se pudo abrir el lector de Word. Revise el internet o pegue el texto del examen en el recuadro.');
+    })();
   }
   return mammothPromise;
 }
@@ -244,7 +261,7 @@ export async function parseExamFile(file) {
   }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208b');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208c');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

@@ -12,7 +12,7 @@
      (los R2 en Oncología sí).
    La IA (servidor) solo revisa y sugiere cambios sobre esta propuesta.
    ========================================================================== */
-import { ANCLA, LETRAS, SECTORES } from './data/rol-base.js?v=20261208b';
+import { ANCLA, LETRAS, SECTORES } from './data/rol-base.js?v=20261208c';
 
 const DAY = 86400000;
 const t0 = (iso) => Date.parse(`${iso}T00:00:00Z`);

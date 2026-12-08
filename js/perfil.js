@@ -105,10 +105,6 @@ export function wipeTestersLocalData() {
 }
 
 // ======================= MODOS DE PRUEBA (temporales) =======================
-/* MODO DE PRUEBA (temporal): a estos residentes la opción correcta siempre les sale en A
-   (las preguntas y las demás opciones sí se revuelven). Para apagarlo deja la lista vacía
-   aquí y en TEST_ALWAYS_A de api/examen.js. */
-export const TEST_ALWAYS_A = [];
 
 /* MODO DE PRUEBA (apagado para examen real):
    - Salidas de pantalla y recargas SÍ cuentan y bloquean el examen en el celular.

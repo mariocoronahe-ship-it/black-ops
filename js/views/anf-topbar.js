@@ -3,8 +3,8 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208b';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261208b';
+import { esc } from '../ui.js?v=20261208c';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261208c';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';

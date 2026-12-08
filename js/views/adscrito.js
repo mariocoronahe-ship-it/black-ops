@@ -1,39 +1,24 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208b';
-import { esc, toast } from '../ui.js?v=20261208b';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208b';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208b';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208b';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208b';
-import { bindFormsImport } from './forms-ui.js?v=20261208b';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208b';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208b';
-import { inkMark } from '../fx/atlas.js?v=20261208b';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208b';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208b';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208b';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208b';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208b';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208b';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208b';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208b';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208b';
-import { mountAsistente } from '../fx/asistente.js?v=20261208b';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208c';
+import { esc, toast } from '../ui.js?v=20261208c';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208c';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208c';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208c';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208c';
+import { bindFormsImport } from './forms-ui.js?v=20261208c';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208c';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208c';
+import { inkMark } from '../fx/atlas.js?v=20261208c';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208c';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208c';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208c';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208c';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208c';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208c';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208c';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208c';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208c';
+import { mountAsistente } from '../fx/asistente.js?v=20261208c';
 export const section = 'adscrito';
-
-const TOPIC_OPTIONS = [
-  { id: 'colon',        label: 'Colon y apéndice (R2)' },
-  { id: 'recto',        label: 'Recto y ano (R2)' },
-  { id: 'delgado',      label: 'Intestino delgado (R2)' },
-  { id: 'estomago',     label: 'Estómago y duodeno (R2)' },
-  { id: 'esofago',      label: 'Esófago y hiato (R2)' },
-  { id: 'pared',        label: 'Pared abdominal y hernias (R2)' },
-  { id: 'neoplasias',   label: 'Oncología quirúrgica (R2)' },
-  { id: 'piel',         label: 'Piel y tejidos blandos (R2)' },
-  { id: 'quemaduras',   label: 'Quemaduras (R2)' },
-  { id: 'hepatobiliar', label: 'Hepatobiliar (R2)' },
-  { id: 'trauma',       label: 'Trauma y abdomen agudo (R2)' },
-  { id: 'todos_r2',     label: 'Examen Departamental R2 (Todos los módulos)' },
-];
 
 let board = {
   configured: true,
@@ -296,9 +281,10 @@ function downloadCSV(rows, detail = null) {
 }
 
 // Por defecto: si hay examen cargado, se usa ese
+// Ya no hay banco predeterminado: siempre se usa el examen que subió la Dra.
 function useCustomSource(ex) {
   if (ex.active) return ex.source === 'custom';
-  return Boolean(ex.custom) && formDraft.source !== 'banco';
+  return Boolean(ex.custom);
 }
 
 function fmtTime(ts) {
@@ -340,7 +326,15 @@ function importEditorHTML() {
         ${d.questions.length} preguntas leídas · ${missing ? `<b>${missing} sin respuesta correcta</b> — tóquela abajo` : 'todas tienen respuesta correcta'}
       </p>
       ${d.globalKey ? `<p class="mono bo-import-summary is-ok">Clave global detectada: inciso ${esc(d.globalKey)}</p>` : ''}
-      ${missing ? `<div class="bo-import-actions"><button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-fill-a">Marcar A como correcta en las ${missing} que faltan</button></div>` : ''}
+      <div class="bo-imp-mode" role="group" aria-label="Cómo marcar la respuesta correcta">
+        <p class="bo-imp-mode-q">¿Cuál es la correcta en su Word?</p>
+        <div class="bo-imp-mode-opts">
+          <button type="button" class="bo-imp-mode-btn" aria-pressed="${d.mode === 'a'}" data-bo-act="import-all-a"><b>Todas son la A</b><span>Escribí la correcta siempre en el inciso A</span></button>
+          <button type="button" class="bo-imp-mode-btn" aria-pressed="${d.mode !== 'a'}" data-bo-act="import-manual"><b>La marco yo en cada una</b><span>Toque la letra correcta en cada pregunta de abajo</span></button>
+        </div>
+        <p class="bo-imp-mode-note">A cada residente le salen las preguntas y los incisos en otro orden, así que la correcta no le aparecerá siempre en la A.</p>
+        ${missing && d.mode !== 'a' ? `<div class="bo-import-actions"><button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-fill-a">Poner la A solo en las ${missing} que faltan</button></div>` : ''}
+      </div>
       ${d.warnings.length ? `<ul class="bo-import-warn mono">${d.warnings.slice(0, 6).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
       <ol class="bo-import-list">
         ${d.questions.map((q, qi) => `
@@ -378,6 +372,7 @@ function customExamCardHTML(ex) {
         <p class="mono muted">Cargado ${esc(fmtTime(c.uploadedAt))}${c.device ? ` desde ${esc(c.device)}` : ''} · guardado cifrado</p>
         <div class="bo-import-actions">
           <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-edit" ${ex.active ? 'disabled' : ''}>Revisar / editar</button>
+          ${ex.active ? '' : `<label class="btn btn-sm btn-ghost bo-file-btn">${importBusy ? 'Leyendo…' : 'Subir otro Word'}<input type="file" accept=".docx,.txt,.md,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" data-bo-imp-file hidden /></label>`}
           <button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-clear" ${ex.active && ex.source === 'custom' ? 'disabled' : ''}>Borrar examen</button>
         </div>
       </div>`;
@@ -1046,7 +1041,7 @@ function renderInner() {
       </div>
     </div>
 
-    <div class="bo-config-grid${useCustomSource(ex) ? ' is-4' : ''}">
+    <div class="bo-config-grid is-4">
       <label class="bo-field">
         <span class="mono">Grado a evaluar</span>
         <select class="input" data-bo-cfg="targetGrade">
@@ -1057,25 +1052,10 @@ function renderInner() {
           <option value="R4" ${targetGrade === 'R4' ? 'selected' : ''}>Solo R4 · Cuarto Año (${RESIDENTS_BY_GRADE.R4.length})</option>
         </select>
       </label>
-      <label class="bo-field">
+      <div class="bo-field">
         <span class="mono">Preguntas</span>
-        <select class="input" data-bo-cfg="source">
-          <option value="banco" ${useCustomSource(ex) ? '' : 'selected'}>Banco CALOT (por tema)</option>
-          ${ex.custom ? `<option value="custom" ${useCustomSource(ex) ? 'selected' : ''}>${esc(ex.custom.title)} (${ex.custom.count})</option>` : ''}
-        </select>
-      </label>
-      ${useCustomSource(ex) ? '' : `<label class="bo-field">
-        <span class="mono">Módulo del examen</span>
-        <select class="input" data-bo-cfg="topic">
-          ${TOPIC_OPTIONS.map((t) => `<option value="${t.id}" ${formDraft.topic === t.id ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
-        </select>
-      </label>
-      <label class="bo-field">
-        <span class="mono">Reactivos</span>
-        <select class="input" data-bo-cfg="questionCount">
-          ${[10, 15, 20, 25, 30].map((n) => `<option value="${n}" ${Number(formDraft.questionCount) === n ? 'selected' : ''}>${n} preguntas</option>`).join('')}
-        </select>
-      </label>`}
+        <p class="input bo-src-fixed ${ex.custom ? '' : 'is-missing'}">${ex.custom ? `${esc(ex.custom.title)} (${ex.custom.count} preguntas)` : 'Aún no hay examen: súbalo en el recuadro de arriba'}</p>
+      </div>
       <label class="bo-field">
         <span class="mono">Tiempo límite</span>
         <select class="input" data-bo-cfg="durationMin">
@@ -1096,7 +1076,8 @@ function renderInner() {
     <div class="bo-launch-bar">
       ${!ex.active ? `
         ${(() => { const busy = liveLanes().filter((g) => targetGrade === 'ALL' || g === targetGrade); return busy.length ? `<p class="bx-lane-warn">Ya hay examen en curso en ${busy.join(', ')}. ${targetGrade === 'ALL' ? 'Si lo inicia para todos, se reemplaza.' : ''}</p>` : (liveLanes().length ? `<p class="bx-lane-ok">Corre al mismo tiempo que ${liveLanes().join(', ')} · cada grado tiene su propio examen.</p>` : ''); })()}
-        <button type="button" class="btn btn-glow lg bo-launch-btn" data-bo-act="launch">
+        ${ex.custom ? '' : '<p class="bx-lane-warn">Para iniciar, primero suba el examen en Word en el recuadro «Subir examen».</p>'}
+        <button type="button" class="btn btn-glow lg bo-launch-btn" data-bo-act="launch"${ex.custom ? '' : ' aria-disabled="true"'}>
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
@@ -1449,6 +1430,7 @@ export function mount(root, rerender) {
       questions: parsed.questions.map((q) => ({ ...q, options: [...q.options] })),
       warnings: parsed.warnings || [],
       globalKey: parsed.globalKey || null,
+      mode: String(parsed.globalKey || '').toUpperCase() === 'A' ? 'a' : 'manual',
     };
     if (!importDraft.questions.length) {
       toast('No encontré preguntas. Revisa que cada inciso empiece con A), B), C)…');
@@ -1729,7 +1711,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261208b');
+        const rv = await import('../fx/exam-review.js?v=20261208c');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -1745,6 +1727,7 @@ export function mount(root, rerender) {
       const [qi, oi] = pickBtn.dataset.boImpPick.split(':').map(Number);
       importDraft.questions[qi].answer = oi;
       importDraft.questions[qi].answerFrom = 'selección manual';
+      importDraft.mode = 'manual';
       rerenderNow();
       return;
     }
@@ -1921,6 +1904,30 @@ export function mount(root, rerender) {
       rerenderNow();
       return;
     }
+    if (act === 'import-all-a' && importDraft) {
+      importDraft.questions.forEach((q) => {
+        if (q.answerFrom !== 'todas son la A') { q.prevAnswer = q.answer; q.prevFrom = q.answerFrom; }
+        q.answer = 0; q.answerFrom = 'todas son la A';
+      });
+      importDraft.mode = 'a';
+      rerenderNow();
+      return;
+    }
+    if (act === 'import-manual' && importDraft) {
+      // Regresa a lo que se leyó del Word (o vacío) para que ella marque cada una
+      importDraft.questions.forEach((q) => {
+        if (q.answerFrom === 'clave global') { q.answer = undefined; q.answerFrom = ''; }
+        if (q.answerFrom === 'todas son la A') {
+          q.answer = 'prevAnswer' in q ? q.prevAnswer : undefined;
+          if (q.prevFrom === 'clave global') q.answer = undefined;
+          q.answerFrom = q.answer >= 0 ? (q.prevFrom || 'el Word') : '';
+          delete q.prevAnswer; delete q.prevFrom;
+        }
+      });
+      importDraft.mode = 'manual';
+      rerenderNow();
+      return;
+    }
     if (act === 'import-fill-a' && importDraft) {
       importDraft.questions.forEach((q) => {
         if (!(q.answer >= 0)) { q.answer = 0; q.answerFrom = 'A en las que faltaban'; }
@@ -2017,10 +2024,10 @@ export function mount(root, rerender) {
     }
 
     if (act === 'launch') {
-      const topicObj = TOPIC_OPTIONS.find((t) => t.id === formDraft.topic) || TOPIC_OPTIONS[0];
       const tg = formDraft.targetGrade || gradeFilter || 'ALL';
       const tex = tg === 'ALL' ? viewEx() : laneEx(tg);
-      const custom = useCustomSource(tex);
+      if (!tex.custom) { toast('Primero suba el examen en Word (recuadro «Subir examen»)'); root.querySelector('.bo-import-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      const custom = true;
       const busy = liveLanes().filter((g) => tg === 'ALL' || g === tg);
       if (busy.length && !window.confirm(`Ya hay un examen en curso en ${busy.join(', ')}. ¿Reemplazarlo con el nuevo?`)) return;
       const whoLabel = tg === 'ALL' ? 'todos los grados (R1–R4)' : `el grupo ${tg}`;
@@ -2028,11 +2035,9 @@ export function mount(root, rerender) {
       try {
       board = await adm('launch', {
         grade: tg,
-        source: custom ? 'custom' : 'banco',
+        source: 'custom',
         targetGrade: tg,
-        topic: topicObj.id,
-        topicLabel: custom ? tex.custom?.title : `${topicObj.label}${tg !== 'ALL' ? ` · ${tg}` : ''}`,
-        questionCount: Number(formDraft.questionCount) || 15,
+        topicLabel: tex.custom.title,
         durationMin: Number(formDraft.durationMin) || 20,
         strictMode: formDraft.strictMode || '2strikes',
         exitSound: formDraft.strictMode !== 'silent' && formDraft.exitSound !== 'off',
@@ -2043,7 +2048,7 @@ export function mount(root, rerender) {
       }
       lastSig = boardSig(board);
       boSfx('launch');
-      toast(`Examen iniciado para ${whoLabel}: ${custom ? tex.custom?.title : topicObj.label}`);
+      toast(`Examen iniciado para ${whoLabel}: ${tex.custom.title}`);
       keep();
       return;
     }

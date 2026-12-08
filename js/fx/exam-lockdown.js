@@ -5,15 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261208b';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208b';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208b';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208b';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208b';
-import { esc, toast } from '../ui.js?v=20261208b';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208b';
-import { gradeSeal } from './atlas.js?v=20261208b';
-import { isDemo } from './demo-mode.js?v=20261208b';
+import { store, questions, loadStoreData } from '../store.js?v=20261208c';
+import { perfil, perfilId, isAdscrito, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208c';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208c';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208c';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208c';
+import { esc, toast } from '../ui.js?v=20261208c';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208c';
+import { gradeSeal } from './atlas.js?v=20261208c';
+import { isDemo } from './demo-mode.js?v=20261208c';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -58,16 +58,8 @@ function seededShuffle(arr, seed) {
   return out;
 }
 
-// Modos de prueba (TEST_ALWAYS_A, TEST_MULTI_TAB): viven juntos en js/perfil.js
-export { TEST_ALWAYS_A, TEST_MULTI_TAB };
-
-/** Opciones revueltas por residente; en modo de prueba la correcta queda primero (A). */
-function orderOptions(items, seed, correctFirst, isCorrect) {
-  if (!correctFirst) return seededShuffle(items, seed);
-  const right = items.filter(isCorrect);
-  if (right.length !== 1) return seededShuffle(items, seed);
-  return [right[0], ...seededShuffle(items.filter((x) => !isCorrect(x)), seed)];
-}
+// Modo de prueba (TEST_MULTI_TAB): vive en js/perfil.js
+export { TEST_MULTI_TAB };
 
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado. */
 export function examOrderFor(sessionId, residentId, n) {
@@ -110,74 +102,6 @@ let entryShutFor = null;
 export async function adminExamAction(action, extra = {}) {
   const code = perfilCode();
   return apiPost({ action, code, ...extra });
-}
-
-let cachedPool = null;
-async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
-  if (!cachedPool) {
-    const items = [];
-    try {
-      const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261208b'),
-        import('../data/juegos_drive_v1.js?v=20261208b'),
-        import('../data/juegos_drive_v2.js?v=20261208b'),
-      ]);
-      const rawBlitz = [
-        ...(argos.EXTRA_BLITZ_QUESTIONS || []),
-        ...(v1.DRIVE_V1?.blitz || []),
-        ...(v2.DRIVE_V2?.blitz || []),
-      ];
-      for (const b of rawBlitz) {
-        const opts = b.opts || b.options || [];
-        if (opts.length < 2) continue;
-        items.push({
-          id: b.id || '',
-          topicId: b.topicId || b.tema || 'todos_r2',
-          stem: b.q || b.stem || b.prompt || '',
-          options: opts,
-          answer: typeof b.ans === 'number' ? b.ans : (typeof b.answer === 'number' ? b.answer : 0),
-          explanation: b.exp || b.explanation || '',
-        });
-      }
-    } catch {}
-    cachedPool = items;
-  }
-
-  let filtered = cachedPool;
-  if (topic && topic !== 'todos_r2') {
-    const byTopic = cachedPool.filter((q) =>
-      q.topicId === topic ||
-      String(q.topicId || '').toLowerCase().includes(topic)
-    );
-    if (byTopic.length >= 5) filtered = byTopic;
-  }
-
-  // Deduplicar por enunciado
-  const seen = new Set();
-  const unique = [];
-  for (const q of filtered) {
-    const k = String(q.stem || '').trim().slice(0, 120);
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    unique.push(q);
-  }
-
-  const picked = seededShuffle(unique, `${seedStr}:questions`).slice(0, count);
-  // Revolver también el orden de los incisos para cada residente
-  return picked.map((q, idx) => {
-    const indexedOpts = (q.options || []).map((txt, i) => ({
-      txt: String(txt).replace(/^[A-Da-d][).:\-]\s*/, ''),
-      isCorrect: i === q.answer,
-    }));
-    const shuffledOpts = orderOptions(indexedOpts, `${seedStr}:opts:${idx}`, correctFirst, (o) => o.isCorrect);
-    return {
-      id: q.id || `q-${idx}`,
-      stem: q.stem,
-      options: shuffledOpts.map((o) => o.txt),
-      answer: shuffledOpts.findIndex((o) => o.isCorrect),
-      explanation: q.explanation || '',
-    };
-  });
 }
 
 let mounted = false;
@@ -301,7 +225,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261208b');
+    const m = await import('./exam-review.js?v=20261208c');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -429,7 +353,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261208b').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261208c').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -1018,11 +942,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   if (isCustom) {
     // Examen cargado por la docente: el servidor manda enunciados e incisos SIN la respuesta correcta
     let list = null;
-    let testKey = null; // solo llega en modo de prueba (TEST_ALWAYS_A)
     for (let tries = 0; tries < 40 && root.isConnected && !list; tries++) {
       try {
         const r = await apiPost({ action: 'questions', id: p.id, name: p.name, sessionId: exam.sessionId, browser: BROWSER });
-        if (Array.isArray(r?.questions) && r.questions.length) { list = r.questions; testKey = Array.isArray(r.testKey) ? r.testKey : null; }
+        if (Array.isArray(r?.questions) && r.questions.length) list = r.questions;
       } catch {}
       if (!list) await new Promise((res) => setTimeout(res, 1500));
     }
@@ -1035,12 +958,16 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const order = seededShuffle(list.map((_, i) => i), `${seedStr}:questions`);
     qs = order.map((orig) => {
       const q = list[orig];
-      const key = testKey && TEST_ALWAYS_A.includes(p.id) ? testKey[orig] : null;
-      const opts = orderOptions(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`, key != null, (o) => o.i === key);
+      // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
+      const opts = seededShuffle(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`);
       return { orig, stem: q.stem, img: q.img || '', options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
   } else {
-    qs = await buildQuestionPool(exam.topic, exam.questionCount || 15, seedStr, TEST_ALWAYS_A.includes(p.id));
+    // Ya no hay banco predeterminado: sin examen cargado no hay preguntas
+    toast('Este examen no tiene preguntas cargadas. Avisa a la Dra. Hernández.');
+    closeLockdownOverlay();
+    activeSessionId = null;
+    return;
   }
   if (!root.isConnected) return;
   const examStage = root.querySelector('[data-bo-exam]');
@@ -1528,7 +1455,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261208b').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261208c').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;

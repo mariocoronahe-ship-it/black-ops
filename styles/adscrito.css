@@ -3502,3 +3502,14 @@ body[data-perfil="hernandez"] .bo-panel-neural { opacity: 0.35; z-index: 0; }
 .bo-panel .bo-sec-title { font-family: 'Space Grotesk', var(--font-sans, sans-serif); text-transform: uppercase; letter-spacing: 0.05em; }
 .bo-panel .bo-sec-tab, .bo-panel .bo-sec-back { border-radius: 0 !important; }
 .bo-panel:not(.is-sec-inicio) .ads-hero.is-compact { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Subir examen: elegir cómo se marca la correcta */
+.bo-imp-mode { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, currentColor 5%, transparent); border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.bo-imp-mode-q { margin: 0; font-weight: 700; }
+.bo-imp-mode-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.bo-imp-mode-btn { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bo-imp-mode-btn span { font-size: .86em; opacity: .72; }
+.bo-imp-mode-btn[aria-pressed="true"] { border-color: #3fb67a; background: color-mix(in srgb, #3fb67a 14%, transparent); }
+.bo-imp-mode-btn:focus-visible { outline: 2px solid #3fb67a; outline-offset: 2px; }
+.bo-imp-mode-note { margin: 0; font-size: .88em; opacity: .78; }
+.bo-imp-mode .bo-import-actions { justify-content: flex-start; }

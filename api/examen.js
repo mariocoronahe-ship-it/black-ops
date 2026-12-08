@@ -34,8 +34,6 @@ const imgKey = (id) => `blackops:examen:img:${id}`;
 const imgCode = (id) => `BLACKOPS-EXAM-IMG-${id}`;
 const MAX_IMG_CHARS = 420000;
 
-/* MODO DE PRUEBA (apagado para examen real). */
-const TEST_ALWAYS_A = new Set([]);
 const TEST_MULTI_TAB = false;
 const ADMIN_CODES = new Set(['1234', 'he', '12']);
 const VALID_R2 = new Set([
@@ -805,7 +803,8 @@ export default async function handler(req, res) {
 
         if (action === 'launch') {
           const sessionId = `ex-${now}`;
-          const useCustom = body.source === 'custom';
+          // Ya no hay banco predeterminado: solo se lanza el examen que subió la Dra.
+          const useCustom = true;
           const contents = {};
           if (useCustom) {
             for (const g of targets) {
@@ -1083,8 +1082,6 @@ export default async function handler(req, res) {
           exam: pub(exam),
           me: derive(r, exam),
           questions: publicQs(),
-          // Modo de prueba: solo a estos residentes se les manda la clave para poner la correcta en A
-          ...(TEST_ALWAYS_A.has(id) ? { testKey: customContent.questions.map((q) => q.answer) } : {}),
         });
       }
 
