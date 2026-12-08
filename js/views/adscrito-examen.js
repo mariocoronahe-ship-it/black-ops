@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261207b';
+import { esc } from '../ui.js?v=20261208b';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -324,7 +324,7 @@ export function buildResults(rows, results, gradeOf) {
   };
 }
 
-export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, reviewHTMLFor = () => '', saved = true } = {}) {
+export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, reviewHTMLFor = () => '', saved = true, title = null } = {}) {
   const m = buildResults(rows, results, gradeOf);
   if (!m.people.length) {
     return `<section class="ex-empty">
@@ -341,7 +341,7 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
     <header class="ex-res-head">
       <div>
         <p class="ex-kick">Resultados y análisis visual</p>
-        <h2>${esc(ex.topicLabel || 'Evaluación')}</h2>
+        <h2>${esc(title || ex.topicLabel || 'Evaluación')}</h2>
         <p class="ex-sub">${ex.active ? 'Examen en curso: las gráficas se actualizan en tiempo real conforme entregan.' : 'Evaluación finalizada.'} ${saved ? 'Las calificaciones quedan registradas automáticamente en el Expediente de cada residente.' : ''}</p>
       </div>
     </header>

@@ -1029,3 +1029,13 @@ html.anf-dark body .anf-alert.is-done { --k: #2fd08a; }
 html.anf-dark .sx-item { background: rgb(255 255 255 / 4%); color: #ece6dc; }
 html.anf-dark .sx-item.is-hot { background: rgb(255 90 110 / 9%); }
 html.anf-dark .sx-sum, html.anf-dark .sx-back.is-change { color: #ff8a9a; }
+
+/* ---------- Pestañita del panel: en tabletas no tapa el contenido ---------- */
+@media (max-width: 1280px) {
+  .anf-rail-tab { left: 0; width: 26px; padding: 10px 0; border-left: 0; border-radius: 0 14px 14px 0; gap: 4px; }
+  .anf-rail-tab svg { width: 15px; height: 15px; }
+  .anf-rail-tab:hover { transform: translate(0, -50%); }
+}
+
+/* ---------- Etiqueta «1 salida» en tarjetas: letra blanca sobre rojo ---------- */
+:root:not(.anf-dark) body .bo-rc.has-exits .bo-rc-ex:not(#_) { color: #fff !important; background: #b3263e !important; }

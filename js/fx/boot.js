@@ -1,12 +1,12 @@
-import { store } from '../store.js?v=20261207b';
-import { esc } from '../ui.js?v=20261207b';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261207b';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261207b';
-import { scrambleText } from './bo-scramble.js?v=20261207b';
-import { playAssemble } from './anf-assemble.js?v=20261207b';
-import { gradeSeal } from './atlas.js?v=20261207b';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261207b';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261207b';
+import { store } from '../store.js?v=20261208b';
+import { esc, matchSearch } from '../ui.js?v=20261208b';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208b';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208b';
+import { scrambleText } from './bo-scramble.js?v=20261208b';
+import { playAssemble } from './anf-assemble.js?v=20261208b';
+import { gradeSeal } from './atlas.js?v=20261208b';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261208b';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208b';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -17,7 +17,7 @@ import {
   markBody,
   doctorTitle,
   TEST_MULTI_TAB,
-} from '../perfil.js?v=20261207b';
+} from '../perfil.js?v=20261208b';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'calot:rol';
@@ -53,10 +53,8 @@ export function renderPulsingCoreHTML({ isOrbit = false } = {}) {
 
 function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
   const list = RESIDENTS_BY_GRADE[grade] || [];
-  const q = String(query || '').trim().toLowerCase();
-  const filtered = q
-    ? list.filter((r) => `${r.name} ${r.short} ${r.num}`.toLowerCase().includes(q))
-    : list;
+  const q = String(query || '').trim();
+  const filtered = q ? list.filter((r) => matchSearch(`${r.name} ${r.short} ${r.num}`, q)) : list;
 
   if (!filtered.length) {
     return `<div class="nx-rstatus" style="grid-column:1/-1;padding:28px 0">Sin coincidencias para "${esc(query)}"</div>`;

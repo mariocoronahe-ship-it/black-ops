@@ -1,14 +1,14 @@
 // Expediente · pestaña «Hojas»: la Dra. captura las hojas de evaluación mensuales
 // que le entregan los residentes en papel (calificación y quién evaluó), más el
 // examen de cada seminario. El concentrado del mes pasa solo a la ficha del residente.
-import { ALL_RESIDENTS } from '../perfil.js?v=20261207b';
-import { esc, toast } from '../ui.js?v=20261207b';
-import { boSfx } from '../fx/bo-sfx.js?v=20261207b';
-import { rec, updateExp } from '../expediente.js?v=20261207b';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208b';
+import { esc, toast } from '../ui.js?v=20261208b';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208b';
+import { rec, updateExp } from '../expediente.js?v=20261208b';
 import {
   HOJAS, SEMINARIOS, mesActual, mesAnterior, mesSiguiente, mesNombre,
   concentrado, avance, a10, hojasDelMes, capturarHoja, capturarExamen,
-} from '../hojas.js?v=20261207b';
+} from '../hojas.js?v=20261208b';
 
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
@@ -174,7 +174,7 @@ export function bindHojasTab(root, go) {
       if (t.matches('[data-ha-ex]')) {
         const raw = t.value.trim().replace(',', '.');
         const v = raw === '' ? '' : Number(raw);
-        if (v !== '' && (!Number.isFinite(v) || v < 0 || v > 10)) { toast('El examen va de 0 a 10'); return; }
+        if (v !== '' && (!Number.isFinite(v) || v < 0 || v > 10)) { toast('El examen va de 0 a 10'); go(); return; }
         apply(rid, await capturarExamen(rid, mes, t.dataset.haEx, v));
       } else if (t.matches('[data-ha-cal], [data-ha-who]')) {
         const tipo = t.dataset.haCal || t.dataset.haWho;
@@ -185,7 +185,7 @@ export function bindHojasTab(root, go) {
         const raw = String(calEl?.value || '').trim().replace(',', '.');
         if (raw === '' && t === whoEl) return; // el evaluador se guarda junto con la calificación
         const v = raw === '' ? '' : Number(raw);
-        if (v !== '' && (!Number.isFinite(v) || v < 0 || v > h.max)) { toast(`${h.nombre} va de 0 a ${h.max}`); return; }
+        if (v !== '' && (!Number.isFinite(v) || v < 0 || v > h.max)) { toast(`${h.nombre} va de 0 a ${h.max}; no se guardó`); go(); return; }
         apply(rid, await capturarHoja(rid, mes, tipo, v, String(whoEl?.value || '').trim()));
       } else return;
     } catch { toast('No se pudo guardar. Revisa la conexión.'); return; }

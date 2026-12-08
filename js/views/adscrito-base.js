@@ -1,19 +1,20 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261207b';
-import { esc, toast } from '../ui.js?v=20261207b';
-import { inkRing } from '../fx/atlas.js?v=20261207b';
-import { boSfx } from '../fx/bo-sfx.js?v=20261207b';
-import { isDemo } from '../fx/demo-mode.js?v=20261207b';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261207b';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261207b';
-import { topbarHTML } from './anf-topbar.js?v=20261207b';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261207b';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261207b';
-import { formsBotonHTML } from './forms-ui.js?v=20261207b';
-import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261207b';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261207b';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208b';
+import { esc, toast, matchSearch } from '../ui.js?v=20261208b';
+import { inkRing } from '../fx/atlas.js?v=20261208b';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208b';
+import { isDemo } from '../fx/demo-mode.js?v=20261208b';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261208b';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261208b';
+import { topbarHTML } from './anf-topbar.js?v=20261208b';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261208b';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261208b';
+import { formsBotonHTML } from './forms-ui.js?v=20261208b';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261208b';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208b';
+import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261208b';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
@@ -94,7 +95,9 @@ function load() {
   if (state) return state;
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
-  state = s && Array.isArray(s.sessions) ? s : { sessions: seedSessions(), events: seedEvents(), anchor: { date: todayISO(), group: 'A' }, puem: '' };
+  state = s && Array.isArray(s.sessions) ? s : { sessions: seedSessions(), events: seedEvents(), anchor: null, puem: '' };
+  // Sin ajuste manual de la Dra., el grupo del día sale del ancla del rol (antes se suponía «hoy = A»)
+  if (!state.anchor?.manual) state.anchor = { date: ANCLA.fecha, group: ANCLA.letra };
   if (!s) save();
   return state;
 }
@@ -112,7 +115,9 @@ export function groupOn(s) {
   const n = ((dayNum(s) - dayNum(st.anchor.date)) % 4 + 4) % 4;
   return GROUPS[(base + n) % 4];
 }
-const membersOf = (g) => ALL_RESIDENTS.filter((r) => r.guardia === g);
+// Bajas y residentes en La Quebrada no hacen guardia aquí (ver rol-base.js)
+const fuera = (r) => ROL_NOV_2026.noCuentan.some((x) => x.grado === r.grade && matchSearch(`${r.name} ${r.short}`, x.nombre));
+const membersOf = (g) => ALL_RESIDENTS.filter((r) => r.guardia === g && !fuera(r));
 function statusOf(r, s = todayISO()) {
   if (r.guardia === groupOn(s)) return 'guardia';
   if (r.guardia === groupOn(plus(s, -1))) return 'post';
@@ -336,7 +341,7 @@ function directorioHTML() {
       ${formsBotonHTML()}
     </div>
     <div class="bx-cards">${list.map((r, i) => { const s = statusOf(r); const nt = nextTalkOf(r); return `
-      <article class="bx-card gm-depth s-${s} is-link" data-bx-name="${esc(r.name.toLowerCase())}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i};${gemaVars(r.grade)}">
+      <article class="bx-card gm-depth s-${s} is-link" data-bx-name="${esc(`${r.name} ${r.short} ${r.num}`)}" data-bx-ficha="${esc(r.id)}" role="button" tabindex="0" aria-label="Abrir ficha de ${esc(r.name)}" style="--g:${G_INK[r.grade]};--i:${i};${gemaVars(r.grade)}">
         <header><span class="gm-badge">${gemaSVG(r.grade, 34)}</span><div><b>${esc(r.short)}</b><small>${esc(r.name)}</small></div><span class="gm-grade">${r.grade}</span></header>
         ${(() => { const x = residentSummary(r.id); const t = (v) => (v == null ? '' : v >= 9 ? 'is-top' : v < 8 ? 'is-low' : ''); return `<div class="bx-card-nums"><span class="${t(x.unam)}"><b>${fmt1(x.unam)}</b>UNAM</span><span class="${t(x.evalAvg)}"><b>${fmt1(x.evalAvg)}</b>hojas</span><span><b>${x.tesisPct}%</b>tesis</span></div>`; })()}
         <dl>
@@ -429,8 +434,7 @@ export function bindBase(root, go) {
     const q = e.target.closest('[data-bx-q]');
     if (!q) return;
     ui.q = q.value;
-    const term = q.value.trim().toLowerCase();
-    root.querySelectorAll('[data-bx-name]').forEach((c) => { c.hidden = Boolean(term) && !c.dataset.bxName.includes(term); });
+    root.querySelectorAll('[data-bx-name]').forEach((c) => { c.hidden = !matchSearch(c.dataset.bxName, q.value); });
   });
   root.addEventListener('submit', (e) => {
     const f = e.target;
@@ -449,7 +453,7 @@ export function bindBase(root, go) {
       st.sessions.push({ id: uid(), fecha: d.fecha, hora: d.hora, tema: d.tema.trim(), ponente: d.ponente });
       toast(`Sesión programada · ${byId(d.ponente)?.short || ''}`);
     } else if (f.matches('[data-bx-anchor]')) {
-      st.anchor = { date: todayISO(), group: d.group };
+      st.anchor = { date: todayISO(), group: d.group, manual: true };
       toast(`Rol ajustado: hoy grupo ${d.group}`);
     } else return;
     save(); boSfx('confirm'); redraw();

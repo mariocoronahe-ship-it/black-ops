@@ -1,4 +1,12 @@
 // Shared UI helpers: modal sheet, toast, escaping, tiny markdown.
+/** Búsqueda tolerante: sin acentos, sin mayúsculas y con todas las palabras en cualquier orden */
+const foldTxt = (s = '') => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const matchSearch = (haystack, query) => {
+  const words = foldTxt(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const h = foldTxt(haystack);
+  return words.every((w) => h.includes(w));
+};
 export const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let toastTimer;

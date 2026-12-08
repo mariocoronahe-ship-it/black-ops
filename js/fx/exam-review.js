@@ -6,8 +6,8 @@
    más probable: nunca inventa contenido.
    ========================================================================== */
 
-import { esc, md } from '../ui.js?v=20261207b';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261207b';
+import { esc, md } from '../ui.js?v=20261208b';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208b';
 
 const STORE_KEY = 'bo:exam-review'; // + ':<residente>' → [{ sessionId, title, at, items }]
 
@@ -54,7 +54,7 @@ function buildIndex() {
         for (const c of chunks) {
           if (c.trim().length < 60) continue;
           const tk = terms(`${heading} ${c}`);
-          paras.push({ topicId: t.id, topicTitle: t.title, sbId: sb.id, sbTitle: sb.title, heading, text: c.trim(), set: new Set(tk), len: tk.length, ntext: norm(c) });
+          paras.push({ topicId: t.id, topicTitle: t.title, sbId: sb.id, sbTitle: sb.title, heading, text: c.trim(), set: new Set(tk), tset: new Set(terms(`${sb.title} ${heading}`)), len: tk.length, ntext: norm(c) });
         }
       };
       for (const line of mdText.split('\n')) {
@@ -87,6 +87,8 @@ export function matchFragment(stem, right, topicHint = '') {
     let rightHits = 0;
     for (const w of rightT) if (p.set.has(w)) { const v = idf(w); s += 3 * v; if (v > 2) rightHits += 1; }
     for (const w of stemT) if (p.set.has(w)) s += idf(w);
+    // La pregunta suele nombrar la enfermedad: que coincida con el título del tema pesa mucho
+    for (const w of stemT) if (p.tset.has(w)) s += 4 * idf(w);
     if (rightPhrase.length >= 6) {
       const flat = p.ntext.replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ');
       if (flat.includes(rightPhrase)) { s += 14; rightHits += 2; }
@@ -97,7 +99,7 @@ export function matchFragment(stem, right, topicHint = '') {
   }
   if (!best) return null;
   const { p, s, rightHits } = best;
-  const confident = s >= 30 && rightHits >= 1;
+  const confident = s >= 45 && rightHits >= 1;
   return {
     confident,
     score: Math.round(s * 10) / 10,
@@ -191,8 +193,8 @@ export function reviewSectionHTML(rec, { locked = false } = {}) {
             <p class="bo-review-src mono">${esc(f.topicTitle)} › ${esc(f.sbTitle)}${f.heading && f.heading !== f.sbTitle ? ` › ${esc(f.heading)}` : ''}</p>
             <div class="bo-review-md">${boldRight(reviewMarkdown(f.text), it.right)}</div>
           </div>` : `
-          <p class="bo-review-none mono">No encontré un párrafo exacto en los resúmenes${f ? '; el tema más probable es el de abajo' : ''}.</p>`}
-        ${f ? `<button type="button" class="btn btn-sm btn-ghost bo-review-open" data-bo-review-open="${i}">${locked ? 'Leer el tema completo' : 'Abrir el tema en la app'} · ${esc(f.sbTitle)}</button>` : ''}
+          <p class="bo-review-none mono">No encontré este tema con seguridad en los resúmenes; búscalo en Aprende.</p>`}
+        ${f && f.confident ? `<button type="button" class="btn btn-sm btn-ghost bo-review-open" data-bo-review-open="${i}">${locked ? 'Leer el tema completo' : 'Abrir el tema en la app'} · ${esc(f.sbTitle)}</button>` : ''}
       </article>`;
     }).join('')}
   </section>`;

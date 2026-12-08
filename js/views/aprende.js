@@ -1,11 +1,11 @@
-import { icon } from '../icons.js?v=20261207b';
-import { store, getTopicDomainProgress } from '../store.js?v=20261207b';
-import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261207b';
-import { renderTopicRepasaPanel, mountTopicRepasaPanel, getTopicRepasaSummary, studyLinks } from './repasa.js?v=20261207b';
-import { renderTopicJugarPanel, mountTopicJugarPanel, getTopicBlitzBank } from './juegos.js?v=20261207b';
-import { playUiSfx } from '../fx/audio.js?v=20261207b';
-import { esc, md, toast, renderCitationChips, extractCitations } from '../ui.js?v=20261207b';
-import * as S from '../scroll.js?v=20261207b';
+import { icon } from '../icons.js?v=20261208b';
+import { store, getTopicDomainProgress } from '../store.js?v=20261208b';
+import { TEMARIO_APRENDE } from '../data/temario_aprende.js?v=20261208b';
+import { renderTopicRepasaPanel, mountTopicRepasaPanel, getTopicRepasaSummary, studyLinks } from './repasa.js?v=20261208b';
+import { renderTopicJugarPanel, mountTopicJugarPanel, getTopicBlitzBank } from './juegos.js?v=20261208b';
+import { playUiSfx } from '../fx/audio.js?v=20261208b';
+import { esc, md, toast, renderCitationChips, extractCitations } from '../ui.js?v=20261208b';
+import * as S from '../scroll.js?v=20261208b';
 
 export const section = 'cuaderno';
 

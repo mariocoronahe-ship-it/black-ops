@@ -2,8 +2,8 @@
    Un eje de fechas arriba; de él cuelgan, con un hilo, sus exámenes y sus hojas
    mensuales. Verde si va muy bien, rojo con aviso si quedó abajo de 7.
    Los exámenes en la app abren su detalle al tocarlos. */
-import { esc } from '../ui.js?v=20261207b';
-import { evalScore, fmt1 } from '../expediente.js?v=20261207b';
+import { esc } from '../ui.js?v=20261208b';
+import { evalScore, fmt1 } from '../expediente.js?v=20261208b';
 
 const DAY = 86400000;
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -14,8 +14,8 @@ const tono = (v) => (v == null ? '' : v >= 9 ? 'is-top' : v < 7 ? 'is-bad' : v <
 export function lineaTiempoHTML(s, openKey = null) {
   const ev = [
     ...s.exams.filter((x) => x.date).map((x) => ({ t: x.date, kind: 'Examen', title: x.topic, score: x.score, key: x.live ? x.key : null, extra: x.groupAvg != null ? `grupo ${fmt1(x.groupAvg)}` : (x.live ? 'en la app' : 'capturado') })),
-    ...(s.r.evals || []).filter((e) => /^\d{4}-\d{2}$/.test(e.mes || '')).map((e) => ({ t: Date.parse(`${e.mes}-28T12:00:00`), kind: 'Hoja', title: `Hoja de ${MES[Number(e.mes.slice(5)) - 1]}`, score: evalScore(e), key: null, extra: e.rotacion || e.firma || '' })),
-  ].filter((x) => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
+    ...(s.r.evals || []).filter((e) => /^\d{4}-\d{2}$/.test(e.mes || '')).map((e) => ({ t: Date.parse(`${e.mes}-28T12:00:00`), kind: 'Hoja', title: `Hoja de ${MES[Number(e.mes.slice(5)) - 1]}`, mesHoja: true, score: evalScore(e), key: null, extra: e.rotacion || e.firma || '' })),
+  ].filter((x) => Number.isFinite(x.t)).map((x) => (x.mesHoja && x.t > Date.now() ? { ...x, t: Date.now() } : x)).sort((a, b) => a.t - b.t);
   if (!ev.length) return '';
 
   const now = Date.now();

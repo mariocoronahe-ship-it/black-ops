@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261207b';
-import { esc, toast } from '../ui.js?v=20261207b';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261207b';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261207b';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261207b';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261207b';
-import { bindFormsImport } from './forms-ui.js?v=20261207b';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261207b';
-import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261207b';
-import { inkMark } from '../fx/atlas.js?v=20261207b';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261207b';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261207b';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261207b';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261207b';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261207b';
-import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261207b';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261207b';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261207b';
-import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261207b';
-import { mountAsistente } from '../fx/asistente.js?v=20261207b';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208b';
+import { esc, toast } from '../ui.js?v=20261208b';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208b';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208b';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208b';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208b';
+import { bindFormsImport } from './forms-ui.js?v=20261208b';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208b';
+import { dashboardSectionHTML } from './adscrito-dashboard.js?v=20261208b';
+import { inkMark } from '../fx/atlas.js?v=20261208b';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208b';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208b';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208b';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208b';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, G_INK, LV_ICON, LV_STATE } from './adscrito-examen.js?v=20261208b';
+import { envivoHTML, envivoMount } from './adscrito-envivo.js?v=20261208b';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208b';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208b';
+import { isDemo, demoSim, startDemoSim, stopDemoSim } from '../fx/demo-mode.js?v=20261208b';
+import { mountAsistente } from '../fx/asistente.js?v=20261208b';
 export const section = 'adscrito';
 
 const TOPIC_OPTIONS = [
@@ -857,7 +857,9 @@ function menuHTML(rows, ex) {
 }
 
 function messagesHTML(ex) {
-  const list = (Array.isArray(ex.msgs) ? ex.msgs : []).slice().reverse();
+  const pool = gradeFilter === 'ALL' ? LANES.flatMap((g) => board.exams?.[g]?.msgs || []).concat(ex.msgs || []) : (ex.msgs || []);
+  const seen = new Set();
+  const list = pool.filter((m) => m && !seen.has(m.id) && seen.add(m.id)).sort((a, b) => (b.at || 0) - (a.at || 0));
   const nameOf = (id) => (id === 'all' ? 'Todos' : ALL_RESIDENTS.find((r) => r.id === id)?.name || id);
   const left = 280 - (msgDraft.text || '').length;
   return `<section class="card bo-msg-card" data-bo-msgform>
@@ -1007,7 +1009,7 @@ export function render() {
 function renderInner() {
   const mode = getMode();
   const allRows = buildRows(true);
-  const allLiveCount = allRows.filter((r) => r.state === 'en_examen').length;
+  const allLiveCount = allRows.filter((r) => r.state === 'en_examen' || r.state === 'bloqueado_trampa').length;
   const allDoneCount = allRows.filter((r) => r.state === 'entregado').length;
   const allAlertCount = allRows.filter((r) => r.state === 'bloqueado_trampa' || r.strikes > 0).length;
   const liveView = getLiveView();
@@ -1029,7 +1031,9 @@ function renderInner() {
   const sec = getSec();
   const targetGrade = formDraft.targetGrade || gradeFilter || 'ALL';
   const targetLabel = targetGrade === 'ALL' ? 'TODOS (R1–R4)' : `SOLO ${targetGrade}`;
-  const activeTargetLabel = (ex.targetGrade && ex.targetGrade !== 'ALL') ? ex.targetGrade : 'R1–R4';
+  // Suspender / cerrar actúan sobre el grado elegido arriba («Todos» = todos los que están en curso)
+  const stopLanes = gradeFilter === 'ALL' ? liveLanes() : [gradeFilter];
+  const activeTargetLabel = stopLanes.length ? stopLanes.join(', ') : ((ex.targetGrade && ex.targetGrade !== 'ALL') ? ex.targetGrade : 'R1–R4');
   const consoleHTML = () => `
   <section class="card bo-control-card">
     <div class="ads-sec-head">
@@ -1096,12 +1100,12 @@ function renderInner() {
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
-        <p class="bx-lane-ok">El examen de ${activeTargetLabel} está en curso. Vea el avance en el paso 2 · Durante el examen.</p>
+        <p class="bx-lane-ok">${stopLanes.length > 1 ? `Hay examen en curso en ${activeTargetLabel}` : `El examen de ${activeTargetLabel} está en curso`}. Vea el avance en el paso 2 · Durante el examen.</p>
         <button type="button" class="btn btn-metal lg" data-bo-act="reopen">
           SUSPENDER EXAMEN (${activeTargetLabel})
         </button>
         <button type="button" class="btn btn-ghost lg" data-bo-act="stop">
-          CERRAR EXAMEN DEFINITIVO
+          CERRAR EXAMEN DEFINITIVO (${activeTargetLabel})
         </button>
       `}
     </div>
@@ -1208,12 +1212,14 @@ function renderInner() {
     body = msgHTMLNow();
   } else {
     const resRows = grades.length ? rows.filter((r) => grades.includes(r.grade)) : rows;
+    const mixed = gradeFilter === 'ALL' && new Set(grades.map((g) => liveResults?.contents?.[g]?.uploadedAt || g)).size > 1;
     body = resultadosHTML(resRows, ex, liveResults, {
+      title: mixed ? 'Todos los grados' : null,
       gradeOf,
       reviewId,
       reviewHTMLFor: (p) => reviewHTML(p, liveResults, gradeOf),
     });
-    if (gradeFilter === 'ALL' && new Set(grades.map((g) => liveResults?.contents?.[g]?.uploadedAt || g)).size > 1) {
+    if (mixed) {
       body = `<p class="ex-tip">Hay exámenes distintos por grado: elija el grado arriba para ver el detalle de cada uno.</p>${body}`;
     }
   }
@@ -1723,7 +1729,7 @@ export function mount(root, rerender) {
       const q = resultsData?.content?.questions?.[Number(fragBtn.dataset.boFrag)];
       if (!q) return;
       try {
-        const rv = await import('../fx/exam-review.js?v=20261207b');
+        const rv = await import('../fx/exam-review.js?v=20261208b');
         const frag = rv.matchFragment(q.stem, q.options[q.answer], (resultsData._topic ??= rv.dominantTopic(resultsData.content.questions.map((x) => ({ stem: x.stem, right: x.options[x.answer] }))) || ''));
         if (!frag) { toast('No encontré esta pregunta en los resúmenes de la app'); return; }
         if (!frag.confident) toast('Sin coincidencia exacta: se abre el tema más cercano del resumen');
@@ -2043,14 +2049,18 @@ export function mount(root, rerender) {
     }
 
     if (act === 'reopen') {
+      const who = gradeFilter === 'ALL' ? (liveLanes().join(', ') || 'todos los grados') : gradeFilter;
+      if (!window.confirm(`¿Suspender el examen de ${who}? Los que no han entregado salen del examen y vuelven a la sala de espera.`)) return;
       board = await adm('reopen');
       lastSig = boardSig(board);
-      toast('Bloqueo suspendido. Los residentes pueden navegar de nuevo.');
+      toast('Examen suspendido. Los residentes volvieron a la sala de espera.');
       keep();
       return;
     }
 
     if (act === 'stop') {
+      const who = gradeFilter === 'ALL' ? (liveLanes().join(', ') || 'todos los grados') : gradeFilter;
+      if (!window.confirm(`¿Cerrar definitivamente el examen de ${who}? Ya nadie podrá seguir contestando.`)) return;
       board = await adm('stop');
       lastSig = boardSig(board);
       toast(gradeFilter === 'ALL' ? 'Examen finalizado en todos los grados' : `Examen de ${gradeFilter} finalizado`);

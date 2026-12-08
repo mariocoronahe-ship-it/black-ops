@@ -5,15 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261207b';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261207b';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261207b';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261207b';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261207b';
-import { esc, toast } from '../ui.js?v=20261207b';
-import { detectCurrentBrowser } from './browser-check.js?v=20261207b';
-import { gradeSeal } from './atlas.js?v=20261207b';
-import { isDemo } from './demo-mode.js?v=20261207b';
+import { store, questions, loadStoreData } from '../store.js?v=20261208b';
+import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208b';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208b';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208b';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208b';
+import { esc, toast } from '../ui.js?v=20261208b';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208b';
+import { gradeSeal } from './atlas.js?v=20261208b';
+import { isDemo } from './demo-mode.js?v=20261208b';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -118,9 +118,9 @@ async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
     const items = [];
     try {
       const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261207b'),
-        import('../data/juegos_drive_v1.js?v=20261207b'),
-        import('../data/juegos_drive_v2.js?v=20261207b'),
+        import('../data/juegos_argos.js?v=20261208b'),
+        import('../data/juegos_drive_v1.js?v=20261208b'),
+        import('../data/juegos_drive_v2.js?v=20261208b'),
       ]);
       const rawBlitz = [
         ...(argos.EXTRA_BLITZ_QUESTIONS || []),
@@ -301,7 +301,7 @@ function showClosedScreen(f, reviewItems = []) {
 /** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
 async function renderClosedReview(slot, f) {
   try {
-    const m = await import('./exam-review.js?v=20261207b');
+    const m = await import('./exam-review.js?v=20261208b');
     let rec = m.loadReview(f.id, f.sessionId);
     if (!rec && pendingReview) rec = await pendingReview;
     if (!rec || rec.sessionId !== f.sessionId) {
@@ -429,7 +429,7 @@ export function initExamLockdownMonitor() {
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
         if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261207b').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
+          import('./exam-review.js?v=20261208b').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
           return;
         }
         if (e.target.closest('[data-bo-switch]')) {
@@ -1528,7 +1528,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         all.push({ stem: q.stem, right });
         if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
       });
-      pendingReview = import('./exam-review.js?v=20261207b').then((m) => {
+      pendingReview = import('./exam-review.js?v=20261208b').then((m) => {
         const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
         apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
         return rec;
