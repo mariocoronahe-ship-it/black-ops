@@ -3,12 +3,12 @@
    La Dra. elige el archivo, ve qué se encontró en cada hoja, corrige a quién
    corresponde cada fila dudosa y confirma. Solo entonces se guarda.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261208i';
-import { esc, toast } from '../ui.js?v=20261208i';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208i';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208i';
-import { updateExp, rec } from '../expediente.js?v=20261208i';
-import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261208i';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster } from '../perfil.js?v=20261208j';
+import { esc, toast } from '../ui.js?v=20261208j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208j';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208j';
+import { updateExp, rec } from '../expediente.js?v=20261208j';
+import { readTables, analizar, aplicarHoja, guardarPreguntas, TIPO_TXT } from '../fx/forms-import.js?v=20261208j';
 
 const byId = (id) => ALL_RESIDENTS.find((r) => r.id === id);
 let plan = null; // { archivo, hojas, ignoradas }

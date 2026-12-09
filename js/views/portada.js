@@ -2,9 +2,9 @@
    Anfiteatro · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
    ========================================================================== */
 
-import * as S from '../scroll.js?v=20261208i';
-import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261208i';
-import { isAdscrito } from '../perfil.js?v=20261208i';
+import * as S from '../scroll.js?v=20261208j';
+import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261208j';
+import { isAdscrito } from '../perfil.js?v=20261208j';
 
 export const section = 'portada';
 

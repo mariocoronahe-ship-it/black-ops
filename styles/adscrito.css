@@ -1645,7 +1645,7 @@ body.is-exam-locked .bo-explore-pill {
 .bo-import-summary.is-bad { color: #ff6b80; }
 .bo-import-summary.is-ok { color: #3ccf8e; }
 .bo-import-warn { margin: 0; padding-left: 18px; color: #e6a700; font-size: 11px; }
-.bo-import-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; max-height: 70vh; overflow-y: auto; }
+.bo-import-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
 .bo-import-q {
   display: grid;
   gap: 6px;

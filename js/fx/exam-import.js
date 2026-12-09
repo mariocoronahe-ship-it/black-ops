@@ -42,8 +42,8 @@ function loadMammoth() {
   return mammothPromise;
 }
 
-import { docxBlocks } from './docx-read.js?v=20261208i';
-import { markSeries } from './exam-cases.js?v=20261208i';
+import { docxBlocks } from './docx-read.js?v=20261208j';
+import { markSeries } from './exam-cases.js?v=20261208j';
 
 const OPT_RE = /^\(?([A-Ha-h])\s*[).:\-–]\s*(.*)$/s;
 const ANS_RE = /^(?:respuesta(?:\s+correcta)?|resp\.?|r|correcta|clave)\s*[:=.\-–]\s*\(?([A-Ha-h])\)?\s*\.?$/i;
@@ -355,7 +355,7 @@ export async function parseExamFile(file) {
     return parseBlocks(blocksFromHtml(res.value));
   }
   if (name.endsWith('.pdf') || file?.type === 'application/pdf') {
-    const { pdfBlocks } = await import('./pdf-read.js?v=20261208i');
+    const { pdfBlocks } = await import('./pdf-read.js?v=20261208j');
     const res = parseBlocks(await pdfBlocks(await file.arrayBuffer()));
     if (!res.questions.length) throw new Error('No encontré preguntas con incisos en el PDF. Revise que tenga «1.» y «a)» o suba el Word.');
     // En PDF el subrayado y el color no se pueden leer con seguridad: la Dra. confirma la correcta
@@ -364,7 +364,7 @@ export async function parseExamFile(file) {
   }
   if (/\.(xlsx|xls|ods|csv|tsv)$/.test(name)) {
     // Banco de preguntas en una hoja (Google Forms / Sheets): Pregunta · A · B · C · D · Respuesta correcta
-    const { readTables, analizar } = await import('./forms-import.js?v=20261208i');
+    const { readTables, analizar } = await import('./forms-import.js?v=20261208j');
     const { hojas } = analizar(await readTables(file));
     const h = hojas.find((x) => x.preguntas.length);
     if (!h) throw new Error('No encontré preguntas en la hoja. Use columnas «Pregunta», «A», «B», «C», «D» y «Respuesta correcta»');

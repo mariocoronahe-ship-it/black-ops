@@ -25,7 +25,7 @@ El objetivo es consolidar **una sola estética pura de Sala de Control** en el 1
 - **Cero iconos simples y cero figuras geométricas cualesquiera:** Toda indicación visual se resuelve mediante tipografía (`Space Grotesk` + `JetBrains Mono`), siglas/monogramas sobre cristal esmerilado, puntos/barras de luz atmosférica suave y datos reales.
 - **Sonido cinematográfico cálido y contenido:** Reemplazar los agudos, ondas cuadradas y *glitches* de `bo-sfx.js` por síntesis acústica filtrada en graves y medios-bajos (`≤ 650 Hz`, sub-graves `36–140 Hz`, espacio estéreo suave), cubriendo tanto portada/acceso como transiciones del panel docente y eventos del examen.
 - **Transiciones fluidas en todos los flujos:** Entrada/salida suave entre etapas de Portada, entre secciones del Panel Docente, al cambiar filtros de grado y al avanzar entre preguntas del examen.
-- **Corrección de consistencia multi-grado y caché de módulos:** Usar el grado real (`R1–R4`) en fichas y exportación CSV del panel docente, y unificar todos los `?v=` de módulos ES a una sola versión (`?v=20261208i`).
+- **Corrección de consistencia multi-grado y caché de módulos:** Usar el grado real (`R1–R4`) en fichas y exportación CSV del panel docente, y unificar todos los `?v=` de módulos ES a una sola versión (`?v=20261208j`).
 
 ### No-Metas
 - No cambiar el funcionamiento del backend (`/api/examen`), claves de `localStorage`/`sessionStorage`, algoritmo de orden aleatorio (`examOrderFor`), detección anti-trampa ni el parser de archivos Word (`exam-import.js`).
@@ -106,8 +106,8 @@ El objetivo es consolidar **una sola estética pura de Sala de Control** en el 1
     - `launch`: sello sub-grave profundo (`92 → 34 Hz`) al iniciar el examen desde la consola.
   - Respetar en todo momento el estado de silencio (`audio.js`) y asegurar que en el dispositivo de la Dra. Hernández solo suenen sus interacciones directas de consola/entrada (nunca sonidos de examen de residentes).
 
-### 4.8 Unificación de Versiones de Módulos (`?v=20261208i`) y Limpieza
-- Actualizar de manera uniforme el parámetro `?v=20261208i` en `index.html` y en **todos** los `import` internos de `perfil.js`, `boot.js`, `nx-room.js`, `nx-transition.js`, `bo-sfx.js`, `docente-entry.js`, `exam-lockdown.js`, `exam-review.js`, `portada.js`, `espera.js`, `adscrito.js` y `adscrito-dashboard.js` para evitar instancias duplicadas en memoria.
+### 4.8 Unificación de Versiones de Módulos (`?v=20261208j`) y Limpieza
+- Actualizar de manera uniforme el parámetro `?v=20261208j` en `index.html` y en **todos** los `import` internos de `perfil.js`, `boot.js`, `nx-room.js`, `nx-transition.js`, `bo-sfx.js`, `docente-entry.js`, `exam-lockdown.js`, `exam-review.js`, `portada.js`, `espera.js`, `adscrito.js` y `adscrito-dashboard.js` para evitar instancias duplicadas en memoria.
 - Agregar `docs/superpowers` a `.vercelignore`.
 
 ---

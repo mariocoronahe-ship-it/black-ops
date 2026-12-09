@@ -1,19 +1,19 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208i';
-import { esc, toast, matchSearch } from '../ui.js?v=20261208i';
-import { inkRing } from '../fx/atlas.js?v=20261208i';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208i';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261208i';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261208i';
-import { topbarHTML } from './anf-topbar.js?v=20261208i';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261208i';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261208i';
-import { formsBotonHTML } from './forms-ui.js?v=20261208i';
-import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261208i';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208i';
-import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261208i';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208j';
+import { esc, toast, matchSearch } from '../ui.js?v=20261208j';
+import { inkRing } from '../fx/atlas.js?v=20261208j';
+import { boSfx } from '../fx/bo-sfx.js?v=20261208j';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261208j';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261208j';
+import { topbarHTML } from './anf-topbar.js?v=20261208j';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261208j';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261208j';
+import { formsBotonHTML } from './forms-ui.js?v=20261208j';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261208j';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208j';
+import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261208j';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';
