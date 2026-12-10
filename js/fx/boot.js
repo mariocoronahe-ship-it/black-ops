@@ -3,6 +3,7 @@ import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208o';
 import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208o';
 import { scrambleText } from './bo-scramble.js?v=20261208o';
 import { playAssemble } from './anf-assemble.js?v=20261208o';
+import { playResidentEntrance } from './resident-cine.js?v=20261210c';
 import { gradeSeal } from './atlas.js?v=20261208o';
 import { gemaSVG, gemaVars } from './gemas.js?v=20261208o';
 import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208o';
@@ -375,10 +376,11 @@ export function wireBootPortada(container, onEnter) {
     boSfx('cancel');
   };
 
-  // Paso 2: confirmar la carta → se bloquea el perfil y se entra a la sala de espera
+  // Paso 2: confirmar la carta → cinemática de entrada y paso a la sala de espera
   const confirmResident = () => {
     const prof = pendingProf;
     if (entered || !prof) return;
+    entered = true;
     reveal?.classList.add('is-confirmed');
     const okBtn = reveal?.querySelector('[data-reveal-ok]');
     if (okBtn) { okBtn.disabled = true; okBtn.textContent = 'Identidad confirmada'; }
@@ -387,9 +389,9 @@ export function wireBootPortada(container, onEnter) {
     setPerfil(prof.id);
     setLS(ROLE_KEY, 'residente');
     markBody();
-    boSfx('confirm');
+    sessionStorage.setItem(BOOT_KEY, '1');
     nextHash = '#/espera';
-    timerId = window.setTimeout(triggerEnter, reduced ? 180 : 650);
+    playResidentEntrance(prof, go);
   };
 
   // Brillo holográfico que sigue el dedo / puntero sobre la carta

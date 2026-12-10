@@ -14,6 +14,7 @@ import { detectCurrentBrowser } from './browser-check.js?v=20261208o';
 import { gradeSeal } from './atlas.js?v=20261208o';
 import { caseChains, caseOf } from './exam-cases.js?v=20261208o';
 import { installExamGuard } from './exam-guard.js?v=20261208o';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210c';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -179,11 +180,7 @@ function showClosedScreen(f) {
   document.body.classList.add('is-exam-locked', 'is-exam-closed');
   closedRoot = root;
   lockedHash = location.hash;
-  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    root.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], {
-      duration: 280, easing: 'cubic-bezier(.22,.7,.25,1)',
-    });
-  }
+  animateClosedStamp(root, perfil()?.grade || perfil()?.ciclo || 'R2');
 }
 
 
@@ -615,166 +612,20 @@ function paintAllCanvases(scope) {
    ------------------------------------------------------------------ */
 const PREVIEW_KEY = 'bo:docente-preview';
 
-function runLockIntro(root, timers, resuming) {
-  const seal = root.querySelector('[data-bo-seal]');
-  const rules = root.querySelector('[data-bo-rules]');
-  if (resuming) return Promise.resolve();
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) {
-    seal.hidden = true;
-    rules.hidden = false;
-  }
-  const bar = rules.querySelector('progress');
-  const count = rules.querySelector('[data-bo-count]');
-  boSfx('lockSeal');
-  return new Promise((resolve) => {
-    const showRules = async () => {
-      if (!root.isConnected) return;
-      if (!reduced) await nxSwap(seal, rules);
-      if (!root.isConnected) return;
-      const start = performance.now();
-      const duration = 4500;
-      const tick = () => {
-        const elapsed = Math.min(duration, performance.now() - start);
-        bar.value = elapsed;
-        const seconds = Math.ceil((duration - elapsed) / 1000);
-        count.textContent = seconds ? `Primera pregunta en ${seconds} s` : 'Abriendo la primera pregunta…';
-      };
-      tick();
-      timers.tick = setInterval(tick, 80);
-      timers.done = setTimeout(() => {
-        clearInterval(timers.tick);
-        tick();
-        resolve();
-      }, duration);
-    };
-    timers.seal = setTimeout(showRules, reduced ? 0 : 2340);
+function runLockIntro(root, timers, resuming, meta = {}) {
+  return playExamLaunchCine(root, {
+    grade: meta.grade || root.dataset?.g || 'R2',
+    ini: meta.ini || 'DR',
+    topic: meta.topic || 'Cirugía General',
+    rules: meta.rules || [],
+    timers,
+    resuming,
   });
 }
 
-/* Revelación de la calificación (~7 s): suspenso y luego el número de golpe.
-   0.0 s  la sala se oscurece y aparece «Examen entregado» letra por letra
-   0.7 s  se dibujan las gradas del anfiteatro
-   1.5 s  suspenso: el número oculto y borroso, el anillo gira, el latido se acelera
-   6.4 s  apagón: silencio y oscuridad total un instante
-   6.9 s  GOLPE: destello, temblor, el número cae completo y el anillo se llena
-   7.7 s  veredicto, aciertos y el botón para continuar */
-const REVEAL = { title: 0, arcs: 700, suspense: 1500, blackout: 6400, impact: 6900, after: 7700, close: 14000 };
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const g = root.dataset?.g || perfil()?.grade || 'R2';
-  const gradeInk = GRADE_INK[g] || '#8e2440';
-  const verdict = pct == null ? 'En revisión' : pct >= 90 ? 'Sobresaliente' : pct >= 80 ? 'Muy bien' : pct >= 60 ? 'Aprobado' : 'Por reforzar';
-  const tone = pct == null ? 'is-wait' : pct >= 80 ? 'is-high' : pct >= 60 ? 'is-mid' : 'is-low';
-  // El color cuenta el resultado: vino si hay que reforzar, ámbar si aprobó justo, el del grado si salió bien
-  const ink = tone === 'is-low' ? '#8e2440' : tone === 'is-mid' ? '#a8741a' : gradeInk;
-  // Letra por letra, pero cada palabra junta (para que nunca se corte a la mitad)
-  const letters = (txt, base = 0, step = 38) => { let i = 0; return txt.split(' ').map((w) => { const h = [...w].map((ch) => `<span style="--d:${base + (i++) * step}ms">${esc(ch)}</span>`).join(''); i++; return `<span class="w">${h}</span>`; }).join(' '); };
-  const drops = Array.from({ length: 28 }, (_, i) => {
-    const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.2;
-    const d = 120 + (i * 37) % 110;
-    return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--s:${4 + (i * 7) % 10}px;--d:${(i % 6) * 40}ms"></i>`;
-  }).join('');
-  // Tres gradas que se dibujan alrededor del número (el logo de Anfiteatro, en grande)
-  const arcs = [118, 104, 90].map((r, i) => `<path d="M${130 - r} 150A${r} ${r} 0 0 1 ${130 + r} 150" pathLength="1" style="--k:${i}"/>`).join('');
-  root.innerHTML = `
-    <section class="nx-film nx-score ax-score anf-reveal ${tone}" aria-label="Resultado del examen" style="--g:${ink}">
-      <i class="anf-rv-flash" aria-hidden="true"></i><i class="anf-rv-vig" aria-hidden="true"></i>
-      <p class="anf-rv-kick">Anfiteatro, entrega de ${esc(g)}</p>
-      <h2 class="anf-rv-title" aria-label="${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}"><span aria-hidden="true">${letters(confirmed ? 'Examen entregado' : 'Respuestas guardadas')}</span></h2>
-      <p class="ax-score-name">${esc(name)}</p>
-      <div class="ax-score-dial">
-        <svg class="anf-rv-arcs" viewBox="0 0 260 160" aria-hidden="true">${arcs}</svg>
-        <span class="ax-score-burst" aria-hidden="true">${reduced ? '' : drops}</span>
-        <svg class="ax-score-ring" viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="52" pathLength="100"/>
-          <circle class="is-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" data-bo-ring/>
-        </svg>
-        <span class="ax-score-org" aria-hidden="true">${gradeSeal(g, { size: 92, cls: 'ax-score-plate' })}</span>
-        <p class="nx-score-value" data-bo-score aria-live="off">${pct == null ? '—' : reduced ? `${pct}%` : '0%'}</p>
-      </div>
-      <svg class="anf-rv-ecg" viewBox="0 0 300 40" aria-hidden="true"><path d="M0 22H96l8-12 8 24 9-30 9 32 7-14H300" pathLength="1"/></svg>
-      <p class="anf-rv-status" aria-hidden="true" data-rv-status>Revisando tus respuestas…</p>
-      <p class="ax-score-verdict" aria-label="${verdict}"><span aria-hidden="true">${letters(verdict, 0, 55)}</span></p>
-      ${pct == null ? '<p class="anf-rv-late">Esperando la confirmación de la calificación.</p>' : `<p class="ax-score-hits anf-rv-late">${correct} de ${total} aciertos</p>
-      <div class="ax-score-bar anf-rv-late" aria-hidden="true"><i style="--w:${total ? Math.round((correct / total) * 100) : 0}%"></i></div>`}
-      <button class="nx-btn anf-rv-late" type="button" data-bo-view-review>Continuar</button>
-      <p class="anf-rv-sr" role="status">${pct == null ? 'Calificación en revisión' : `Calificación: ${pct}%. ${verdict}. ${correct} de ${total} aciertos.`}</p>
-    </section>`;
-  root.classList.add('is-score');
-  const card = root.querySelector('.anf-reveal');
-  const value = root.querySelector('[data-bo-score]');
-  const ring = root.querySelector('[data-bo-ring]');
-  const button = root.querySelector('[data-bo-view-review]');
-  let frame = 0;
-  const timers = [];
-  const finish = () => {
-    timers.forEach(clearTimeout);
-    cancelAnimationFrame(frame);
-    if (root.isConnected) onDone();
-  };
-  button.addEventListener('click', finish, { once: true });
-  const at = (ms, fn) => timers.push(setTimeout(fn, reduced ? 0 : ms));
-  const showAll = () => {
-    if (pct != null) { value.textContent = `${pct}%`; ring.setAttribute('stroke-dasharray', `${pct} 100`); }
-    card.classList.add('is-arcs', 'is-counting', 'is-impact', 'is-after');
-  };
-  if (reduced || pct == null) {
-    showAll();
-    boSfx('scoreReveal', pct);
-  } else {
-    card.classList.add('is-dim');
-    at(REVEAL.arcs, () => card.classList.add('is-arcs'));
-    const status = root.querySelector('[data-rv-status]');
-    const LINES = ['Revisando tus respuestas…', 'Comparando con la clave…', 'Sumando aciertos…', 'Tu calificación es…'];
-    at(REVEAL.suspense, () => {
-      card.classList.add('is-counting', 'is-suspense');
-      boSfx('revealRise', (REVEAL.blackout - REVEAL.suspense) / 1000);
-      // El número no se ve: cifras al azar, borrosas. El latido se acelera hasta el apagón.
-      const dur = REVEAL.blackout - REVEAL.suspense;
-      const t0 = performance.now();
-      let lastBeat = -1e9, lastShuffle = 0, line = -1;
-      const tick = (now) => {
-        if (!root.isConnected || card.classList.contains('is-blackout')) return;
-        const k = Math.min(1, (now - t0) / dur);
-        if (now - lastShuffle > 70) { lastShuffle = now; value.textContent = `${10 + Math.floor(Math.random() * 90)}%`; }
-        if (now - lastBeat > 900 - k * 640) {
-          lastBeat = now; boSfx('revealHeart', k);
-          card.classList.remove('is-beat'); void card.offsetWidth; card.classList.add('is-beat');
-          try { navigator.vibrate?.(k > 0.7 ? 30 : 18); } catch {}
-        }
-        const li = Math.min(LINES.length - 1, Math.floor(k * LINES.length));
-        if (li !== line && status) { line = li; status.textContent = LINES[li]; status.classList.remove('is-in'); void status.offsetWidth; status.classList.add('is-in'); }
-        card.style.setProperty('--rv-k', k.toFixed(3));
-        if (k < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    });
-    at(REVEAL.blackout, () => {
-      cancelAnimationFrame(frame);
-      card.classList.add('is-blackout');
-      value.textContent = '';
-    });
-    at(REVEAL.impact, () => {
-      card.classList.remove('is-suspense', 'is-blackout');
-      value.textContent = `${pct}%`;
-      card.classList.add('is-impact');
-      boSfx('revealHit');
-      boSfx('scoreReveal', pct);
-      try { navigator.vibrate?.([90, 40, 160]); } catch {}
-      // El anillo se llena de un tirón
-      const t0 = performance.now();
-      const fill = (now) => {
-        const k = Math.min(1, (now - t0) / 520);
-        ring.setAttribute('stroke-dasharray', `${(pct * (1 - (1 - k) ** 3)).toFixed(2)} 100`);
-        if (k < 1 && root.isConnected) frame = requestAnimationFrame(fill);
-      };
-      frame = requestAnimationFrame(fill);
-    });
-    at(REVEAL.after, () => { card.classList.add('is-after'); button.focus({ preventScroll: true }); });
-  }
-  // Con o sin animación, la pantalla se queda lo suficiente para leer la calificación
-  timers.push(setTimeout(finish, reduced ? 7000 : REVEAL.close));
+  const grade = root.dataset?.g || perfil()?.grade || 'R2';
+  playScoreRevealCine(root, { pct, correct, total, name, confirmed, grade }, onDone);
 }
 
 function strikeRuleText(exam) {
@@ -843,9 +694,15 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearTimeout(introTimers.seal);
     clearTimeout(introTimers.done);
     clearInterval(introTimers.tick);
+    introTimers.cineCleanup?.();
   };
   root._cleanup = clearIntro;
-  const introDone = runLockIntro(root, introTimers, resuming);
+  const introDone = runLockIntro(root, introTimers, resuming, {
+    grade,
+    ini: p.ini || grade,
+    topic: exam.topicLabel || 'Cirugía General',
+    rules,
+  });
 
   root.querySelector('[data-bo-back-docente]')?.addEventListener('click', () => {
     closeLockdownOverlay();

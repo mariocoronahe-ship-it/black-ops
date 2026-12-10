@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es" class="anf-dark nx-on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview · Cinemáticas de Residentes (Black Ops)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/resident-cine.css?v=20261210c">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Manrope', system-ui, sans-serif;
+      background: #f5f1ea;
+      color: #161412;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    html.anf-dark body {
+      background: #05060a;
+      color: #f4f1ea;
+    }
+    .panel {
+      width: min(620px, 100%);
+      padding: 28px;
+      border-radius: 20px;
+      border: 1px solid rgba(128, 128, 128, 0.22);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+    }
+    html.anf-dark .panel {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    p.sub {
+      margin: 0 0 20px;
+      opacity: 0.72;
+      font-size: 13.5px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin: 14px 0 8px;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: transparent;
+      color: inherit;
+      padding: 10px 14px;
+      font: 600 13px/1.2 'Manrope', sans-serif;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); background: rgba(128, 128, 128, 0.12); }
+    button.is-on {
+      background: #0b7a5e;
+      color: #fff;
+      border-color: #36e0a0;
+    }
+    button.pri {
+      background: linear-gradient(135deg, #0b7a5e, #36e0a0);
+      color: #04130e;
+      border: none;
+      font-weight: 700;
+    }
+    .stage-host {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: none;
+      background: #000;
+    }
+    .stage-host.is-open { display: block; }
+    .bo-closed {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(5, 6, 10, 0.94);
+    }
+    html:not(.anf-dark) .bo-closed { background: rgba(244, 240, 233, 0.96); }
+    .bo-closed-card {
+      width: min(440px, 92vw);
+      padding: 28px;
+      border-radius: 18px;
+      text-align: center;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    html:not(.anf-dark) .bo-closed-card { background: #fff; }
+    .nx-btn.pri {
+      background: linear-gradient(135deg, var(--rc-a, #0b7a5e), var(--rc-b, #36e0a0));
+      color: #04130e;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main id="view" class="panel">
+    <h1>Cinemáticas de Residentes · Black Ops</h1>
+    <p class="sub">Silencio total de audio (100% visual + vibración). Prueba cada momento con el grado y tema que quieras.</p>
+
+    <div class="lbl">Grado y Tema</div>
+    <div class="row">
+      <button type="button" data-grade="R1">R1 Zafiro</button>
+      <button type="button" data-grade="R2" class="is-on">R2 Esmeralda</button>
+      <button type="button" data-grade="R3">R3 Topacio</button>
+      <button type="button" data-grade="R4">R4 Rubí</button>
+      <button type="button" data-theme>Alternar Modo Claro / Negro OLED</button>
+    </div>
+
+    <div class="lbl">1. Entrada del Residente (~3.9 s)</div>
+    <div class="row">
+      <button type="button" class="pri" data-run="entrance">Probar Entrada ("Soy yo · Entrar")</button>
+      <button type="button" onclick="window.open('../index.html','_blank')">Abrir App Real (Selector de Nombres)</button>
+    </div>
+
+    <div class="lbl">2. Inicio de Examen (~7.2 s) y Nueva Estética de Pregunta</div>
+    <div class="row">
+      <button type="button" class="pri" data-run="launch">Probar Inicio (Sello + Reglas + 3·2·1)</button>
+      <button type="button" data-run="exam-ui">Ver Nueva Estética del Examen</button>
+    </div>
+
+    <div class="lbl">3. Final, Calificación y Sello de Cierre (~9.8 s)</div>
+    <div class="row">
+      <button type="button" class="pri" data-run="score-95">Sobresaliente (95%)</button>
+      <button type="button" data-run="score-75">Aprobado (75%)</button>
+      <button type="button" data-run="score-45">Por reforzar (45%)</button>
+      <button type="button" data-run="closed">Solo Sello "Sesión Cerrada"</button>
+    </div>
+  </main>
+
+  <div class="stage-host" id="stage-host"></div>
+
+  <script src="../vendor/gsap.min.js"></script>
+  <script type="module">
+    import {
+      playResidentEntrance,
+      playExamLaunchCine,
+      playScoreRevealCine,
+      animateClosedStamp,
+    } from '../js/fx/resident-cine.js?v=20261210c';
+
+    let grade = 'R2';
+    const host = document.getElementById('stage-host');
+
+    document.querySelectorAll('[data-grade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        grade = btn.dataset.grade;
+        document.querySelectorAll('[data-grade]').forEach((b) => b.classList.toggle('is-on', b === btn));
+      });
+    });
+
+    document.querySelector('[data-theme]').addEventListener('click', () => {
+      document.documentElement.classList.toggle('anf-dark');
+    });
+
+    const showClosedDemo = (pct = 95) => {
+      const box = document.createElement('div');
+      box.className = 'bo-closed';
+      box.innerHTML = `
+        <div class="bo-closed-card">
+          <p class="bo-closed-kicker" style="font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7;margin:0 0 6px">ANFITEATRO · COORDINACIÓN DOCENTE</p>
+          <h2 style="margin:6px 0">Examen entregado</h2>
+          <p style="opacity:.78;margin:4px 0 14px">Dr. Mario Reyes · ${grade}</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-weight:700;margin:0 0 18px">Calificación: ${pct}%</p>
+          <button type="button" class="nx-btn pri" data-close-demo>Volver al probador</button>
+        </div>
+      `;
+      box.querySelector('[data-close-demo]').addEventListener('click', () => box.remove());
+      document.body.appendChild(box);
+      animateClosedStamp(box, grade);
+    };
+
+    document.querySelectorAll('[data-run]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mode = btn.dataset.run;
+        if (mode === 'entrance') {
+          playResidentEntrance({ grade, num: '04', short: 'Dr. Mario Reyes', name: 'Dr. Mario Reyes' }, () => {});
+          return;
+        }
+        if (mode === 'launch') {
+          host.className = 'stage-host is-open';
+          host.innerHTML = '<div data-bo-intro></div>';
+          const timers = {};
+          await playExamLaunchCine(host, {
+            grade,
+            ini: 'MR',
+            topic: 'Patología Biliar y Trauma Abdominal',
+            rules: [
+              'La Dra. Hernández supervisa tu avance y los incidentes en vivo.',
+              'A la 2.ª salida de pantalla tu examen se bloquea.',
+              'Las interrupciones del navegador quedan registradas.',
+              'Cada residente recibe su propio orden de preguntas y opciones.',
+            ],
+            timers,
+            resuming: false,
+          });
+          host.classList.remove('is-open');
+          host.innerHTML = '';
+          return;
+        }
+        if (mode.startsWith('score-')) {
+          const pct = Number(mode.split('-')[1]);
+          const total = 20;
+          const correct = Math.round((pct / 100) * total);
+          host.className = 'stage-host is-open';
+          host.innerHTML = '';
+          playScoreRevealCine(host, {
+            pct,
+            correct,
+            total,
+            name: 'Dr. Mario Reyes',
+            confirmed: true,
+            grade,
+          }, () => {
+            host.classList.remove('is-open');
+            host.innerHTML = '';
+            showClosedDemo(pct);
+          });
+          return;
+        }
+        if (mode === 'exam-ui') {
+          const box = document.createElement('div');
+          box.id = 'bo-lockdown-root';
+          box.className = 'bo-lockdown';
+          box.dataset.g = grade;
+          box.style.cssText = 'position:fixed;inset:0;z-index:9600;overflow:auto;padding:18px 14px 48px;';
+          box.innerHTML = `
+            <div class="bo-exam-shell" style="display:flex;flex-direction:column;">
+              <header class="bo-exam-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <span class="mono bo-exam-kicker">Examen departamental ${grade} · Patología Biliar</span>
+                  <h2>Dr. Mario Reyes <small style="opacity:.65;font-weight:500">· Reactivo 4 de 20</small></h2>
+                </div>
+                <div class="bo-exam-meta" style="display:flex;align-items:center;gap:8px;">
+                  <span class="bo-exam-strikes">Salidas: 0</span>
+                  <span class="bo-exam-timer">14:32</span>
+                </div>
+              </header>
+              <progress class="bo-exam-progress" max="20" value="7" style="width:100%"></progress>
+              <nav class="bo-map" style="display:flex;flex-wrap:wrap;">
+                ${Array.from({ length: 12 }, (_, i) => `<button type="button" class="bo-map-btn ${i < 3 ? 'is-answered' : ''} ${i === 3 ? 'is-current' : ''} ${i === 5 ? 'is-flagged' : ''}">${i + 1}</button>`).join('')}
+              </nav>
+              <article class="bo-question-card">
+                <div class="bo-q-top">
+                  <span>Pregunta 4</span>
+                  <button type="button" class="bo-flag-btn is-on">Marcada para revisar</button>
+                </div>
+                <p style="font-size:16.5px;line-height:1.6;margin:0 0 8px;">Masculino de 54 años con dolor en hipocondrio derecho de 48 h, fiebre de 38.6 °C, leucocitosis de 16,400/µL y signo de Murphy positivo. En ultrasonido: pared vesicular de 6 mm con líquido perivesicular. De acuerdo con las Guías de Tokio, ¿cuál es el grado de severidad y manejo inicial?</p>
+                <div class="bo-options-list">
+                  <button type="button" class="bo-opt-btn" style="display:flex;align-items:center;text-align:left;width:100%;color:inherit"><span class="bo-opt-letter">A</span><span>Grado I · Manejo ambulatorio con analgésicos y colecistectomía diferida a 6 semanas.</span></button>
+                  <button type="button" class="bo-opt-btn is-chosen" style="display:flex;align-items:center;text-align:left;width:100%;color:inherit"><span class="bo-opt-letter">B</span><span>Grado II (Moderada) · Reanimación, antibiótico IV y colecistectomía laparoscópica temprana si es candidato.</span></button>
+                  <button type="button" class="bo-opt-btn" style="display:flex;align-items:center;text-align:left;width:100%;color:inherit"><span class="bo-opt-letter">C</span><span>Grado III (Severa) · Laparotomía exploradora de urgencia sin reanimación previa.</span></button>
+                  <button type="button" class="bo-opt-btn" style="display:flex;align-items:center;text-align:left;width:100%;color:inherit"><span class="bo-opt-letter">D</span><span>Colangiopancreatografía retrógrada endoscópica (CPRE) inmediata sin estudios adicionales.</span></button>
+                </div>
+              </article>
+              <button type="button" class="bo-submit-btn" style="padding:14px 20px;width:100%" data-close-exam-ui>Cerrar vista previa y volver</button>
+            </div>
+          `;
+          box.querySelectorAll('.bo-opt-btn').forEach((opt) => {
+            opt.addEventListener('click', () => {
+              box.querySelectorAll('.bo-opt-btn').forEach((o) => o.classList.remove('is-chosen'));
+              opt.classList.add('is-chosen');
+            });
+          });
+          box.querySelector('[data-close-exam-ui]').addEventListener('click', () => box.remove());
+          document.body.appendChild(box);
+          return;
+        }
+        if (mode === 'closed') {
+          showClosedDemo(95);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 import { getAudioState, onAudioChange } from './audio.js?v=20261208o';
 import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261208o';
 
-const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage', 'revealHeart', 'revealRise', 'revealHit']);
+// Solo suenan los avisos del panel docente; los residentes operan en silencio total (100% visual + háptico).
+const docenteCues = new Set(['entrance', 'docenteOpen', 'granted', 'denied', 'launch', 'unlock', 'alertSoft', 'exitAlert', 'tab']);
+const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage', 'revealHeart', 'revealRise', 'revealHit', 'pick', 'reveal', 'confirm', 'cancel', 'grade', 'back', 'hover']);
 const gradeNotes = { R1: 72, R2: 82, R3: 98, R4: 110 };
 const muted = () => getAudioState().muted || getAudioState().fxVol === 0;
 let ctx;
@@ -11,7 +13,10 @@ let input;
 let lastHover = -Infinity;
 
 export function boSfxAllowed(kind) {
-  return !muted() && (!residentCues.has(kind) || !(isAdscrito() || isDocenteSilentDevice()));
+  if (muted()) return false;
+  if (residentCues.has(kind)) return false;
+  if (docenteCues.has(kind)) return !(isDocenteSilentDevice()) && (kind === 'denied' || isAdscrito());
+  return isAdscrito() && !isDocenteSilentDevice();
 }
 
 function impulse(audio, seconds = 2.2, decay = 3.2) {
