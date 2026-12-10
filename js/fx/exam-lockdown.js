@@ -5,14 +5,14 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208j';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208j';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208j';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208j';
-import { esc, toast } from '../ui.js?v=20261208j';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208j';
-import { gradeSeal } from './atlas.js?v=20261208j';
-import { caseChains, caseOf } from './exam-cases.js?v=20261208j';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208k';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208k';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208k';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208k';
+import { esc, toast } from '../ui.js?v=20261208k';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208k';
+import { gradeSeal } from './atlas.js?v=20261208k';
+import { caseChains, caseOf } from './exam-cases.js?v=20261208k';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -106,6 +106,7 @@ export const currentBrowserInfo = () => BROWSER;
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const MIN_EXIT_SEC = 2; // salidas más cortas = «parpadeo» (no cuentan)
 const COUNTED = new Set(['salida', 'recarga']);
+const ASSIST_SEC = 1.2; // foco perdido sin salir de la pestaña más que esto = abrió un asistente o panel encima
 
 const storeKey = (sessionId, id) => `bo:exam:${sessionId}:${id}`;
 function loadLocal(sessionId, id) {
@@ -995,9 +996,11 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const onVisibility = () => {
     if (!examRunning) return;
     if (document.hidden) {
+      veil(true);
       sawHiddenSinceBlur = true;
       if (!st.pending) { st.pending = { since: Date.now(), q: origQ(), d: curQ() }; persist(); }
     } else if (st.pending) {
+      if (document.hasFocus()) veil(false);
       const sec = (Date.now() - st.pending.since) / 1000;
       const { q, d } = st.pending;
       st.pending = null;
@@ -1012,20 +1015,35 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     persist();
   };
 
+  // Gemini, Círculo para buscar, capturas o paneles encima: la página pierde el foco aunque siga visible.
+  // La pregunta se tapa al instante (lo que el asistente «lea» es la tapa) y, si dura, cuenta como salida.
+  const veil = (on) => {
+    if (!examStage) return;
+    examStage.classList.toggle('is-veiled', on);
+    root.classList.toggle('is-veiled', on);
+  };
   const onWindowBlur = () => {
     if (!examRunning) return;
+    veil(true);
     blurSince = Date.now();
     sawHiddenSinceBlur = document.hidden;
   };
   const onWindowFocus = () => {
+    veil(false);
     if (!examRunning || !blurSince) return;
     const sec = (Date.now() - blurSince) / 1000;
     blurSince = 0;
-    if (!sawHiddenSinceBlur && sec >= 0.8) {
-      addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: 'Perdió el foco sin salir (algo se abrió encima)' });
-      syncNow();
-    }
+    if (sawHiddenSinceBlur) return; // ya se registró como salida de pestaña
+    if (sec >= ASSIST_SEC) registerExit('salida', sec, origQ(), 'Abrió algo encima del examen (asistente como Gemini, Círculo para buscar o captura)', curQ());
+    else if (sec >= 0.8) { addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: 'Perdió el foco un momento (algo se abrió encima)' }); syncNow(); }
   };
+  // Respaldo: algunos teléfonos no avisan el cambio de foco; se revisa 4 veces por segundo
+  const focusTick = setInterval(() => {
+    if (!examRunning) return;
+    const has = document.hasFocus();
+    if (!has && !blurSince) onWindowBlur();
+    else if (has && blurSince) onWindowFocus();
+  }, 250);
 
   // Cambio grande del área visible: típico cuando se abre un panel de IA o pantalla dividida
   const vv = window.visualViewport;
@@ -1046,10 +1064,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const shrunk = dh > 0.18 || dw > 0.15;
     if (shrunk && !vpSince) {
       vpSince = Date.now();
+      veil(true);
       vpWhy = dw > 0.15 ? 'Pantalla dividida / ventana más angosta' : 'Área visible reducida (panel encima)';
     } else if (!shrunk && vpSince) {
       const sec = (Date.now() - vpSince) / 1000;
       vpSince = 0;
+      if (!blurSince) veil(false);
       if (sec >= 0.8) {
         addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: vpWhy });
         syncNow();
@@ -1330,6 +1350,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     root.dataset.submitting = '1';
     examRunning = false;
     clearInterval(clockInterval);
+    clearInterval(focusTick);
 
     const total = N || 1;
     let correct = correctCount();
