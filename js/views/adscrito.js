@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208o';
-import { esc, toast } from '../ui.js?v=20261208o';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208o';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208o';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208o';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208o';
-import { caseOf } from '../fx/exam-cases.js?v=20261208o';
-import { bindFormsImport } from './forms-ui.js?v=20261208o';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208o';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261208o';
-import { inkMark } from '../fx/atlas.js?v=20261208o';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208o';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208o';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208o';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208o';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261208o';
-import { envivoMount } from './adscrito-envivo.js?v=20261208o';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208o';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208o';
-import { mountAsistente } from '../fx/asistente.js?v=20261208o';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210d';
+import { esc, toast } from '../ui.js?v=20261210d';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210d';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210d';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210d';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210d';
+import { caseOf } from '../fx/exam-cases.js?v=20261210d';
+import { bindFormsImport } from './forms-ui.js?v=20261210d';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210d';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210d';
+import { inkMark } from '../fx/atlas.js?v=20261210d';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210d';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210d';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210d';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210d';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210d';
+import { envivoMount } from './adscrito-envivo.js?v=20261210d';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210d';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210d';
+import { mountAsistente } from '../fx/asistente.js?v=20261210d';
 export const section = 'adscrito';
 
 let board = {
@@ -54,6 +54,7 @@ let formDraft = {
   durationMin: 20,
   strictMode: '2strikes',
   exitSound: 'on', // 'on' | 'off': si suena el aviso en el dispositivo del residente
+  test: 'no', // 'si': examen de prueba (Mario y Alex ven siempre el mismo orden)
   source: 'auto', // 'auto' usa el examen cargado si existe
 };
 
@@ -73,6 +74,14 @@ let gradeFilter = 'ALL'; // 'ALL' | 'R1' | 'R2' | 'R3' | 'R4'
 const LANES = ['R1', 'R2', 'R3', 'R4'];
 // Cada grado corre su propio examen (carril). La vista usa el del grado filtrado o el principal.
 const laneEx = (g) => board.exams?.[g] || board.exam || {};
+// Clave de cada residente (en el orden en que vio el examen): qué letra era la correcta y cuál tocó
+function keyOf(p) {
+  const g = gradeOf(p.r.id);
+  const content = liveResults?.contents?.[g] || liveResults?.content || null;
+  const lx = laneEx(g);
+  if (!content?.questions?.length || !lx.sessionId) return null;
+  try { return residentKey(lx.sessionId, p.r.id, content.questions, p.picks || [], Boolean(lx.test)); } catch { return null; }
+}
 const viewEx = () => (gradeFilter !== 'ALL' && board.exams?.[gradeFilter]) || board.exam || {};
 const liveLanes = () => LANES.filter((g) => board.exams?.[g]?.active);
 // Enlace temporal de la sala (lo genera el servidor al lanzar; aquí solo se consulta)
@@ -908,6 +917,13 @@ function renderInner() {
         <span class="mono">Sonido del aviso</span>
         <select class="input" data-bo-cfg="exitSound"${formDraft.strictMode === 'silent' ? ' disabled' : ''}>${exitSoundOpts(formDraft.exitSound !== 'off')}</select>
       </label>
+      <label class="bo-field">
+        <span class="mono">Tipo de examen</span>
+        <select class="input" data-bo-cfg="test">
+          <option value="no" ${formDraft.test !== 'si' ? 'selected' : ''}>Examen real</option>
+          <option value="si" ${formDraft.test === 'si' ? 'selected' : ''}>Examen de prueba (Mario y Alex con orden fijo)</option>
+        </select>
+      </label>
       <p class="bo-exit-note">En todos los casos a usted le llega la alerta y queda registrada cada salida con su tiempo.</p>
     </div>
 
@@ -998,7 +1014,7 @@ function renderInner() {
       title: mixed ? 'Todos los grados' : null,
       gradeOf,
       reviewId,
-      reviewHTMLFor: (p) => reviewHTML(p, liveResults, gradeOf),
+      reviewHTMLFor: (p) => reviewHTML(p, liveResults, gradeOf, keyOf(p)),
     });
     if (mixed) {
       body = `<p class="ex-tip">Hay exámenes distintos por grado: elija el grado arriba para ver el detalle de cada uno.</p>${body}`;
@@ -1310,8 +1326,9 @@ export function mount(root, rerender) {
       const meta = {
         title: ex.topicLabel || 'Evaluación',
         gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
+        keyOf,
       };
-      import('../fx/exam-export.js?v=20261208o')
+      import('../fx/exam-export.js?v=20261210d')
         .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
         .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
         .catch((err) => { toast(err?.message || 'No se pudo descargar'); })
@@ -1720,6 +1737,7 @@ export function mount(root, rerender) {
         durationMin: Number(formDraft.durationMin) || 20,
         strictMode: formDraft.strictMode || '2strikes',
         exitSound: formDraft.strictMode !== 'silent' && formDraft.exitSound !== 'off',
+        test: formDraft.test === 'si',
       });
       } catch (err) {
         toast(String(err?.message || '').includes('no_custom_exam') ? 'Algún grado elegido no tiene el examen cargado: súbalo para ese grado o para todos' : 'No se pudo iniciar el examen');

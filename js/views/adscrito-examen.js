@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208o';
+import { esc } from '../ui.js?v=20261210d';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -342,7 +342,7 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
 }
 
 /* Revisión de un examen: qué contestó en cada pregunta, cuánto tardó y corrección */
-export function reviewHTML(p, results, gradeOf) {
+export function reviewHTML(p, results, gradeOf, key = null) {
   const content = results?.contents?.[gradeOf(p.r.id)] || results?.content || null;
   const edits = results?.edits?.[p.r.id] || {};
   const t = p.times || [];
@@ -351,7 +351,13 @@ export function reviewHTML(p, results, gradeOf) {
       ${t.length ? `<ol class="ex-times">${t.map((s, i) => `<li><span>P${i + 1}</span><b>${fmtDur(s)}</b></li>`).join('')}</ol>` : ''}`;
   }
   const picks = p.picks || [];
-  return `<p class="ex-note">Si una pregunta debe calificarse distinto, cambie el inciso: la calificación se recalcula al instante y queda marcada como «corregida por usted».</p>
+  const keyHTML = key ? `<div class="ex-key">
+      <p><b>Su clave</b> <small>en el orden en que le salió el examen</small></p>
+      <ol>${key.map((k) => `<li class="${k.picked == null ? 'is-none' : k.ok ? 'is-ok' : 'is-bad'}" title="Su pregunta ${k.pos} es la P${k.orig} del examen">
+        <span>${k.pos}</span><b>${k.correct}</b><i>${k.picked || '—'}</i></li>`).join('')}</ol>
+      <small class="ex-key-leg">Arriba el número de pregunta que vio, en medio la letra correcta, abajo la que tocó.</small>
+    </div>` : '';
+  return `${keyHTML}<p class="ex-note">Si una pregunta debe calificarse distinto, cambie el inciso: la calificación se recalcula al instante y queda marcada como «corregida por usted».</p>
     <ol class="ex-rv">${content.questions.map((q, i) => {
       const v = picks[i];
       const ok = v != null && v === q.answer;

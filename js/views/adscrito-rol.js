@@ -7,14 +7,14 @@
    «Revisar con IA» manda la propuesta al servidor y regresa cambios sugeridos
    con su motivo; ella decide cuáles acepta.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208o';
-import { boSfx } from '../fx/bo-sfx.js?v=20261208o';
-import { adminExamAction } from '../fx/exam-lockdown.js?v=20261208o';
-import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261208o';
-import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261208o';
-import { cfgDelPrograma } from '../data/programa-2026.js?v=20261208o';
-import { pillRows } from '../fx/hyper.js?v=20261208o';
-import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261208o';
+import { esc } from '../ui.js?v=20261210d';
+import { boSfx } from '../fx/bo-sfx.js?v=20261210d';
+import { adminExamAction } from '../fx/exam-lockdown.js?v=20261210d';
+import { ROL_NOV_2026, SECTORES, LETRAS } from '../data/rol-base.js?v=20261210d';
+import { generarRol, ausencia, diasDelMes, cubrePiso } from '../rol.js?v=20261210d';
+import { cfgDelPrograma } from '../data/programa-2026.js?v=20261210d';
+import { pillRows } from '../fx/hyper.js?v=20261210d';
+import { mesActual, mesSiguiente, mesAnterior, mesNombre } from '../hojas.js?v=20261210d';
 
 const KEY = 'anf:rol:v3';
 const clone = (o) => JSON.parse(JSON.stringify(o));

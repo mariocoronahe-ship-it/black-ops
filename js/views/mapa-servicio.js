@@ -2,10 +2,10 @@
    El servicio al centro, los cuatro grados como nodos y, del grado elegido, sus
    residentes abiertos en abanico con su promedio UNAM y sus hojas del mes.
    Tocar un grado cambia el abanico; tocar un residente abre su ficha. */
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261208o';
-import { esc } from '../ui.js?v=20261208o';
-import { residentSummary, fmt1 } from '../expediente.js?v=20261208o';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261208o';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261210d';
+import { esc } from '../ui.js?v=20261210d';
+import { residentSummary, fmt1 } from '../expediente.js?v=20261210d';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261210d';
 
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const LABEL = { R1: 'Primer año', R2: 'Segundo año', R3: 'Tercer año', R4: 'Cuarto año' };

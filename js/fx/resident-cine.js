@@ -8,8 +8,8 @@
    Silencio total de audio (100% visual + vibración háptica).
    ========================================================================== */
 
-import { GEMA, gemaSVG } from './gemas.js?v=20261208o';
-import { esc } from '../ui.js?v=20261208o';
+import { GEMA, gemaSVG } from './gemas.js?v=20261210d';
+import { esc } from '../ui.js?v=20261210d';
 
 const isReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const isDark = () => document.documentElement.classList.contains('anf-dark');

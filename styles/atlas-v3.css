@@ -773,3 +773,15 @@ html.bo-guarded .bo-lockdown, html.bo-guarded .bo-lockdown * { -webkit-user-sele
 .ex-res-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .ex-export { display: flex; flex-wrap: wrap; gap: 8px; }
 .ex-export .nx-btn[disabled] { opacity: .6; cursor: progress; }
+/* Clave por residente en la revisión de resultados */
+.ex-key { margin: 0 0 14px; }
+.ex-key p { margin: 0 0 6px; }
+.ex-key small { opacity: .7; font-weight: 400; }
+.ex-key ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.ex-key li { display: grid; grid-template-rows: auto auto auto; text-align: center; min-width: 30px; padding: 3px 2px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); font-size: .8rem; line-height: 1.25; }
+.ex-key li span { font-size: .68rem; opacity: .6; }
+.ex-key li i { font-style: normal; }
+.ex-key li.is-ok { background: #e3f3e8; color: #1e6440; }
+.ex-key li.is-bad { background: #f8e0e0; color: #96202a; }
+.ex-key li.is-none { background: #f2f2f0; color: #777; }
+.ex-key-leg { display: block; margin-top: 6px; }

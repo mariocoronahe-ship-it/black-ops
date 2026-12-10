@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208o';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208o';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208o';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208o';
-import { esc, toast } from '../ui.js?v=20261208o';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208o';
-import { gradeSeal } from './atlas.js?v=20261208o';
-import { caseChains, caseOf } from './exam-cases.js?v=20261208o';
-import { installExamGuard } from './exam-guard.js?v=20261208o';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210c';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210d';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210d';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210d';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210d';
+import { esc, toast } from '../ui.js?v=20261210d';
+import { detectCurrentBrowser } from './browser-check.js?v=20261210d';
+import { gradeSeal } from './atlas.js?v=20261210d';
+import { caseChains, caseOf } from './exam-cases.js?v=20261210d';
+import { installExamGuard } from './exam-guard.js?v=20261210d';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210d';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -52,14 +52,40 @@ function seededShuffle(arr, seed) {
 
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
  *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
-export function examOrderFor(sessionId, residentId, n, list = null) {
+// Examen de prueba: Mario y Alex ven siempre el mismo orden para poder comprobar resultados y reportes.
+// Mario: preguntas e incisos tal cual los subió la Dra. · Alex: preguntas en orden, incisos al revés.
+export const TEST_FIXED = { r2_mario: 'tal cual', alejandro: 'incisos al revés' };
+
+export function examOrderFor(sessionId, residentId, n, list = null, test = false) {
+  if (test && TEST_FIXED[residentId]) return Array.from({ length: n }, (_, i) => i);
   const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
   return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
 }
 
 /** Orden en que el residente ve los incisos de una pregunta (posición mostrada → inciso original). */
-export function optionOrderFor(sessionId, residentId, orig, n) {
+export function optionOrderFor(sessionId, residentId, orig, n, test = false) {
+  if (test && residentId === 'r2_mario') return Array.from({ length: n }, (_, i) => i);
+  if (test && residentId === 'alejandro') return Array.from({ length: n }, (_, i) => n - 1 - i);
   return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
+}
+
+const KEY_LETTERS = 'ABCDEFGH';
+/** Clave de un residente: en el orden en que él vio el examen, qué pregunta era, qué letra era la correcta
+ *  y qué letra tocó. `list` trae las preguntas con su respuesta (solo del lado de la Dra.). */
+export function residentKey(sessionId, residentId, list, picks = [], test = false) {
+  const order = examOrderFor(sessionId, residentId, list.length, list, test);
+  return order.map((orig, pos) => {
+    const q = list[orig];
+    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length, test);
+    const v = picks?.[orig];
+    return {
+      pos: pos + 1,
+      orig: orig + 1,
+      correct: KEY_LETTERS[oo.indexOf(q.answer)] || '?',
+      picked: v == null ? null : (KEY_LETTERS[oo.indexOf(v)] || '?'),
+      ok: v != null && v === q.answer,
+    };
+  });
 }
 
 function currentSectionLabel() {
@@ -729,12 +755,13 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       activeSessionId = null;
       return;
     }
-    const order = examOrderFor(exam.sessionId, p.id, list.length, list);
+    const order = examOrderFor(exam.sessionId, p.id, list.length, list, Boolean(exam.test));
     qs = order.map((orig) => {
       const q = list[orig];
       const caso = caseOf(list, orig);
       // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
-      const opts = seededShuffle(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`);
+      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length, Boolean(exam.test));
+      const opts = oo.map((i) => ({ txt: q.options[i], i }));
       return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
   } else {
@@ -977,7 +1004,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     try {
       if (!sentinel) {
         // En iPhone, «playback» hace que Siri sí interrumpa este audio
-        try { if (navigator.audioSession && !mic) navigator.audioSession.type = 'playback'; } catch {}
+        // Sin micrófono, «playback» hace que Siri sí interrumpa este audio (con «playback» Safari no deja pedir el micrófono)
+        try { if (navigator.audioSession && micFailed) navigator.audioSession.type = 'playback'; } catch {}
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         sentinel = new AC();
@@ -996,6 +1024,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   // 3 · Micrófono abierto, sin grabar: solo se vigila si alguien más lo toma
   let mic = null;
   let micAsked = false;
+  let micFailed = false;
   let micTick = 0;
   let zeroSince = 0;
   let heardOnce = false;
@@ -1038,6 +1067,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       })
       .catch(() => {
         askingMicUntil = Date.now() + 1500;
+        micFailed = true;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
         addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: 0, why: 'No dio permiso del micrófono' });
         syncNow();
       });
@@ -1055,9 +1086,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       const micOk = !mic || mic.getAudioTracks().every((t) => !t.muted && t.readyState === 'live');
       if (audioOk && micOk && assistWhy !== 'el micrófono quedó en silencio total') endAssist();
     }
+    armMic(); // primero el micrófono: en iPhone, el audio arrancado antes impide pedirlo
     armHum();
     armSentinel();
-    armMic();
   };
   document.addEventListener('pointerdown', onTouchArm, true);
   document.addEventListener('touchend', onTouchArm, true);

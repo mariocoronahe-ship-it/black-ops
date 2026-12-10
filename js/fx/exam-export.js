@@ -2,7 +2,7 @@
    Excel (.xlsx) con 4 hojas: Resumen, Residentes, Preguntas y Respuestas.
    PDF con el resumen del grupo, la tabla por residente y el desglose por pregunta.
    Usa los mismos números que la pantalla de Resultados (buildResults). */
-import { loadXLSX } from './forms-import.js?v=20261208o';
+import { loadXLSX } from './forms-import.js?v=20261210d';
 
 const LETTERS = 'ABCDEFGH';
 const JSPDF_URLS = [
@@ -52,7 +52,8 @@ function save(blob, name) {
 }
 
 /* Datos ya ordenados para las dos salidas */
-function tables(m, { title, gradeLabel }) {
+function tables(m, meta) {
+  const { title, gradeLabel } = meta;
   const ranked = m.people.slice().sort((a, b) => (b.done - a.done) || ((b.pct ?? -1) - (a.pct ?? -1)) || ((a.secs ?? 1e9) - (b.secs ?? 1e9)));
   const approved = m.done.filter((p) => p.pct >= 60).length;
   const best = m.done[0];
@@ -120,7 +121,12 @@ function tables(m, { title, gradeLabel }) {
     times: m.perQ.map((q) => Number(p.times?.[q.i]) || null),
   }));
 
-  return { summary, residents, questions, answers, maxOpts: Math.max(0, ...questions.map((q) => q.options.length)) };
+  // Clave de cada residente, en el orden en que le salió su examen
+  const keys = ranked.filter((p) => Array.isArray(p.picks)).map((p) => ({
+    name: p.r.name, grade: p.r.grade, score: grade10(p.pct), key: meta.keyOf ? meta.keyOf(p) : null,
+  })).filter((k) => Array.isArray(k.key) && k.key.length);
+
+  return { summary, residents, questions, answers, keys, maxOpts: Math.max(0, ...questions.map((q) => q.options.length)) };
 }
 
 export async function exportExcel(m, meta) {
@@ -158,6 +164,18 @@ export async function exportExcel(m, meta) {
       ['Tiempo por pregunta (s)', '', '', ...t.questions.map((q) => `P${q.n}`)],
       ...t.answers.map((a) => [a.name, a.grade, '', ...a.times.map((s) => (s == null ? '' : Math.round(s)))]),
     ], [34, 7, 11, ...qHead.map(() => 9)], 'Respuestas');
+  }
+
+  if (t.keys.length) {
+    const nMax = Math.max(...t.keys.map((k) => k.key.length));
+    const rows = [['Residente', 'Grado', 'Calificación', '', ...Array.from({ length: nMax }, (_, i) => `${i + 1}`)]];
+    for (const k of t.keys) {
+      rows.push([k.name, k.grade, k.score, 'Pregunta del examen', ...k.key.map((x) => `P${x.orig}`)]);
+      rows.push(['', '', '', 'Clave (correcta)', ...k.key.map((x) => x.correct)]);
+      rows.push(['', '', '', 'Contestó', ...k.key.map((x) => (x.picked == null ? '—' : `${x.picked} ${x.ok ? '✓' : '✗'}`))]);
+      rows.push([]);
+    }
+    sheet(rows, [34, 7, 11, 20, ...Array.from({ length: nMax }, () => 6)], 'Claves');
   }
 
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -242,6 +260,33 @@ export async function exportPDF(m, meta) {
         const raw = t.answers[d.row.index]?.cells[d.column.index - 2] || '';
         if (raw.includes('✓')) { d.cell.styles.fillColor = [220, 240, 226]; d.cell.styles.textColor = [30, 100, 60]; }
         else if (raw.includes('✗')) { d.cell.styles.fillColor = [248, 224, 224]; d.cell.styles.textColor = [150, 30, 40]; }
+      } });
+  }
+
+  if (t.keys.length) {
+    doc.addPage('letter', 'landscape');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...ink);
+    doc.text('Clave de cada residente (en el orden en que le salió su examen)', 40, 46);
+    const nMax = Math.max(...t.keys.map((k) => k.key.length));
+    const body = []; const meta2 = [];
+    for (const k of t.keys) {
+      body.push([safe(k.name), 'Clave', ...k.key.map((x) => x.correct)]); meta2.push(null);
+      body.push([k.score === '' ? '' : `Calif. ${Number(k.score).toFixed(1)}`, 'Contestó', ...k.key.map((x) => x.picked || '-')]); meta2.push(k.key);
+    }
+    doc.autoTable({ ...common, startY: 58,
+      styles: { ...common.styles, fontSize: nMax > 25 ? 6 : 7, cellPadding: 2.5, halign: 'center' },
+      head: [['Residente', '', ...Array.from({ length: nMax }, (_, i) => `${i + 1}`)]],
+      body,
+      columnStyles: { 0: { halign: 'left', cellWidth: 110 }, 1: { cellWidth: 40 } },
+      didParseCell: (d) => {
+        if (d.section !== 'body' || d.column.index < 2) return;
+        const key = meta2[d.row.index];
+        if (!key) { d.cell.styles.fontStyle = 'bold'; return; }
+        const x = key[d.column.index - 2];
+        if (!x) return;
+        if (x.picked == null) d.cell.styles.textColor = [150, 150, 150];
+        else if (x.ok) { d.cell.styles.fillColor = [220, 240, 226]; d.cell.styles.textColor = [30, 100, 60]; }
+        else { d.cell.styles.fillColor = [248, 224, 224]; d.cell.styles.textColor = [150, 30, 40]; }
       } });
   }
 

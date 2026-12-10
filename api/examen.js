@@ -837,6 +837,7 @@ export default async function handler(req, res) {
               msgs: Array.isArray(prev.msgs) ? prev.msgs.slice(-25) : [],
               salaToken,
               salaUntil,
+              test: body.test === true, // examen de prueba: Mario y Alex con orden fijo
             };
           }
           for (const r of Object.values(residents)) {
