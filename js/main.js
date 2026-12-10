@@ -3,21 +3,21 @@
    Tres pantallas: portada (elegir perfil), sala de espera del residente
    y panel de la Dra. Hernández. El examen se abre encima cuando ella lo lanza.
    ========================================================================== */
-import { mountInitialBootGate, BOOT_KEY } from './fx/boot.js?v=20261208k';
-import { markBody, isOwner, isAdscrito } from './perfil.js?v=20261208k';
-import * as S from './scroll.js?v=20261208k';
-import { toast } from './ui.js?v=20261208k';
-import * as portada from './views/portada.js?v=20261208k';
-import * as espera from './views/espera.js?v=20261208k';
-import { mountNxRoom } from './fx/nx-room.js?v=20261208k';
-import { startInkFx } from './fx/ink-fx.js?v=20261208k';
+import { mountInitialBootGate, BOOT_KEY } from './fx/boot.js?v=20261208m';
+import { markBody, isOwner, isAdscrito } from './perfil.js?v=20261208m';
+import * as S from './scroll.js?v=20261208m';
+import { toast } from './ui.js?v=20261208m';
+import * as portada from './views/portada.js?v=20261208m';
+import * as espera from './views/espera.js?v=20261208m';
+import { mountNxRoom } from './fx/nx-room.js?v=20261208m';
+import { startInkFx } from './fx/ink-fx.js?v=20261208m';
 
 mountNxRoom();
 startInkFx();
 markBody();
 
 const VIEWS = { '': portada, portada, espera };
-const LAZY_VIEWS = { adscrito: () => import('./views/adscrito.js?v=20261208k') };
+const LAZY_VIEWS = { adscrito: () => import('./views/adscrito.js?v=20261208m') };
 const loadedViews = {};
 const isView = (p) => Object.hasOwn(VIEWS, p) || Object.hasOwn(LAZY_VIEWS, p);
 const canTeach = () => isAdscrito() || isOwner();
@@ -87,7 +87,7 @@ function route(opts = {}) {
 
 S.init();
 // Vigilancia del examen: sala de espera y bloqueo simultáneo cuando la Dra. Hernández lanza el examen
-import('./fx/exam-lockdown.js?v=20261208k').then((m) => m.initExamLockdownMonitor()).catch(() => {});
+import('./fx/exam-lockdown.js?v=20261208m').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 window.addEventListener('hashchange', () => route());
 route();
 if (!document.body.classList.contains('is-landing')) {

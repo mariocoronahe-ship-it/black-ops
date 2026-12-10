@@ -5,14 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208k';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208k';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208k';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208k';
-import { esc, toast } from '../ui.js?v=20261208k';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208k';
-import { gradeSeal } from './atlas.js?v=20261208k';
-import { caseChains, caseOf } from './exam-cases.js?v=20261208k';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208m';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208m';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208m';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208m';
+import { esc, toast } from '../ui.js?v=20261208m';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208m';
+import { gradeSeal } from './atlas.js?v=20261208m';
+import { caseChains, caseOf } from './exam-cases.js?v=20261208m';
+import { installExamGuard } from './exam-guard.js?v=20261208m';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -576,8 +577,10 @@ function wrapLines(ctx, text, maxW) {
   return out.length ? out : [''];
 }
 
+// Texto de cada canvas: vive aquí, fuera de la página, para que ningún script o extensión lo lea del elemento
+const CANVAS_TEXT = new WeakMap();
 function paintTextCanvas(canvas) {
-  const text = canvas._boText;
+  const text = CANVAS_TEXT.get(canvas);
   if (text == null) return;
   const host = canvas.parentElement;
   if (!host) return;
@@ -997,9 +1000,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (!examRunning) return;
     if (document.hidden) {
       veil(true);
+      // Si el audio se cortó justo antes por salir de la app, ya cuenta como salida de pestaña
+      if (siriSince && Date.now() - siriSince < 2000) siriSince = 0;
       sawHiddenSinceBlur = true;
       if (!st.pending) { st.pending = { since: Date.now(), q: origQ(), d: curQ() }; persist(); }
     } else if (st.pending) {
+      backAt = Date.now();
       if (document.hasFocus()) veil(false);
       const sec = (Date.now() - st.pending.since) / 1000;
       const { q, d } = st.pending;
@@ -1044,6 +1050,53 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (!has && !blurSince) onWindowBlur();
     else if (has && blurSince) onWindowFocus();
   }, 250);
+
+  // Siri (iPhone) no le quita el foco a Safari, pero sí interrumpe el audio de la página.
+  // Un audio en silencio corre durante el examen: si algo lo interrumpe con la pantalla a la vista,
+  // se tapa la pregunta y cuenta como salida.
+  let sentinel = null;
+  let siriSince = 0;
+  let backAt = 0; // al volver a la app el audio tarda en reanudar: eso no es Siri
+  const endSiri = () => {
+    if (!siriSince) return;
+    const sec = (Date.now() - siriSince) / 1000;
+    siriSince = 0;
+    if (!blurSince && !document.hidden) veil(false);
+    if (examRunning && sec >= 0.5) registerExit('salida', sec, origQ(), 'Abrió Siri u otro asistente encima del examen', curQ());
+  };
+  const onSentinel = () => {
+    if (!sentinel) return;
+    const state = sentinel.state;
+    if (state === 'running') { endSiri(); return; }
+    if (!examRunning || document.hidden || siriSince || Date.now() - backAt < 2500) return;
+    // «interrupted» (Safari reciente) o «suspended» sin que la página lo pidiera
+    siriSince = Date.now();
+    veil(true);
+  };
+  const armSentinel = () => {
+    try {
+      if (!sentinel) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        sentinel = new AC();
+        const osc = sentinel.createOscillator();
+        const gain = sentinel.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(sentinel.destination);
+        osc.start();
+        sentinel.onstatechange = onSentinel;
+      }
+      if (sentinel.state !== 'running') sentinel.resume().then(onSentinel, () => {});
+    } catch { /* sin audio: queda la vigilancia de foco y pestaña */ }
+  };
+  // Cada toque mantiene el audio vivo (iOS solo lo deja arrancar con un toque)
+  const onTouchArm = () => {
+    if (siriSince && sentinel && sentinel.state !== 'interrupted') endSiri();
+    armSentinel();
+  };
+  document.addEventListener('pointerdown', onTouchArm, true);
+  document.addEventListener('touchend', onTouchArm, true);
 
   // Cambio grande del área visible: típico cuando se abre un panel de IA o pantalla dividida
   const vv = window.visualViewport;
@@ -1097,20 +1150,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   vv?.addEventListener('resize', onViewport);
 
   // Bloquear copiar, pegar, seleccionar y clic derecho durante el examen
-  const blockEvent = (e) => { if (examRunning) e.preventDefault(); };
-  document.addEventListener('contextmenu', blockEvent, true);
-  document.addEventListener('copy', blockEvent, true);
-  document.addEventListener('cut', blockEvent, true);
-  document.addEventListener('selectstart', blockEvent, true);
-  const blockShortcuts = (e) => {
-    if (!examRunning) return;
-    const k = String(e.key || '').toLowerCase();
-    if (e.key === 'F12' || ((e.metaKey || e.ctrlKey) && ['c', 'v', 'x', 'a', 'f', 'p', 'u', 's', 'k'].includes(k))) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-  document.addEventListener('keydown', blockShortcuts, true);
+  // Copiar, pegar, menú, arrastrar, imprimir y atajos (con sus límites explicados en exam-guard.js)
+  const removeGuard = installExamGuard(() => examRunning);
 
   // ---- UI ----
   const lastCountedEvent = () => countedEvents().slice(-1)[0] || null;
@@ -1250,9 +1291,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       </div>
     `;
     const caseCanvas = examStage.querySelector('canvas[data-bo-case]');
-    if (caseCanvas) caseCanvas._boText = q.caso.text;
-    examStage.querySelector('canvas[data-bo-stem]')._boText = q.stem;
-    examStage.querySelectorAll('.bo-opt-btn canvas[data-bo-text]').forEach((c, i) => { c._boText = q.options[i]; });
+    if (caseCanvas) CANVAS_TEXT.set(caseCanvas, q.caso.text);
+    CANVAS_TEXT.set(examStage.querySelector('canvas[data-bo-stem]'), q.stem);
+    examStage.querySelectorAll('.bo-opt-btn canvas[data-bo-text]').forEach((c, i) => { CANVAS_TEXT.set(c, q.options[i]); });
     // Si la red del hospital corta la imagen, se vuelve a pedir (hasta 4 veces)
     examStage.querySelectorAll('img[data-bo-qimg]').forEach((im) => {
       let tries = 0;
@@ -1351,6 +1392,11 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     examRunning = false;
     clearInterval(clockInterval);
     clearInterval(focusTick);
+    removeGuard();
+    document.removeEventListener('pointerdown', onTouchArm, true);
+    document.removeEventListener('touchend', onTouchArm, true);
+    try { sentinel?.close(); } catch {}
+    sentinel = null;
 
     const total = N || 1;
     let correct = correctCount();
@@ -1485,11 +1531,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearTimeout(repaintT);
     clearTimeout(autoAdvance);
     clearIntro();
-    document.removeEventListener('keydown', blockShortcuts, true);
-    document.removeEventListener('contextmenu', blockEvent, true);
-    document.removeEventListener('copy', blockEvent, true);
-    document.removeEventListener('cut', blockEvent, true);
-    document.removeEventListener('selectstart', blockEvent, true);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('beforeunload', onPageHide);

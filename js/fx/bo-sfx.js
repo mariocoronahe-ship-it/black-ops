@@ -1,7 +1,7 @@
 // Sonido compartido de Sala de Control. Los avisos del residente se silencian
 // también en el dispositivo docente, incluso al previsualizar un examen.
-import { getAudioState, onAudioChange } from './audio.js?v=20261208k';
-import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261208k';
+import { getAudioState, onAudioChange } from './audio.js?v=20261208m';
+import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261208m';
 
 const residentCues = new Set(['lockSeal', 'examStep', 'examAnswer', 'examWarn', 'examUnlock', 'scoreReveal', 'residentMessage', 'revealHeart', 'revealRise', 'revealHit']);
 const gradeNotes = { R1: 72, R2: 82, R3: 98, R4: 110 };

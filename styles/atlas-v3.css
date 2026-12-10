@@ -758,7 +758,10 @@ html.nx-on .bo-q-case .bo-q-img { margin: 8px 0 0; }
    desaparece al instante; lo único que queda en pantalla es este aviso */
 .bo-exam-stage.is-veiled > * { visibility: hidden !important; }
 .bo-exam-stage.is-veiled::after {
-  content: "Examen oculto. Regresa a esta pantalla para continuar. La Dra. Hernández ve cada vez que algo se abre encima del examen.";
+  content: "Examen oculto. Cierra lo que abriste y toca la pantalla para continuar. La Dra. Hernández ve cada vez que algo se abre encima del examen.";
   position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 32px;
   background: #0d0b0a; color: #f3ece4; text-align: center; font: 500 1.05rem/1.5 system-ui, sans-serif;
 }
+/* Durante el examen: nada se selecciona ni abre el menú de toque largo (iPhone), y al imprimir sale en blanco */
+html.bo-guarded .bo-lockdown, html.bo-guarded .bo-lockdown * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media print { html.bo-guarded body { visibility: hidden !important; } html.bo-guarded body * { display: none !important; } }

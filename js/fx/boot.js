@@ -1,11 +1,11 @@
-import { esc, matchSearch } from '../ui.js?v=20261208k';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208k';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208k';
-import { scrambleText } from './bo-scramble.js?v=20261208k';
-import { playAssemble } from './anf-assemble.js?v=20261208k';
-import { gradeSeal } from './atlas.js?v=20261208k';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261208k';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208k';
+import { esc, matchSearch } from '../ui.js?v=20261208m';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208m';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208m';
+import { scrambleText } from './bo-scramble.js?v=20261208m';
+import { playAssemble } from './anf-assemble.js?v=20261208m';
+import { gradeSeal } from './atlas.js?v=20261208m';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261208m';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261208m';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -14,7 +14,7 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-} from '../perfil.js?v=20261208k';
+} from '../perfil.js?v=20261208m';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'anf:rol';
