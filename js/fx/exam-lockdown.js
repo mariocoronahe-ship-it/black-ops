@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210e';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210e';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210e';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210e';
-import { esc, toast } from '../ui.js?v=20261210e';
-import { detectCurrentBrowser } from './browser-check.js?v=20261210e';
-import { gradeSeal } from './atlas.js?v=20261210e';
-import { caseChains, caseOf } from './exam-cases.js?v=20261210e';
-import { installExamGuard } from './exam-guard.js?v=20261210e';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210e';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210f';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210f';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210f';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210f';
+import { esc, toast } from '../ui.js?v=20261210f';
+import { detectCurrentBrowser } from './browser-check.js?v=20261210f';
+import { gradeSeal } from './atlas.js?v=20261210f';
+import { caseChains, caseOf } from './exam-cases.js?v=20261210f';
+import { installExamGuard } from './exam-guard.js?v=20261210f';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210f';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -55,9 +55,9 @@ function seededShuffle(arr, seed) {
 // Examen de prueba: Mario y Alex ven siempre el mismo orden para poder comprobar resultados y reportes.
 // Mario: preguntas en orden y su respuesta correcta SIEMPRE cae en esta clave fija (hasta 30 preguntas;
 // si hay más, se repite). Si una pregunta tiene menos incisos, cae en el último.
-//   1-5: A B C D A   6-10: B C D A B   11-15: C D A B C   16-20: D A B C D   21-25: A B C D A   26-30: B C D A B
+//   1-5: C C D B D   6-10: A A B A C   11-15: C B C A C   16-20: C A B D B   21-25: C B A A B   26-30: C C D A C
 // Alex: preguntas en orden e incisos al revés de como los subió la Dra.
-export const MARIO_TEST_KEY = 'ABCDABCDABCDABCDABCDABCDABCDAB';
+export const MARIO_TEST_KEY = 'CCDBDAABACCBCACCABDBCBAABCCDAC';
 export const TEST_FIXED = { r2_mario: 'clave fija', alejandro: 'incisos al revés' };
 /** Pone la correcta en la letra que toca y los demás incisos en su orden original */
 function pinnedOrder(n, answer, pos) {
