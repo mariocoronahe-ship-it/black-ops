@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="dark" class="anf-dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -38,7 +38,8 @@
   <script>
     (function () {
       try {
-        if (localStorage.getItem('anf:theme') === 'dark') document.documentElement.classList.add('anf-dark');
+        if (localStorage.getItem('anf:theme') === 'light') document.documentElement.classList.remove('anf-dark');
+        else document.documentElement.classList.add('anf-dark');
       } catch (e) {}
       var embed = true;
       try { embed = window.self !== window.top || /(?:^|[?&])embed=1(?:&|$)/.test(location.search); } catch (e) { embed = true; }

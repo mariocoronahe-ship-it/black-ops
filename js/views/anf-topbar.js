@@ -31,7 +31,7 @@ export function anfLogo(size = 34, cls = 'anf-logo') {
   </svg>`;
 }
 
-export const getTheme = () => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } };
+export const getTheme = () => { try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
 export function applyTheme(t = getTheme()) {
   document.documentElement.classList.toggle('anf-dark', t === 'dark');
 }
