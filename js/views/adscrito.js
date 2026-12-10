@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208m';
-import { esc, toast } from '../ui.js?v=20261208m';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208m';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208m';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208m';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208m';
-import { caseOf } from '../fx/exam-cases.js?v=20261208m';
-import { bindFormsImport } from './forms-ui.js?v=20261208m';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208m';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261208m';
-import { inkMark } from '../fx/atlas.js?v=20261208m';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208m';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208m';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208m';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208m';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML } from './adscrito-examen.js?v=20261208m';
-import { envivoMount } from './adscrito-envivo.js?v=20261208m';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208m';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208m';
-import { mountAsistente } from '../fx/asistente.js?v=20261208m';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261208o';
+import { esc, toast } from '../ui.js?v=20261208o';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261208o';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261208o';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo } from '../fx/exam-lockdown.js?v=20261208o';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261208o';
+import { caseOf } from '../fx/exam-cases.js?v=20261208o';
+import { bindFormsImport } from './forms-ui.js?v=20261208o';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261208o';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261208o';
+import { inkMark } from '../fx/atlas.js?v=20261208o';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261208o';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261208o';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261208o';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261208o';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261208o';
+import { envivoMount } from './adscrito-envivo.js?v=20261208o';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261208o';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261208o';
+import { mountAsistente } from '../fx/asistente.js?v=20261208o';
 export const section = 'adscrito';
 
 let board = {
@@ -1296,6 +1296,28 @@ export function mount(root, rerender) {
       return;
     }
     if (e.target.closest('[data-ex-msg]')) { msgOpen = !msgOpen; boSfx('pick'); rerenderNow(); return; }
+    const expBtn = e.target.closest('[data-ex-export]');
+    if (expBtn) {
+      if (expBtn.disabled) return;
+      const kind = expBtn.dataset.exExport;
+      const label = expBtn.textContent;
+      expBtn.disabled = true;
+      expBtn.textContent = 'Preparando…';
+      const grades = examGrades();
+      const resRows = grades.length ? buildRows().filter((r) => grades.includes(r.grade)) : buildRows();
+      const ex = viewEx();
+      const m = buildResults(resRows, liveResults, gradeOf);
+      const meta = {
+        title: ex.topicLabel || 'Evaluación',
+        gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
+      };
+      import('../fx/exam-export.js?v=20261208o')
+        .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
+        .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
+        .catch((err) => { toast(err?.message || 'No se pudo descargar'); })
+        .finally(() => { expBtn.disabled = false; expBtn.textContent = label; });
+      return;
+    }
     const revBtn = e.target.closest('[data-ex-review]');
     if (revBtn) {
       const id = revBtn.dataset.exReview;

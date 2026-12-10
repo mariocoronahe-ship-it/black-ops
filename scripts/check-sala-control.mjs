@@ -38,7 +38,7 @@ for (const file of ['index.html', 'mockups/estetica.html', ...modules]) {
   read(file).split('\n').forEach((line, index) => {
     for (const entry of line.matchAll(/['"]((?:\.\.?\/|js\/)[\w./-]+\.js)(?:\?v=([\w.-]+))?['"]/g)) {
       const target = resolve(root, dirname(file), entry[1]);
-      if (target.startsWith(modulesDirectory) && entry[2] !== '20261208m') {
+      if (target.startsWith(modulesDirectory) && entry[2] !== '20261208o') {
         findings.push(`${file}:${index + 1} · versión de ${entry[1]}`);
       }
     }

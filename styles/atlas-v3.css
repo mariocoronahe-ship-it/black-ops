@@ -762,6 +762,14 @@ html.nx-on .bo-q-case .bo-q-img { margin: 8px 0 0; }
   position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 32px;
   background: #0d0b0a; color: #f3ece4; text-align: center; font: 500 1.05rem/1.5 system-ui, sans-serif;
 }
+.bo-exam-stage.is-veiled.is-arming::after {
+  content: "Toca la pantalla para ver la primera pregunta";
+  background: #14201b; font-size: 1.2rem;
+}
 /* Durante el examen: nada se selecciona ni abre el menú de toque largo (iPhone), y al imprimir sale en blanco */
 html.bo-guarded .bo-lockdown, html.bo-guarded .bo-lockdown * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media print { html.bo-guarded body { visibility: hidden !important; } html.bo-guarded body * { display: none !important; } }
+/* Resultados: botones para descargar Excel y PDF */
+.ex-res-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.ex-export { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-export .nx-btn[disabled] { opacity: .6; cursor: progress; }

@@ -11,11 +11,11 @@
      · Preguntas            → banco para «Examen en vivo» (pregunta, incisos y respuesta).
    Todo se lee en el navegador; nada se guarda hasta que la Dra. confirma.
    ========================================================================== */
-import { ALL_RESIDENTS } from '../perfil.js?v=20261208m';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261208o';
 
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 let xlsxPromise = null;
-function loadXLSX() {
+export function loadXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
   if (!xlsxPromise) {
     xlsxPromise = new Promise((resolve, reject) => {

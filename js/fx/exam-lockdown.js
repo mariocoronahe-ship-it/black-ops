@@ -5,15 +5,15 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208m';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208m';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208m';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208m';
-import { esc, toast } from '../ui.js?v=20261208m';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208m';
-import { gradeSeal } from './atlas.js?v=20261208m';
-import { caseChains, caseOf } from './exam-cases.js?v=20261208m';
-import { installExamGuard } from './exam-guard.js?v=20261208m';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208o';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208o';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208o';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208o';
+import { esc, toast } from '../ui.js?v=20261208o';
+import { detectCurrentBrowser } from './browser-check.js?v=20261208o';
+import { gradeSeal } from './atlas.js?v=20261208o';
+import { caseChains, caseOf } from './exam-cases.js?v=20261208o';
+import { installExamGuard } from './exam-guard.js?v=20261208o';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -1001,7 +1001,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (document.hidden) {
       veil(true);
       // Si el audio se cortó justo antes por salir de la app, ya cuenta como salida de pestaña
-      if (siriSince && Date.now() - siriSince < 2000) siriSince = 0;
+      if (assistSince && Date.now() - assistSince < 2000) assistSince = 0;
       sawHiddenSinceBlur = true;
       if (!st.pending) { st.pending = { since: Date.now(), q: origQ(), d: curQ() }; persist(); }
     } else if (st.pending) {
@@ -1023,8 +1023,11 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   // Gemini, Círculo para buscar, capturas o paneles encima: la página pierde el foco aunque siga visible.
   // La pregunta se tapa al instante (lo que el asistente «lea» es la tapa) y, si dura, cuenta como salida.
+  let arming = false; // al empezar, la pregunta espera el primer toque (sin toque no arranca la vigilancia de audio)
   const veil = (on) => {
     if (!examStage) return;
+    on = on || arming;
+    examStage.classList.toggle('is-arming', arming);
     examStage.classList.toggle('is-veiled', on);
     root.classList.toggle('is-veiled', on);
   };
@@ -1040,6 +1043,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const sec = (Date.now() - blurSince) / 1000;
     blurSince = 0;
     if (sawHiddenSinceBlur) return; // ya se registró como salida de pestaña
+    if (Date.now() < askingMicUntil) return; // fue el aviso de permiso del micrófono
     if (sec >= ASSIST_SEC) registerExit('salida', sec, origQ(), 'Abrió algo encima del examen (asistente como Gemini, Círculo para buscar o captura)', curQ());
     else if (sec >= 0.8) { addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: 'Perdió el foco un momento (algo se abrió encima)' }); syncNow(); }
   };
@@ -1051,31 +1055,72 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     else if (has && blurSince) onWindowFocus();
   }, 250);
 
-  // Siri (iPhone) no le quita el foco a Safari, pero sí interrumpe el audio de la página.
-  // Un audio en silencio corre durante el examen: si algo lo interrumpe con la pantalla a la vista,
-  // se tapa la pregunta y cuenta como salida.
-  let sentinel = null;
-  let siriSince = 0;
-  let backAt = 0; // al volver a la app el audio tarda en reanudar: eso no es Siri
-  const endSiri = () => {
-    if (!siriSince) return;
-    const sec = (Date.now() - siriSince) / 1000;
-    siriSince = 0;
-    if (!blurSince && !document.hidden) veil(false);
-    if (examRunning && sec >= 0.5) registerExit('salida', sec, origQ(), 'Abrió Siri u otro asistente encima del examen', curQ());
+  // Siri y Gemini: el teléfono les da el audio y el micrófono a ellos y se los quita a la página.
+  // Tres señales, porque cada teléfono y versión se comporta distinto:
+  //  1 · Un sonido casi inaudible en reproducción: el sistema lo pausa cuando abre el asistente
+  //      (una notificación solo baja el volumen, no lo pausa).
+  //  2 · Un audio silencioso del navegador que pasa a «interrumpido».
+  //  3 · El micrófono abierto (no se graba nada): se silencia o se corta cuando el asistente escucha.
+  // Si cualquiera salta con la pantalla a la vista, se tapa la pregunta y al volver cuenta como salida.
+  let assistSince = 0;
+  let assistWhy = '';
+  let backAt = 0; // al volver a la app el audio tarda en reanudar: eso no es un asistente
+  let askingMicUntil = 0; // mientras el teléfono pide permiso del micrófono, perder el foco no cuenta
+  let stopping = false;
+  const startAssist = (why) => {
+    if (stopping || !examRunning || document.hidden || assistSince || Date.now() - backAt < 2500) return;
+    assistSince = Date.now();
+    assistWhy = why;
+    veil(true);
   };
+  const endAssist = () => {
+    if (!assistSince) return;
+    const sec = (Date.now() - assistSince) / 1000;
+    assistSince = 0;
+    if (!blurSince && !document.hidden) veil(false);
+    if (examRunning && sec >= 0.5) registerExit('salida', sec, origQ(), `Abrió Siri, Gemini u otro asistente encima del examen (${assistWhy})`, curQ());
+  };
+
+  // 1 · Sonido casi inaudible (−90 dB), en bucle
+  let hum = null;
+  const humURL = (() => {
+    const rate = 8000; const n = rate; const buf = new ArrayBuffer(44 + n * 2); const v = new DataView(buf);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  })();
+  const armHum = () => {
+    try {
+      if (!hum) {
+        hum = new Audio(humURL);
+        hum.loop = true;
+        hum.playsInline = true;
+        hum.setAttribute('playsinline', '');
+        hum.addEventListener('pause', () => { if (!hum.ended) startAssist('se pausó el sonido'); });
+        hum.addEventListener('playing', endAssist);
+        if ('mediaSession' in navigator) {
+          try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Examen en curso', artist: 'Anfiteatro' }); } catch {}
+        }
+      }
+      if (hum.paused) hum.play().catch(() => {});
+    } catch { /* sin audio */ }
+  };
+
+  // 2 · Audio silencioso del navegador
+  let sentinel = null;
   const onSentinel = () => {
     if (!sentinel) return;
-    const state = sentinel.state;
-    if (state === 'running') { endSiri(); return; }
-    if (!examRunning || document.hidden || siriSince || Date.now() - backAt < 2500) return;
-    // «interrupted» (Safari reciente) o «suspended» sin que la página lo pidiera
-    siriSince = Date.now();
-    veil(true);
+    if (sentinel.state === 'running') { endAssist(); return; }
+    startAssist('se interrumpió el audio');
   };
   const armSentinel = () => {
     try {
       if (!sentinel) {
+        // En iPhone, «playback» hace que Siri sí interrumpa este audio
+        try { if (navigator.audioSession && !mic) navigator.audioSession.type = 'playback'; } catch {}
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         sentinel = new AC();
@@ -1088,12 +1133,74 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         sentinel.onstatechange = onSentinel;
       }
       if (sentinel.state !== 'running') sentinel.resume().then(onSentinel, () => {});
-    } catch { /* sin audio: queda la vigilancia de foco y pestaña */ }
+    } catch { /* sin audio */ }
   };
-  // Cada toque mantiene el audio vivo (iOS solo lo deja arrancar con un toque)
+
+  // 3 · Micrófono abierto, sin grabar: solo se vigila si alguien más lo toma
+  let mic = null;
+  let micAsked = false;
+  let micTick = 0;
+  let zeroSince = 0;
+  let heardOnce = false;
+  const armMic = () => {
+    if (micAsked || !navigator.mediaDevices?.getUserMedia) return;
+    micAsked = true;
+    askingMicUntil = Date.now() + 20000;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .then((stream) => {
+        askingMicUntil = Date.now() + 1500;
+        if (stopping) { stream.getTracks().forEach((t) => t.stop()); return; }
+        mic = stream;
+        const track = stream.getAudioTracks()[0];
+        if (!track) return;
+        track.addEventListener('mute', () => startAssist('el asistente tomó el micrófono'));
+        track.addEventListener('unmute', endAssist);
+        track.addEventListener('ended', () => startAssist('se cortó el micrófono'));
+        // Android: el micrófono no avisa, pero entrega silencio digital perfecto mientras el asistente escucha
+        try {
+          if (!sentinel) armSentinel();
+          const an = sentinel.createAnalyser();
+          an.fftSize = 512;
+          sentinel.createMediaStreamSource(stream).connect(an);
+          const data = new Float32Array(an.fftSize);
+          micTick = setInterval(() => {
+            if (!examRunning || document.hidden || sentinel.state !== 'running') { zeroSince = 0; return; }
+            an.getFloatTimeDomainData(data);
+            let peak = 0;
+            for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+            if (peak > 0) {
+              heardOnce = true;
+              zeroSince = 0;
+              if (assistSince && assistWhy === 'el micrófono quedó en silencio total') endAssist();
+            } else if (heardOnce) {
+              if (!zeroSince) zeroSince = Date.now();
+              else if (Date.now() - zeroSince > 900) startAssist('el micrófono quedó en silencio total');
+            }
+          }, 250);
+        } catch { /* sin análisis: quedan los avisos de mute */ }
+      })
+      .catch(() => {
+        askingMicUntil = Date.now() + 1500;
+        addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: 0, why: 'No dio permiso del micrófono' });
+        syncNow();
+      });
+  };
+
+  // Cada toque mantiene todo vivo (el teléfono solo deja arrancar audio y micrófono con un toque)
   const onTouchArm = () => {
-    if (siriSince && sentinel && sentinel.state !== 'interrupted') endSiri();
+    if (!examRunning) return;
+    if (arming) {
+      arming = false;
+      veil(Boolean(blurSince) || document.hidden);
+    }
+    if (assistSince) {
+      const audioOk = (!hum || !hum.paused) && (!sentinel || sentinel.state === 'running');
+      const micOk = !mic || mic.getAudioTracks().every((t) => !t.muted && t.readyState === 'live');
+      if (audioOk && micOk && assistWhy !== 'el micrófono quedó en silencio total') endAssist();
+    }
+    armHum();
     armSentinel();
+    armMic();
   };
   document.addEventListener('pointerdown', onTouchArm, true);
   document.addEventListener('touchend', onTouchArm, true);
@@ -1393,10 +1500,16 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearInterval(clockInterval);
     clearInterval(focusTick);
     removeGuard();
+    stopping = true;
     document.removeEventListener('pointerdown', onTouchArm, true);
     document.removeEventListener('touchend', onTouchArm, true);
+    clearInterval(micTick);
+    try { hum?.pause(); } catch {}
+    try { mic?.getTracks().forEach((t) => t.stop()); } catch {}
     try { sentinel?.close(); } catch {}
+    try { URL.revokeObjectURL(humURL); } catch {}
     sentinel = null;
+    mic = null;
 
     const total = N || 1;
     let correct = correctCount();
@@ -1484,6 +1597,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const intro = root.querySelector('[data-bo-intro]');
     examRunning = true;
     base = layoutSize();
+    if (!hum) { arming = true; veil(true); }
     if (!st.started) { st.started = true; persist(); }
     // ¿Venimos de una recarga / cierre de la página a media prueba? Cuenta como salida con su tiempo real.
     if (st.pending) {

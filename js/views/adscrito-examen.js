@@ -6,7 +6,7 @@
                       con línea de promedio, Radiografía de preguntas difíciles),
                       tabla de calificaciones y revisión / recalificación
    ========================================================================== */
-import { esc } from '../ui.js?v=20261208m';
+import { esc } from '../ui.js?v=20261208o';
 
 export const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const LETTERS = 'ABCDEFGH';
@@ -277,6 +277,10 @@ export function resultadosHTML(rows, ex, results, { gradeOf, reviewId = null, re
         <p class="ex-kick">Resultados y análisis visual</p>
         <h2>${esc(title || ex.topicLabel || 'Evaluación')}</h2>
         <p class="ex-sub">${ex.active ? 'Examen en curso: las gráficas se actualizan en tiempo real conforme entregan.' : 'Evaluación finalizada.'} ${saved ? 'Las calificaciones quedan registradas automáticamente en el Expediente de cada residente.' : ''}</p>
+      </div>
+      <div class="ex-export" role="group" aria-label="Descargar resultados">
+        <button type="button" class="nx-btn pri" data-ex-export="xlsx">Descargar Excel</button>
+        <button type="button" class="nx-btn" data-ex-export="pdf">Descargar PDF</button>
       </div>
     </header>
 
