@@ -1077,7 +1077,10 @@ export default async function handler(req, res) {
           ok: true,
           exam: pub(exam),
           me: derive(r, exam),
-          questions: publicQs(),
+          // Examen de prueba: el celular de Mario necesita saber dónde va la correcta para ponerla en su clave fija
+          questions: exam.test && r.id === 'r2_mario'
+            ? publicQs().map((q, i) => ({ ...q, pin: customContent.questions[i].answer }))
+            : publicQs(),
         });
       }
 

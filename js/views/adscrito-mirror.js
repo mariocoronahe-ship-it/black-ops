@@ -5,12 +5,12 @@
    avance, sus salidas de pantalla y el tiempo. Se actualiza cada ~2.5 s.
    También abre en otra pestaña (#/adscrito?espejo=ID) a pantalla completa.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261210d';
-import { ALL_RESIDENTS } from '../perfil.js?v=20261210d';
-import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261210d';
-import { caseOf } from '../fx/exam-cases.js?v=20261210d';
-import { boSfx } from '../fx/bo-sfx.js?v=20261210d';
-import { relatoHTML } from './salidas.js?v=20261210d';
+import { esc } from '../ui.js?v=20261210e';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261210e';
+import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261210e';
+import { caseOf } from '../fx/exam-cases.js?v=20261210e';
+import { boSfx } from '../fx/bo-sfx.js?v=20261210e';
+import { relatoHTML } from './salidas.js?v=20261210e';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 let el = null;
@@ -127,7 +127,7 @@ function paint() {
   const cur = Math.max(0, Math.min(n - 1, Number(r.qIndex) || 0));
   const orig = order[cur] ?? cur;
   const q = content?.questions?.[orig] || null;
-  const optOrder = q ? optionOrderFor(lx.sessionId, curId, orig, q.options.length, Boolean(lx.test)) : [];
+  const optOrder = q ? optionOrderFor(lx.sessionId, curId, orig, q.options.length, Boolean(lx.test), q.answer) : [];
   const picked = picks ? picks[orig] : null;
   const answered = picks ? picks.filter((v) => v != null).length : (r.answered || 0);
   const events = Array.isArray(r.events) ? r.events : [];

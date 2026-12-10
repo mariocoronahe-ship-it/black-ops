@@ -1,8 +1,8 @@
-import * as S from '../scroll.js?v=20261210d';
-import { esc } from '../ui.js?v=20261210d';
-import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261210d';
-import { gemaSVG } from '../fx/gemas.js?v=20261210d';
-import { mountWaitAmbient } from '../fx/resident-cine.js?v=20261210d';
+import * as S from '../scroll.js?v=20261210e';
+import { esc } from '../ui.js?v=20261210e';
+import { perfil, BOOT_KEY, ALL_RESIDENTS } from '../perfil.js?v=20261210e';
+import { gemaSVG } from '../fx/gemas.js?v=20261210e';
+import { mountWaitAmbient } from '../fx/resident-cine.js?v=20261210e';
 
 export const section = 'espera';
 

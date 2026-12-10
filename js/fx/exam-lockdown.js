@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210d';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210d';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210d';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210d';
-import { esc, toast } from '../ui.js?v=20261210d';
-import { detectCurrentBrowser } from './browser-check.js?v=20261210d';
-import { gradeSeal } from './atlas.js?v=20261210d';
-import { caseChains, caseOf } from './exam-cases.js?v=20261210d';
-import { installExamGuard } from './exam-guard.js?v=20261210d';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210d';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210e';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210e';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210e';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210e';
+import { esc, toast } from '../ui.js?v=20261210e';
+import { detectCurrentBrowser } from './browser-check.js?v=20261210e';
+import { gradeSeal } from './atlas.js?v=20261210e';
+import { caseChains, caseOf } from './exam-cases.js?v=20261210e';
+import { installExamGuard } from './exam-guard.js?v=20261210e';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210e';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -53,8 +53,19 @@ function seededShuffle(arr, seed) {
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
  *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
 // Examen de prueba: Mario y Alex ven siempre el mismo orden para poder comprobar resultados y reportes.
-// Mario: preguntas e incisos tal cual los subió la Dra. · Alex: preguntas en orden, incisos al revés.
-export const TEST_FIXED = { r2_mario: 'tal cual', alejandro: 'incisos al revés' };
+// Mario: preguntas en orden y su respuesta correcta SIEMPRE cae en esta clave fija (hasta 30 preguntas;
+// si hay más, se repite). Si una pregunta tiene menos incisos, cae en el último.
+//   1-5: A B C D A   6-10: B C D A B   11-15: C D A B C   16-20: D A B C D   21-25: A B C D A   26-30: B C D A B
+// Alex: preguntas en orden e incisos al revés de como los subió la Dra.
+export const MARIO_TEST_KEY = 'ABCDABCDABCDABCDABCDABCDABCDAB';
+export const TEST_FIXED = { r2_mario: 'clave fija', alejandro: 'incisos al revés' };
+/** Pone la correcta en la letra que toca y los demás incisos en su orden original */
+function pinnedOrder(n, answer, pos) {
+  const k = Math.min(n - 1, 'ABCDEFGH'.indexOf(MARIO_TEST_KEY[pos % MARIO_TEST_KEY.length]));
+  const rest = Array.from({ length: n }, (_, i) => i).filter((i) => i !== answer);
+  rest.splice(k, 0, answer);
+  return rest;
+}
 
 export function examOrderFor(sessionId, residentId, n, list = null, test = false) {
   if (test && TEST_FIXED[residentId]) return Array.from({ length: n }, (_, i) => i);
@@ -63,8 +74,9 @@ export function examOrderFor(sessionId, residentId, n, list = null, test = false
 }
 
 /** Orden en que el residente ve los incisos de una pregunta (posición mostrada → inciso original). */
-export function optionOrderFor(sessionId, residentId, orig, n, test = false) {
-  if (test && residentId === 'r2_mario') return Array.from({ length: n }, (_, i) => i);
+export function optionOrderFor(sessionId, residentId, orig, n, test = false, answer = null) {
+  // Mario: la pregunta en la posición «orig» (su orden es el original) lleva la correcta en su letra fija
+  if (test && residentId === 'r2_mario') return Number.isInteger(answer) && answer >= 0 && answer < n ? pinnedOrder(n, answer, orig) : Array.from({ length: n }, (_, i) => i);
   if (test && residentId === 'alejandro') return Array.from({ length: n }, (_, i) => n - 1 - i);
   return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
 }
@@ -76,7 +88,7 @@ export function residentKey(sessionId, residentId, list, picks = [], test = fals
   const order = examOrderFor(sessionId, residentId, list.length, list, test);
   return order.map((orig, pos) => {
     const q = list[orig];
-    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length, test);
+    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length, test, q.answer);
     const v = picks?.[orig];
     return {
       pos: pos + 1,
@@ -760,7 +772,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       const q = list[orig];
       const caso = caseOf(list, orig);
       // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
-      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length, Boolean(exam.test));
+      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length, Boolean(exam.test), Number.isInteger(q.pin) ? q.pin : null);
       const opts = oo.map((i) => ({ txt: q.options[i], i }));
       return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });

@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210d';
-import { esc, toast } from '../ui.js?v=20261210d';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210d';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210d';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210d';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210d';
-import { caseOf } from '../fx/exam-cases.js?v=20261210d';
-import { bindFormsImport } from './forms-ui.js?v=20261210d';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210d';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210d';
-import { inkMark } from '../fx/atlas.js?v=20261210d';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210d';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210d';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210d';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210d';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210d';
-import { envivoMount } from './adscrito-envivo.js?v=20261210d';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210d';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210d';
-import { mountAsistente } from '../fx/asistente.js?v=20261210d';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210e';
+import { esc, toast } from '../ui.js?v=20261210e';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210e';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210e';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210e';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210e';
+import { caseOf } from '../fx/exam-cases.js?v=20261210e';
+import { bindFormsImport } from './forms-ui.js?v=20261210e';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210e';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210e';
+import { inkMark } from '../fx/atlas.js?v=20261210e';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210e';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210e';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210e';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210e';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210e';
+import { envivoMount } from './adscrito-envivo.js?v=20261210e';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210e';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210e';
+import { mountAsistente } from '../fx/asistente.js?v=20261210e';
 export const section = 'adscrito';
 
 let board = {
@@ -1328,7 +1328,7 @@ export function mount(root, rerender) {
         gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
         keyOf,
       };
-      import('../fx/exam-export.js?v=20261210d')
+      import('../fx/exam-export.js?v=20261210e')
         .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
         .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
         .catch((err) => { toast(err?.message || 'No se pudo descargar'); })
