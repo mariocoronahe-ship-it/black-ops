@@ -53,7 +53,7 @@ export function buildDashboard(rows, exam, results) {
     const badBrowser = Boolean(r.browser && !r.browser.allowed);
     if (exam.active && !badBrowser && r.state !== 'entregado' && r.state !== 'sin_entrar') {
       const d = Math.max(0, Math.min(N - 1, Number(r.qIndex) || 0));
-      currentQ = content ? examOrderFor(exam.sessionId, r.id, N, content.questions, Boolean(exam.test))[d] : d;
+      currentQ = content ? examOrderFor(exam.sessionId, r.id, N, content.questions)[d] : d;
     }
     const exits = r.events.filter((e) => e.k === 'salida' || e.k === 'recarga');
     const ints = r.events.filter((e) => e.k === 'interrupcion');

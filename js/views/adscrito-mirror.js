@@ -123,11 +123,11 @@ function paint() {
   const content = res?.contents?.[meta.grade] || res?.content || null;
   const picks = sameSession ? res?.picks?.[curId] || null : null;
   const n = content?.questions?.length || r.qTotal || lx.questionCount || 0;
-  const order = n ? examOrderFor(lx.sessionId, curId, n, content?.questions || null, Boolean(lx.test)) : [];
+  const order = n ? examOrderFor(lx.sessionId, curId, n, content?.questions || null) : [];
   const cur = Math.max(0, Math.min(n - 1, Number(r.qIndex) || 0));
   const orig = order[cur] ?? cur;
   const q = content?.questions?.[orig] || null;
-  const optOrder = q ? optionOrderFor(lx.sessionId, curId, orig, q.options.length, Boolean(lx.test), q.answer) : [];
+  const optOrder = q ? optionOrderFor(lx.sessionId, curId, orig, q.options.length) : [];
   const picked = picks ? picks[orig] : null;
   const answered = picks ? picks.filter((v) => v != null).length : (r.answered || 0);
   const events = Array.isArray(r.events) ? r.events : [];

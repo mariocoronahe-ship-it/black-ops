@@ -80,7 +80,7 @@ function keyOf(p) {
   const content = liveResults?.contents?.[g] || liveResults?.content || null;
   const lx = laneEx(g);
   if (!content?.questions?.length || !lx.sessionId) return null;
-  try { return residentKey(lx.sessionId, p.r.id, content.questions, p.picks || [], Boolean(lx.test)); } catch { return null; }
+  try { return residentKey(lx.sessionId, p.r.id, content.questions, p.picks || []); } catch { return null; }
 }
 const viewEx = () => (gradeFilter !== 'ALL' && board.exams?.[gradeFilter]) || board.exam || {};
 const liveLanes = () => LANES.filter((g) => board.exams?.[g]?.active);

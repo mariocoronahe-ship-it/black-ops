@@ -52,43 +52,82 @@ function seededShuffle(arr, seed) {
 
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
  *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
-// Examen de prueba: Mario y Alex ven siempre el mismo orden para poder comprobar resultados y reportes.
-// Mario: preguntas en orden y su respuesta correcta SIEMPRE cae en esta clave fija (hasta 30 preguntas;
-// si hay más, se repite). Si una pregunta tiene menos incisos, cae en el último.
-//   1-5: C C D B D   6-10: A A B A C   11-15: C B C A C   16-20: C A B D B   21-25: C B A A B   26-30: C C D A C
-// Alex: preguntas en orden e incisos al revés de como los subió la Dra.
-export const MARIO_TEST_KEY = 'CCDBDAABACCBCACCABDBCBAABCCDAC';
-export const TEST_FIXED = { r2_mario: 'clave fija', alejandro: 'incisos al revés' };
-/** Pone la correcta en la letra que toca y los demás incisos en su orden original */
-function pinnedOrder(n, answer, pos) {
-  const k = Math.min(n - 1, 'ABCDEFGH'.indexOf(MARIO_TEST_KEY[pos % MARIO_TEST_KEY.length]));
-  const rest = Array.from({ length: n }, (_, i) => i).filter((i) => i !== answer);
-  rest.splice(k, 0, answer);
-  return rest;
-}
-
-export function examOrderFor(sessionId, residentId, n, list = null, test = false) {
-  if (test && TEST_FIXED[residentId]) return Array.from({ length: n }, (_, i) => i);
+export function examOrderFor(sessionId, residentId, n, list = null) {
   const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
   return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
 }
 
-/** Orden en que el residente ve los incisos de una pregunta (posición mostrada → inciso original). */
-export function optionOrderFor(sessionId, residentId, orig, n, test = false, answer = null) {
-  // Mario: la pregunta en la posición «orig» (su orden es el original) lleva la correcta en su letra fija
-  if (test && residentId === 'r2_mario') return Number.isInteger(answer) && answer >= 0 && answer < n ? pinnedOrder(n, answer, orig) : Array.from({ length: n }, (_, i) => i);
-  if (test && residentId === 'alejandro') return Array.from({ length: n }, (_, i) => n - 1 - i);
+/** Posición mostrada → inciso original. */
+export function optionOrderFor(sessionId, residentId, orig, n) {
   return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
+}
+
+/* Un toque conserva el click nativo (también funciona con teclado). El click que
+ * sigue a una pulsación larga o cancelada no selecciona ni navega por segunda vez. */
+export function bindAnswerHold(stage, canHold, onHold) {
+  const doc = stage.ownerDocument;
+  const controller = new AbortController();
+  const opts = { signal: controller.signal, capture: true };
+  let press = null;
+  let suppressClick = false;
+  const cancel = () => {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press = null;
+    suppressClick = true;
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    cancel();
+    suppressClick = false;
+    const button = e.target.closest('[data-bo-opt]');
+    if (!button || !canHold()) return;
+    const started = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    press = started;
+    started.timer = setTimeout(() => {
+      if (press !== started) return;
+      cancel();
+      if (!doc.hidden && button.isConnected && canHold()) onHold(Number(button.dataset.boOpt));
+    }, 4000);
+  }, opts);
+  doc.addEventListener('pointermove', (e) => {
+    if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) cancel();
+  }, opts);
+  doc.addEventListener('pointerup', (e) => {
+    if (press?.id !== e.pointerId) return;
+    clearTimeout(press.timer);
+    press = null;
+  }, opts);
+  doc.addEventListener('pointercancel', (e) => { if (press?.id === e.pointerId) cancel(); }, opts);
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel(); }, opts);
+  doc.defaultView.addEventListener('blur', cancel, opts);
+  stage.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-bo-opt]')) e.preventDefault();
+  }, opts);
+  return { cancel, consumeClick(e) {
+    if (!suppressClick || e.detail === 0) return false;
+    suppressClick = false;
+    return true;
+  }, dispose() { cancel(); controller.abort(); } };
+}
+
+export function answerAdvanceTarget({ final, hold, qi, answers, hadAnswer }) {
+  if (hold) return qi;
+  if (final) return Math.min(qi + 1, answers.length - 1);
+  if (hadAnswer) return qi;
+  const next = answers.findIndex((a, i) => !a && i > qi);
+  const any = answers.findIndex((a) => !a);
+  return next >= 0 ? next : any >= 0 ? any : qi;
 }
 
 const KEY_LETTERS = 'ABCDEFGH';
 /** Clave de un residente: en el orden en que él vio el examen, qué pregunta era, qué letra era la correcta
  *  y qué letra tocó. `list` trae las preguntas con su respuesta (solo del lado de la Dra.). */
-export function residentKey(sessionId, residentId, list, picks = [], test = false) {
-  const order = examOrderFor(sessionId, residentId, list.length, list, test);
+export function residentKey(sessionId, residentId, list, picks = []) {
+  const order = examOrderFor(sessionId, residentId, list.length, list);
   return order.map((orig, pos) => {
     const q = list[orig];
-    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length, test, q.answer);
+    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length);
     const v = picks?.[orig];
     return {
       pos: pos + 1,
@@ -767,12 +806,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       activeSessionId = null;
       return;
     }
-    const order = examOrderFor(exam.sessionId, p.id, list.length, list, Boolean(exam.test));
+    const order = examOrderFor(exam.sessionId, p.id, list.length, list);
     qs = order.map((orig) => {
       const q = list[orig];
       const caso = caseOf(list, orig);
       // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
-      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length, Boolean(exam.test), Number.isInteger(q.pin) ? q.pin : null);
+      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length);
       const opts = oo.map((i) => ({ txt: q.options[i], i }));
       return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
@@ -787,6 +826,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const examStage = root.querySelector('[data-bo-exam]');
   const cheatModal = root.querySelector('[data-bo-cheat]');
   const N = qs.length;
+  const finalMode = !exam.test;
+  let feedbackRun = 0;
+  let answerHold;
 
   // ---- Estado del examen (persistido en el dispositivo para sobrevivir recargas) ----
   const st = {
@@ -1283,6 +1325,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
               </button>
             `).join('')}
           </div>
+          ${finalMode ? `<p class="bo-answer-feedback mono muted" role="status" data-bo-feedback></p>` : ''}
         </article>
 
         <div class="bo-nav-row">
@@ -1292,7 +1335,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         <button type="button" class="btn btn-glow lg bo-submit-btn" data-bo-review>Entregar examen (${answered}/${N} contestadas)</button>
 
         <footer class="bo-exam-foot mono muted">
-          <span>Sin pistas · Selección de texto deshabilitada</span>
+          <span>${finalMode ? 'Toque: guardar y avanzar · Mantén 4 s para comprobar' : 'Sin pistas · Selección de texto deshabilitada'}</span>
           <span>Vigilancia en vivo: Dra. Araceli Hernández Vargas</span>
         </footer>
       </div>
@@ -1319,6 +1362,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const goTo = (i) => {
     const next = Math.max(0, Math.min(N - 1, i));
     if (next === st.qIdx || !examRunning || isLockedByCheat()) return;
+    answerHold?.cancel();
+    clearTimeout(autoAdvance);
+    ++feedbackRun;
     nxTransition(examStage, () => {
       if (!examRunning || isLockedByCheat()) return;
       st.qIdx = next;
@@ -1331,31 +1377,31 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   let autoAdvance;
-  const chooseOption = (chosenIdx) => {
+  const chooseOption = (chosenIdx, hold = false) => {
     const qi = st.qIdx;
     const prev = st.answers[qi];
     const now = Date.now();
-    if (prev && prev.i === chosenIdx) return;
+    if (!finalMode && prev?.i === chosenIdx) return;
+    clearTimeout(autoAdvance);
+    ++feedbackRun;
+    const changed = prev?.i !== chosenIdx;
     // ¿Cambió (o dio) la respuesta justo después de una salida/interrupción?
     const exits = st.events.filter((e) => e.k === 'salida' || e.k === 'recarga' || e.k === 'interrupcion');
-    if (prev) {
+    if (changed && prev) {
       const after = exits.filter((e) => e.ts > prev.ts).slice(-1)[0];
       if (after) {
         addEvent({ k: 'cambio', q: origQ(qi), d: qi + 1, from: letterFor(qi, prev.i), to: letterFor(qi, chosenIdx), s: after.s, ref: `${EXIT_VERB[after.k] || after.k} ${fmtSec(after.s)} en P${after.q}` });
       }
-    } else {
+    } else if (changed) {
       const recent = exits.filter((e) => e.q === origQ(qi) && now - e.ts < 120000).slice(-1)[0];
       if (recent) {
         addEvent({ k: 'cambio', q: origQ(qi), d: qi + 1, from: null, to: letterFor(qi, chosenIdx), s: recent.s, ref: `${EXIT_VERB[recent.k] || recent.k} ${fmtSec(recent.s)} en P${recent.q}` });
       }
     }
-    st.answers[qi] = { i: chosenIdx, ts: now };
+    if (changed) st.answers[qi] = { i: chosenIdx, ts: now };
     persist();
     boSfx('examAnswer');
-    // Avanza sola a la siguiente pregunta sin contestar (si hay)
-    const nextUn = st.answers.findIndex((a, i) => !a && i > qi);
-    const anyUn = st.answers.findIndex((a) => !a);
-    const target = !prev ? (nextUn >= 0 ? nextUn : anyUn >= 0 ? anyUn : qi) : qi;
+    const target = answerAdvanceTarget({ final: finalMode, hold, qi, answers: st.answers, hadAnswer: Boolean(prev) });
     const markJust = () => {
       examStage.querySelector(`[data-bo-opt="${chosenIdx}"]`)?.classList.add('is-just');
       examStage.querySelector('.bo-map-btn.is-current')?.classList.add('is-just');
@@ -1365,7 +1411,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       markJust();
       syncNow();
       clearTimeout(autoAdvance);
-      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, 520);
+      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, finalMode ? 100 : 520);
     } else {
       renderQuestion();
       markJust();
@@ -1373,7 +1419,33 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
   };
 
+  const canCheckAnswer = () => examRunning && !isLockedByCheat() && cheatModal.hidden && !document.hidden && !nxTransitioning(examStage);
+  const confirmHeldAnswer = async (idx) => {
+    const qi = st.qIdx;
+    const q = qs[qi];
+    chooseOption(idx, true);
+    const run = feedbackRun;
+    const display = (text, correct = false) => {
+      if (run !== feedbackRun || qi !== st.qIdx || !root.isConnected || !canCheckAnswer()) return;
+      const feedback = examStage.querySelector('[data-bo-feedback]');
+      if (!feedback) return;
+      feedback.textContent = text;
+      feedback.classList.toggle('is-correct', correct);
+      if (correct) examStage.querySelector(`[data-bo-opt="${idx}"]`)?.classList.add('is-feedback-correct');
+    };
+    display('Comprobando…');
+    try {
+      const r = await apiPost({ action: 'check_answer', id: p.id, sessionId: exam.sessionId, browser: BROWSER, question: q.orig, option: q.optMap[idx] });
+      display(r.correct ? 'Respuesta correcta' : 'Respuesta incorrecta', r.correct === true);
+    } catch {
+      display('No se pudo comprobar la respuesta.');
+    }
+  };
+  if (finalMode) answerHold = bindAnswerHold(examStage, canCheckAnswer, confirmHeldAnswer);
+
   const renderSubmitConfirm = () => {
+    answerHold?.cancel();
+    ++feedbackRun;
     const unanswered = st.answers.map((a, i) => (a ? null : i + 1)).filter(Boolean);
     const flagged = st.flags.map((f, i) => (f ? i + 1 : null)).filter(Boolean);
     const clean = !unanswered.length && !flagged.length;
@@ -1480,7 +1552,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
     const optBtn = e.target.closest('[data-bo-opt]');
     if (optBtn) {
-      chooseOption(Number(optBtn.dataset.boOpt));
+      if (!answerHold?.consumeClick(e)) chooseOption(Number(optBtn.dataset.boOpt));
       return;
     }
     if (e.target.closest('[data-bo-review]')) {
@@ -1544,6 +1616,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearInterval(clockInterval);
     clearTimeout(repaintT);
     clearTimeout(autoAdvance);
+    answerHold?.dispose();
+    ++feedbackRun;
     clearIntro();
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onPageHide);

@@ -743,3 +743,25 @@ html.anf-asm-open .anf-hub > :nth-child(2) { animation-delay: 1.75s !important; 
 @media (prefers-reduced-motion: reduce) {
   .anf-asm-lamp, .anf-asm-fly, .anf-asm-stars { display: none; }
 }
+
+/* Comprobación del inciso elegido en el examen final. */
+.bo-lockdown .bo-question-card:has([data-bo-feedback]) .bo-opt-btn {
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+html.nx-on body .bo-lockdown .bo-opt-btn.is-feedback-correct,
+.bo-lockdown .bo-opt-btn.is-feedback-correct {
+  outline: 2px solid #2e9e69;
+  outline-offset: -2px;
+  animation: bo-feedback-correct 850ms ease-in-out 2;
+}
+.bo-lockdown .bo-answer-feedback { display: block; min-height: 1.4em; margin: .35rem 0 0; }
+.bo-lockdown .bo-answer-feedback.is-correct { color: light-dark(#18603f, #70d9a1); }
+@keyframes bo-feedback-correct {
+  0%, 100% { outline-color: #2e9e69; }
+  50% { outline-color: #72e3a8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.nx-on body .bo-lockdown .bo-opt-btn.is-feedback-correct,
+  .bo-lockdown .bo-opt-btn.is-feedback-correct { animation: none; }
+}

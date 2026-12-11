@@ -1021,6 +1021,7 @@ export default async function handler(req, res) {
       const lane = gradeOfResidentId(id);
       legacyCache = null;
       const [exam, residents] = await Promise.all([loadLane(cfg, lane), loadResidents(cfg)]);
+      const registeredForSession = Boolean(residents[id] && residents[id].sessionId === exam.sessionId);
       const r = ensureResident(residents, exam, id, body.name);
       r.lastSeen = now;
       r.browser = cleanBrowser(body.browser, req.headers?.['user-agent']);
@@ -1033,6 +1034,20 @@ export default async function handler(req, res) {
 
       const bodySession = body.sessionId ? String(body.sessionId) : null;
       const sameSession = !bodySession || bodySession === exam.sessionId;
+
+      if (action === 'check_answer') {
+        const status = derive(r, exam);
+        const expired = exam.startedAt > 0 && exam.durationMin > 0 && now >= exam.startedAt + exam.durationMin * 60000;
+        if (!registeredForSession || !bodySession || !sameSession || !exam.active || exam.test || exam.ended || expired || shut || exam.source !== 'custom' || status.state !== 'en_examen') {
+          return send(res, 409, { error: 'feedback_unavailable' });
+        }
+        if (r.browser && !r.browser.allowed) return send(res, 403, { error: 'browser_not_allowed' });
+        const content = await loadQuestions(cfg, exam);
+        const { question, option } = body;
+        const q = Number.isInteger(question) && question >= 0 ? content?.questions[question] : null;
+        if (!q || !Number.isInteger(option) || option < 0 || option >= q.options.length) return send(res, 400, { error: 'invalid_choice' });
+        return send(res, 200, { correct: q.answer === option });
+      }
 
       if (body.section) r.section = String(body.section).slice(0, 40);
 
@@ -1077,10 +1092,7 @@ export default async function handler(req, res) {
           ok: true,
           exam: pub(exam),
           me: derive(r, exam),
-          // Examen de prueba: el celular de Mario necesita saber dónde va la correcta para ponerla en su clave fija
-          questions: exam.test && r.id === 'r2_mario'
-            ? publicQs().map((q, i) => ({ ...q, pin: customContent.questions[i].answer }))
-            : publicQs(),
+          questions: publicQs(),
         });
       }
 
