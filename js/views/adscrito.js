@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261211hold';
-import { esc, toast } from '../ui.js?v=20261211hold';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261211hold';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261211hold';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261211hold';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261211hold';
-import { caseOf } from '../fx/exam-cases.js?v=20261211hold';
-import { bindFormsImport } from './forms-ui.js?v=20261211hold';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261211hold';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261211hold';
-import { inkMark } from '../fx/atlas.js?v=20261211hold';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261211hold';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261211hold';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261211hold';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261211hold';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261211hold';
-import { envivoMount } from './adscrito-envivo.js?v=20261211hold';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261211hold';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261211hold';
-import { mountAsistente } from '../fx/asistente.js?v=20261211hold';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261211tap';
+import { esc, toast } from '../ui.js?v=20261211tap';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261211tap';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261211tap';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261211tap';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261211tap';
+import { caseOf } from '../fx/exam-cases.js?v=20261211tap';
+import { bindFormsImport } from './forms-ui.js?v=20261211tap';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261211tap';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261211tap';
+import { inkMark } from '../fx/atlas.js?v=20261211tap';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261211tap';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261211tap';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261211tap';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261211tap';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261211tap';
+import { envivoMount } from './adscrito-envivo.js?v=20261211tap';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261211tap';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261211tap';
+import { mountAsistente } from '../fx/asistente.js?v=20261211tap';
 export const section = 'adscrito';
 
 let board = {
@@ -1328,7 +1328,7 @@ export function mount(root, rerender) {
         gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
         keyOf,
       };
-      import('../fx/exam-export.js?v=20261211hold')
+      import('../fx/exam-export.js?v=20261211tap')
         .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
         .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
         .catch((err) => { toast(err?.message || 'No se pudo descargar'); })

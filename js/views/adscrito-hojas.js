@@ -1,14 +1,14 @@
 // Expediente · pestaña «Hojas»: la Dra. captura las hojas de evaluación mensuales
 // que le entregan los residentes en papel (calificación y quién evaluó), más el
 // examen de cada seminario. El concentrado del mes pasa solo a la ficha del residente.
-import { ALL_RESIDENTS } from '../perfil.js?v=20261211hold';
-import { esc, toast } from '../ui.js?v=20261211hold';
-import { boSfx } from '../fx/bo-sfx.js?v=20261211hold';
-import { rec, updateExp } from '../expediente.js?v=20261211hold';
+import { ALL_RESIDENTS } from '../perfil.js?v=20261211tap';
+import { esc, toast } from '../ui.js?v=20261211tap';
+import { boSfx } from '../fx/bo-sfx.js?v=20261211tap';
+import { rec, updateExp } from '../expediente.js?v=20261211tap';
 import {
   HOJAS, SEMINARIOS, mesActual, mesAnterior, mesSiguiente, mesNombre,
   concentrado, avance, a10, hojasDelMes, capturarHoja, capturarExamen,
-} from '../hojas.js?v=20261211hold';
+} from '../hojas.js?v=20261211tap';
 
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };

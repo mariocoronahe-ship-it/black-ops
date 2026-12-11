@@ -2,8 +2,8 @@
    Un eje de fechas arriba; de él cuelgan, con un hilo, sus exámenes y sus hojas
    mensuales. Verde si va muy bien, rojo con aviso si quedó abajo de 7.
    Los exámenes en la app abren su detalle al tocarlos. */
-import { esc } from '../ui.js?v=20261211hold';
-import { evalScore, fmt1 } from '../expediente.js?v=20261211hold';
+import { esc } from '../ui.js?v=20261211tap';
+import { evalScore, fmt1 } from '../expediente.js?v=20261211tap';
 
 const DAY = 86400000;
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

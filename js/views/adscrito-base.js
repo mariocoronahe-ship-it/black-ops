@@ -1,19 +1,19 @@
 // Expediente de residentes · segundo módulo del panel de la Dra.
 // Calendario, programa académico (quién expone), rol de guardias y directorio.
 // Todo se guarda en este dispositivo (localStorage) y la Dra. lo puede editar.
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261211hold';
-import { esc, toast, matchSearch } from '../ui.js?v=20261211hold';
-import { inkRing } from '../fx/atlas.js?v=20261211hold';
-import { boSfx } from '../fx/bo-sfx.js?v=20261211hold';
-import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261211hold';
-import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261211hold';
-import { topbarHTML } from './anf-topbar.js?v=20261211hold';
-import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261211hold';
-import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261211hold';
-import { formsBotonHTML } from './forms-ui.js?v=20261211hold';
-import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261211hold';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261211hold';
-import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261211hold';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE } from '../perfil.js?v=20261211tap';
+import { esc, toast, matchSearch } from '../ui.js?v=20261211tap';
+import { inkRing } from '../fx/atlas.js?v=20261211tap';
+import { boSfx } from '../fx/bo-sfx.js?v=20261211tap';
+import { fichaHTML, registroHTML, bindFicha, getFicha, closeFicha } from './adscrito-ficha.js?v=20261211tap';
+import { onExp, residentSummary, fmt1, TESIS_ETAPAS } from '../expediente.js?v=20261211tap';
+import { topbarHTML } from './anf-topbar.js?v=20261211tap';
+import { hojasTabHTML, bindHojasTab } from './adscrito-hojas.js?v=20261211tap';
+import { rolTabHTML, bindRolTab } from './adscrito-rol.js?v=20261211tap';
+import { formsBotonHTML } from './forms-ui.js?v=20261211tap';
+import { mapaHTML, setMapaGrado } from './mapa-servicio.js?v=20261211tap';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261211tap';
+import { ROL_NOV_2026, ANCLA } from '../data/rol-base.js?v=20261211tap';
 
 const KEY = 'bo:base:v2';
 const TAB_KEY = 'bo:base-tab';

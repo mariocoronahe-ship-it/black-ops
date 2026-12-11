@@ -1,13 +1,13 @@
-import { bindR2AccessHold } from './r2-access-hold.mjs?v=20261211hold';
-import { esc, matchSearch } from '../ui.js?v=20261211hold';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261211hold';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261211hold';
-import { scrambleText } from './bo-scramble.js?v=20261211hold';
-import { playAssemble } from './anf-assemble.js?v=20261211hold';
-import { playResidentEntrance } from './resident-cine.js?v=20261211hold';
-import { gradeSeal } from './atlas.js?v=20261211hold';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261211hold';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261211hold';
+import { bindR2AccessHold } from './r2-access-hold.mjs?v=20261211tap';
+import { esc, matchSearch } from '../ui.js?v=20261211tap';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261211tap';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261211tap';
+import { scrambleText } from './bo-scramble.js?v=20261211tap';
+import { playAssemble } from './anf-assemble.js?v=20261211tap';
+import { playResidentEntrance } from './resident-cine.js?v=20261211tap';
+import { gradeSeal } from './atlas.js?v=20261211tap';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261211tap';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261211tap';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -16,7 +16,7 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-} from '../perfil.js?v=20261211hold';
+} from '../perfil.js?v=20261211tap';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'anf:rol';
@@ -562,7 +562,7 @@ export function wireBootPortada(container, onEnter) {
     feedback.textContent = '';
     button.disabled = true;
     try {
-      const { enterR2Final } = await import('./exam-lockdown.js?v=20261211hold');
+      const { enterR2Final } = await import('./exam-lockdown.js?v=20261211tap');
       await enterR2Final(code);
     } catch { feedback.textContent = 'No se pudo entrar. Verifique su PIN o inténtelo más tarde.'; }
     finally { button.disabled = false; }

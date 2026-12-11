@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261211hold';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261211hold';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261211hold';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261211hold';
-import { esc, toast } from '../ui.js?v=20261211hold';
-import { detectCurrentBrowser } from './browser-check.js?v=20261211hold';
-import { gradeSeal } from './atlas.js?v=20261211hold';
-import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261211hold';
-import { installExamGuard } from './exam-guard.js?v=20261211hold';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261211hold';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261211tap';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261211tap';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261211tap';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261211tap';
+import { esc, toast } from '../ui.js?v=20261211tap';
+import { detectCurrentBrowser } from './browser-check.js?v=20261211tap';
+import { gradeSeal } from './atlas.js?v=20261211tap';
+import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261211tap';
+import { installExamGuard } from './exam-guard.js?v=20261211tap';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261211tap';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -970,11 +970,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   // Gemini, Círculo para buscar, capturas o paneles encima: la página pierde el foco aunque siga visible.
   // La pregunta se tapa al instante (lo que el asistente «lea» es la tapa) y, si dura, cuenta como salida.
-  let arming = false; // al empezar, la pregunta espera el primer toque (sin toque no arranca la vigilancia de audio)
   const veil = (on) => {
     if (!examStage) return;
-    on = on || arming;
-    examStage.classList.toggle('is-arming', arming);
     examStage.classList.toggle('is-veiled', on);
     root.classList.toggle('is-veiled', on);
   };
@@ -1137,13 +1134,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       });
   };
 
-  // Cada toque mantiene todo vivo (el teléfono solo deja arrancar audio y micrófono con un toque)
-  const onTouchArm = () => {
-    if (!examRunning) return;
-    if (arming) {
-      arming = false;
-      veil(Boolean(blurSince) || document.hidden);
-    }
+  // El clic llega aquí después del botón: guarda la respuesta antes de pedir permiso.
+  const onExamInteraction = (event) => {
+    if (!examRunning || !event.isTrusted) return;
     if (assistSince) {
       const audioOk = (!hum || !hum.paused) && (!sentinel || sentinel.state === 'running');
       const micOk = !mic || mic.getAudioTracks().every((t) => !t.muted && t.readyState === 'live');
@@ -1153,8 +1146,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     armHum();
     armSentinel();
   };
-  document.addEventListener('pointerdown', onTouchArm, true);
-  document.addEventListener('touchend', onTouchArm, true);
+  document.addEventListener('click', onExamInteraction);
 
   // Cambio grande del área visible: típico cuando se abre un panel de IA o pantalla dividida
   const vv = window.visualViewport;
@@ -1477,8 +1469,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearInterval(focusTick);
     removeGuard();
     stopping = true;
-    document.removeEventListener('pointerdown', onTouchArm, true);
-    document.removeEventListener('touchend', onTouchArm, true);
+    document.removeEventListener('click', onExamInteraction);
     clearInterval(micTick);
     try { hum?.pause(); } catch {}
     try { mic?.getTracks().forEach((t) => t.stop()); } catch {}
@@ -1573,7 +1564,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const intro = root.querySelector('[data-bo-intro]');
     examRunning = true;
     base = layoutSize();
-    if (!hum) { arming = true; veil(true); }
+    veil(document.hidden || !document.hasFocus());
     if (!st.started) { st.started = true; persist(); }
     // ¿Venimos de una recarga / cierre de la página a media prueba? Cuenta como salida con su tiempo real.
     if (st.pending) {
