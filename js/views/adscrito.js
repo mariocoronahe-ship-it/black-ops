@@ -935,7 +935,7 @@ function renderInner() {
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
-        ${board.exams?.R2?.active && !board.exams?.R2.test ? `<details class="bo-field"><summary>Invitación para pista R2</summary><label>Residente <select data-bo-hint-id>${(RESIDENTS_BY_GRADE.R2 || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><label>Clave docente de invitaciones <input type="password" data-bo-hint-issuer autocomplete="off"></label><button type="button" data-bo-hint-issue>Generar invitación</button><label>Código individual <input readonly data-bo-hint-result></label><span role="status" data-bo-hint-status></span></details>` : ''}
+        ${board.exams?.R2?.active && !board.exams?.R2.test ? `<details class="bo-field"><summary>Invitación para pista R2</summary><label>Residente <select data-bo-hint-id>${(RESIDENTS_BY_GRADE.R2 || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><label>Clave docente de invitaciones <input type="password" data-bo-hint-issuer autocomplete="off"></label><button type="button" data-bo-hint-issue>Generar enlace</button><label>Enlace individual <input readonly data-bo-hint-result></label><span role="status" data-bo-hint-status></span></details>` : ''}
          <p class="bx-lane-ok">${stopLanes.length > 1 ? `Hay examen en curso en ${activeTargetLabel}` : `El examen de ${activeTargetLabel} está en curso`}. Vea el avance en el paso 2 · Durante el examen.</p>
         <button type="button" class="btn btn-metal lg" data-bo-act="reopen">
           SUSPENDER EXAMEN (${activeTargetLabel})
@@ -1464,7 +1464,7 @@ export function mount(root, rerender) {
         if (!req.ok) throw new Error();
         const data = await req.json();
         if (!data.invite) throw new Error();
-        out.value = data.invite;
+        out.value = new URL(`/#/final-r2/${encodeURIComponent(data.invite)}`, location.origin).href;
         out.select();
       } catch { status.textContent = 'No se pudo emitir la invitación.'; }
       finally { issuer.value = ''; issue.disabled = false; }

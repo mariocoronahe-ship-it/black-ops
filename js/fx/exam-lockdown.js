@@ -389,6 +389,19 @@ export function initExamLockdownMonitor() {
     if (polling) return;
     polling = true;
     try {
+      const invite = /^#\/final-r2\/([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1];
+      if (invite) {
+        history.replaceState(null, '', location.pathname + location.search + '#/');
+        try {
+          const result = await apiPost({ action: 'hint_claim', invite });
+          if (!result?.ok || !ALL_RESIDENTS.some((resident) => resident.id === result.residentId && (resident.grade || resident.ciclo) === 'R2')) throw new Error();
+          setPerfil(result.residentId);
+          try { localStorage.removeItem('anf:rol'); sessionStorage.setItem('blackops:booted:v4', '1'); } catch {}
+          history.replaceState(null, '', location.pathname + location.search + '#/espera');
+          location.reload();
+        } catch { toast('El enlace R2 ya no es válido. Solicite otro al docente.'); }
+        return;
+      }
       // Sesión cerrada: solo se consulta al servidor para saber si la docente la liberó
       const fc = !isAdscrito() ? closedFor(perfilId()) : null;
       if (fc) {
@@ -827,7 +840,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const N = qs.length;
   const finalMode = !exam.test;
   const hintsEnabled = finalMode && grade === 'R2' && exam.answerHints === true;
-  let hintReady = false;
   let feedbackRun = 0;
   let answerHold;
 
@@ -1326,7 +1338,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
               </button>
             `).join('')}
           </div>
-          ${hintsEnabled ? `<span hidden data-bo-hints></span>${hintReady ? '' : `<details><summary>Activar pista R2</summary><label>Invitación <input type="password" data-bo-hint-invite autocomplete="off" maxlength="32"></label> <button type="button" data-bo-hint-claim>Activar</button><span role="status" data-bo-hint-status></span></details>`}` : ''}
+          ${hintsEnabled ? '<span hidden data-bo-hints></span>' : ''}
         </article>
 
         <div class="bo-nav-row">
@@ -1437,23 +1449,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       button.classList.add('is-feedback-correct');
     } catch { /* No mostrar una pista si el servidor no la autoriza. */ }
   };
-  if (hintsEnabled) {
-    answerHold = bindAnswerHold(examStage, canCheckAnswer, showHeldHint);
-    examStage.addEventListener('click', async (event) => {
-      const btn = event.target.closest('[data-bo-hint-claim]');
-      if (!btn || btn.disabled) return;
-      const invite = examStage.querySelector('[data-bo-hint-invite]');
-      const status = examStage.querySelector('[data-bo-hint-status]');
-      btn.disabled = true;
-      try {
-        const result = await apiPost({ action: 'hint_claim', id: p.id, sessionId: exam.sessionId, invite: invite.value.trim() });
-        if (!result?.ok) throw new Error();
-        hintReady = true;
-        if (canCheckAnswer()) renderQuestion();
-      } catch { status.textContent = ' No se pudo activar la invitación.'; }
-      finally { invite.value = ''; btn.disabled = false; }
-    });
-  }
+  if (hintsEnabled) answerHold = bindAnswerHold(examStage, canCheckAnswer, showHeldHint);
 
   const renderSubmitConfirm = () => {
     answerHold?.cancel();

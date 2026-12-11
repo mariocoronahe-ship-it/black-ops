@@ -132,10 +132,15 @@ test('API real con almacenamiento simulado: sin identidad autenticada no revela 
   assert.equal(issued.status, 200);
   const invite = issued.body.invite;
   assert.deepEqual(await call({ action: 'hint_claim', invite, id: 'alejandro' }), denied);
-  const claimed = await call({ action: 'hint_claim', invite });
+  const claimed = await call({ action: 'hint_claim', invite, id: undefined, sessionId: undefined });
   assert.equal(claimed.status, 200);
+  assert.deepEqual(claimed.body, { ok: true, residentId: id });
   assert.match(claimed.setCookie, /Secure; HttpOnly; SameSite=Strict/);
   const cookie = claimed.setCookie.split(';')[0];
+  assert.equal((await call({ action: 'heartbeat' })).body.exam.answerHints, false);
+  assert.equal((await call({ action: 'heartbeat' }, cookie)).body.exam.answerHints, true);
+  assert.equal((await call({ action: 'heartbeat', id: 'alejandro' }, cookie)).body.exam.answerHints, false);
+  assert.doesNotMatch(src, /Activar pista|data-bo-hint-claim/);
   assert.deepEqual(await call({ action: 'hint_claim', invite }), denied);
   assert.deepEqual(await call({ action: 'answer_hint' }, cookie), { status: 200, body: { option: 1 } });
   assert.deepEqual(await call({ action: 'answer_hint', question: 1 }, cookie), denied);

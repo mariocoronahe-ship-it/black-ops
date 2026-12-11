@@ -360,6 +360,7 @@ function scorePicks(picks, content) {
 const hintDigest = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const hintKey = (kind, value) => `blackops:hint:${kind}:${hintDigest(value)}`;
 const hintToken = () => crypto.randomBytes(24).toString('base64url');
+const hintCookie = (req) => /(?:^|;\s*)bo_hint=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
 const hintTokenValid = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value);
 const hintExamOpen = (exam, now) => Boolean(exam?.active && !exam.test && !exam.ended &&
   exam.source === 'custom' && exam.sessionId && exam.startedAt > 0 && now < exam.startedAt + (exam.durationMin || 20) * 60000);
@@ -1024,9 +1025,10 @@ export default async function handler(req, res) {
         const secret = process.env.BO_HINT_ISSUER_SECRET;
         const id = String(body.id || '');
         const denied = () => send(res, 403, { error: 'hint_unavailable' });
-        if (!cfg || !secret || secret.length < 32 || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return denied();
+        if (!cfg || !secret || secret.length < 32) return denied();
+        if (action !== 'hint_claim' && (!VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2')) return denied();
         const exam = await loadLane(cfg, 'R2');
-        if (!hintExamOpen(exam, now) || body.sessionId !== exam.sessionId) return denied();
+        if (!hintExamOpen(exam, now) || (action !== 'hint_claim' && body.sessionId !== exam.sessionId)) return denied();
         if (action === 'hint_issue') {
           if (typeof body.issuer !== 'string' || body.issuer.length > 512 || !crypto.timingSafeEqual(Buffer.from(hintDigest(body.issuer), 'hex'), Buffer.from(hintDigest(secret), 'hex'))) return denied();
           const invite = hintToken();
@@ -1039,13 +1041,13 @@ export default async function handler(req, res) {
             const key = hintKey('invite', body.invite);
             const raw = await redis(cfg, 'GET', key);
             const grant = raw && JSON.parse(raw);
-            if (grant?.id !== id || grant.sessionId !== exam.sessionId || (await redis(cfg, 'GETDEL', key)) !== raw) return denied();
+            if (!grant || !VALID_R2.has(grant.id) || gradeOfResidentId(grant.id) !== 'R2' || grant.sessionId !== exam.sessionId || (id && id !== grant.id) || (await redis(cfg, 'GETDEL', key)) !== raw) return denied();
             const token = hintToken();
             await redis(cfg, 'SET', hintKey('session', token), raw, 'EX', 21600);
             res.setHeader('Set-Cookie', `bo_hint=${token}; Max-Age=21600; Path=/api/examen; Secure; HttpOnly; SameSite=Strict`);
-            return send(res, 200, { ok: true });
+            return send(res, 200, { ok: true, residentId: grant.id });
           }
-          const token = /(?:^|;\s*)bo_hint=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
+          const token = hintCookie(req);
           if (!token) return denied();
           const raw = await redis(cfg, 'GET', hintKey('session', token));
           const grant = raw && JSON.parse(raw);
@@ -1157,7 +1159,15 @@ export default async function handler(req, res) {
       // A quien llegó tarde con el acceso cerrado el examen le aparece como no activo
       const { roster: _roster, ...examOut } = pub(exam);
       if (shut) { examOut.active = false; examOut.entryShut = true; }
-      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs, answerHints: lane === 'R2' && !shut && Boolean(cfg && process.env.BO_HINT_ISSUER_SECRET?.length >= 32) && hintExamOpen(exam, now) }, me: derive(r, exam), serverNow: now });
+      let answerHints = false;
+      const token = hintCookie(req);
+      if (action === 'heartbeat' && token && lane === 'R2' && !shut && cfg && process.env.BO_HINT_ISSUER_SECRET?.length >= 32 && hintExamOpen(exam, now)) {
+        try {
+          const grant = JSON.parse(await redis(cfg, 'GET', hintKey('session', token)));
+          answerHints = grant?.id === id && grant.sessionId === exam.sessionId && r.state !== 'entregado';
+        } catch { /* sin autorización no hay pista */ }
+      }
+      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs, answerHints }, me: derive(r, exam), serverNow: now });
     }
 
     return send(res, 405, { error: 'method_not_allowed' });
