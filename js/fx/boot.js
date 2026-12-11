@@ -27,7 +27,19 @@ const GRADE_META = [
   { key: 'R3', label: 'Tercer Año' },
   { key: 'R4', label: 'Cuarto Año' },
 ];
+const ENABLED_GRADES = new Set(['R2', 'R3']);
+const EXAM_COUNTDOWN_TARGET = new Date('2026-12-11T07:00:00-06:00').getTime();
+const isRosterLocked = () => Date.now() < EXAM_COUNTDOWN_TARGET;
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
+
+function formatCountdown(ms) {
+  if (ms <= 0) return 'Disponible ahora';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 
 function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
@@ -106,7 +118,8 @@ function renderTheatreHTML() {
       const x = (CX + r * Math.cos(a)).toFixed(1), y = (CY + r * Math.sin(a)).toFixed(1);
       return `<circle class="anf-seat" cx="${x}" cy="${y}" r="7.5" style="--i:${seatN++};--j:${i}"/>`;
     }).join('');
-    return `<g class="anf-tier" data-g="${g.key}" data-grade="${g.key}" style="--t:${t}">
+    const enabled = ENABLED_GRADES.has(g.key);
+    return `<g class="anf-tier${enabled ? ' is-featured' : ' is-censored'}" data-g="${g.key}"${enabled ? ` data-grade="${g.key}"` : ''} style="--t:${t}">
         <path class="anf-tier-band" d="${arc(r)}"/>
         <path class="anf-tier-line" d="${arc(r + 24)}" pathLength="1"/>
         ${seats}
@@ -143,10 +156,26 @@ function renderTheatreHTML() {
 function renderGradeButtons() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
+    const enabled = ENABLED_GRADES.has(g.key);
+    if (!enabled) {
+      return `
+        <button type="button" class="anf-grade gm-card is-censored" data-g="${g.key}" style="--i:${i};${gemaVars(g.key)}" disabled aria-disabled="true" aria-label="${g.key} · ${esc(g.label)} · No disponible">
+          <span class="rc-censor-blur" aria-hidden="true">
+            ${gemaSVG(g.key, 58)}
+            <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+          </span>
+          <span class="rc-censor-tag">No disponible</span>
+        </button>`;
+    }
+    const rem = formatCountdown(EXAM_COUNTDOWN_TARGET - Date.now());
     return `
-      <button type="button" class="anf-grade gm-card" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+      <button type="button" class="anf-grade gm-card is-featured" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
         ${gemaSVG(g.key, 58)}
         <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+        <span class="rc-grade-timer" aria-live="off">
+          <em>Examen disponible en</em>
+          <strong data-exam-countdown>${esc(rem)}</strong>
+        </span>
       </button>`;
   }).join('');
 }
@@ -219,6 +248,11 @@ export function renderBootPortadaHTML() {
               <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
             </div>
             <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
+            <div class="rc-roster-lock" data-roster-lock hidden>
+              <span class="rc-roster-lock-kicker">Acceso programado · 11 de diciembre · 07:00 h</span>
+              <h3>Lista habilitada al terminar temporizador</h3>
+              <strong class="rc-roster-lock-clock" data-exam-countdown>--:--:--</strong>
+            </div>
             <div class="nx-plist" data-roster-list role="list"></div>
           </div>
         </div>
@@ -247,6 +281,7 @@ export function wireBootPortada(container, onEnter) {
   const rosterMeta = container.querySelector('[data-roster-grade-meta]');
   const rosterSearch = container.querySelector('[data-roster-search]');
   const rosterStatus = container.querySelector('[data-roster-status]');
+  const rosterLockBanner = container.querySelector('[data-roster-lock]');
   const form = container.querySelector('[data-boot-login]');
   const msg = container.querySelector('[data-boot-msg]');
   const reveal = container.querySelector('[data-bo-reveal]');
@@ -273,15 +308,31 @@ export function wireBootPortada(container, onEnter) {
     timerId = window.setTimeout(go, 100);
   };
 
+  const syncRosterLockUI = () => {
+    const locked = isRosterLocked();
+    rosterStage?.classList.toggle('is-roster-censored', locked);
+    if (rosterLockBanner) rosterLockBanner.hidden = !locked;
+    if (rosterSearch) rosterSearch.disabled = locked;
+    if (rosterStatus && activeGrade) {
+      rosterStatus.textContent = locked
+        ? 'Lista habilitada al terminar temporizador'
+        : 'Toca tu nombre para entrar a la sala de espera';
+    }
+  };
+
   const paintRoster = () => {
     if (!activeGrade || !rosterList) return;
     rosterList.innerHTML = renderRosterHTML(activeGrade, rosterSearch?.value || '', sealedIds);
+    syncRosterLockUI();
     scrambleStops.forEach((stop) => stop());
-    scrambleStops = [...rosterList.querySelectorAll('[data-scramble]')].map((el, i) =>
-      scrambleText(el, el.textContent, { duration: 520, delay: 120 + i * 45 }));
+    if (!isRosterLocked()) {
+      scrambleStops = [...rosterList.querySelectorAll('[data-scramble]')].map((el, i) =>
+        scrambleText(el, el.textContent, { duration: 520, delay: 120 + i * 45 }));
+    }
   };
 
   const openGrade = (grade) => {
+    if (!ENABLED_GRADES.has(grade)) return;
     if (nxTransitioning(docenteStage)) return;
     const meta = GRADE_META.find((g) => g.key === grade);
     const list = RESIDENTS_BY_GRADE[grade] || [];
@@ -335,6 +386,7 @@ export function wireBootPortada(container, onEnter) {
 
   // Seleccionar el perfil abre la credencial para confirmar la identidad.
   const pickResident = (resId, nodeEl) => {
+    if (isRosterLocked()) return;
     if (entered || rosterList?.classList.contains('has-pick')) return;
     const prof = profileByCode(resId);
     if (!prof || !reveal) return;
@@ -535,6 +587,16 @@ export function wireBootPortada(container, onEnter) {
     if (!calm) pingTimer = window.setTimeout(ping, 3200);
   }
 
+  // Cuenta regresiva en vivo para R2 y R3 (11 de diciembre · 07:00 h)
+  const updateCountdown = () => {
+    const rem = EXAM_COUNTDOWN_TARGET - Date.now();
+    const text = formatCountdown(rem);
+    container.querySelectorAll('[data-exam-countdown]').forEach((el) => { el.textContent = text; });
+    syncRosterLockUI();
+  };
+  updateCountdown();
+  const countdownTimer = window.setInterval(updateCountdown, 1000);
+
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
   container.addEventListener('click', onClick);
@@ -544,6 +606,7 @@ export function wireBootPortada(container, onEnter) {
   document.addEventListener('keydown', onKey);
 
   return () => {
+    window.clearInterval(countdownTimer);
     window.clearTimeout(pingTimer);
     cancelAnimationFrame(parRaf);
     stage?.removeEventListener('pointermove', onStageMove);
