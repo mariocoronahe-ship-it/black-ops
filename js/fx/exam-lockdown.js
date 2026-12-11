@@ -307,8 +307,8 @@ function closedStillValid(f, exam) {
   return true;
 }
 
-export async function enterR2Final(credential) {
-  const result = await apiPost({ action: 'hint_claim', ...credential });
+export async function enterR2Final(code) {
+  const result = await apiPost({ action: 'r2_login', code });
   if (!result?.ok || !ALL_RESIDENTS.some((resident) => resident.id === result.residentId && (resident.grade || resident.ciclo) === 'R2')) throw new Error('invalid_r2_access');
   setPerfil(result.residentId);
   sessionStorage.setItem('blackops:booted:v4', '1');
@@ -398,13 +398,6 @@ export function initExamLockdownMonitor() {
     if (polling) return;
     polling = true;
     try {
-      const invite = /^#\/final-r2\/([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1];
-      if (invite) {
-        history.replaceState(null, '', location.pathname + location.search + '#/');
-        try { await enterR2Final({ invite }); }
-        catch { location.replace('#/portada'); toast('El enlace R2 ya no es válido. Solicite otro al docente.'); }
-        return;
-      }
       // Sesión cerrada: solo se consulta al servidor para saber si la docente la liberó
       const fc = !isAdscrito() ? closedFor(perfilId()) : null;
       if (fc) {

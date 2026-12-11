@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import { examQuestionOrder } from '../js/fx/exam-cases.js';
 import handler from '../api/examen.js';
+import { makeR2Code, r2AccessRoster } from '../api/_r2-access.js';
 
 // Ejecutar los mismos helpers del navegador sin inicializar toda la UI del portal.
 const src = readFileSync(new URL('../js/fx/exam-lockdown.js', import.meta.url), 'utf8');
@@ -87,7 +88,7 @@ test('cinco segundos disparan una pista; soltar, mover y ocultar cancelan el ges
 
 test('API real con almacenamiento simulado: sin identidad autenticada no revela pistas ni clave', async (t) => {
   const secret = 'local-fixture-not-a-real-secret';
-  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret, BO_HINT_ISSUER_SECRET: 'fixture-issuer-not-a-real-secret-123456789' };
+  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret, BO_R2_ACCESS_SECRET: Buffer.alloc(32, 42).toString('base64url') };
   const previous = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [k, v] of Object.entries(previous)) v === undefined ? delete process.env[k] : process.env[k] = v; });
@@ -126,36 +127,28 @@ test('API real con almacenamiento simulado: sin identidad autenticada no revela 
     }
   }
   storage.set(keyLane, cleanExam);
-  assert.deepEqual(await call({ action: 'hint_issue', issuer: 'wrong' }), denied);
-  assert.deepEqual(await call({ action: 'hint_issue', id: 'r1_fixture', issuer: env.BO_HINT_ISSUER_SECRET }), denied);
-  const issued = await call({ action: 'hint_issue', issuer: env.BO_HINT_ISSUER_SECRET });
-  assert.equal(issued.status, 200);
-  const invite = issued.body.invite;
-  assert.deepEqual(await call({ action: 'hint_claim', invite, id: 'alejandro' }), denied);
-  const claimed = await call({ action: 'hint_claim', invite, id: undefined, sessionId: undefined });
-  assert.equal(claimed.status, 200);
-  assert.deepEqual(claimed.body, { ok: true, residentId: id });
-  assert.match(claimed.setCookie, /Secure; HttpOnly; SameSite=Strict/);
-  const byCode = await call({ action: 'hint_issue', issuer: env.BO_HINT_ISSUER_SECRET, format: 'code', prefix: '202-M' });
-  assert.equal(byCode.status, 200);
-  assert.match(byCode.body.code, /^202-M-[A-Za-z0-9_-]{32}$/);
-  assert.ok(!JSON.stringify([...storage]).includes(byCode.body.code));
-  const enterCode = (code) => call({ action: 'hint_claim', code, id: undefined, sessionId: undefined });
-  assert.deepEqual(await enterCode('202-M'), denied);
-  storage.set(keyLane, { ...cleanExam, sessionId: 'other-final' });
-  assert.deepEqual(await enterCode(byCode.body.code), denied);
-  storage.set(keyLane, cleanExam);
-  const entered = await enterCode(byCode.body.code);
+  assert.deepEqual(await call({ action: 'hint_issue' }), denied);
+  assert.deepEqual(await call({ action: 'hint_claim' }), denied);
+  const entry = r2AccessRoster.find(r => r.id === id);
+  const code = makeR2Code(env.BO_R2_ACCESS_SECRET, entry);
+  const login = (code) => call({ action: 'r2_login', code, id: undefined, sessionId: undefined });
+  assert.deepEqual(await login(entry.prefix), denied);
+  assert.deepEqual(await login(`101-A-${'a'.repeat(32)}`), denied);
+  storage.set(keyLane, { ...cleanExam, active: false });
+  const entered = await login(code);
+  assert.equal(entered.status, 200);
   assert.deepEqual(entered.body, { ok: true, residentId: id });
-  const codeCookie = entered.setCookie.split(';')[0];
-  assert.equal((await call({ action: 'heartbeat' }, codeCookie)).body.exam.answerHints, true);
-  assert.deepEqual(await enterCode(byCode.body.code), denied);
-  const cookie = claimed.setCookie.split(';')[0];
+  assert.match(entered.setCookie, /Secure; HttpOnly; SameSite=Strict/);
+  assert.ok(!JSON.stringify([...storage]).includes(code));
+  const cookie = entered.setCookie.split(';')[0];
+  assert.deepEqual(await call({ action: 'answer_hint' }, cookie), denied);
+  assert.equal((await login(code)).status, 200);
+  storage.set(keyLane, cleanExam);
   assert.equal((await call({ action: 'heartbeat' })).body.exam.answerHints, false);
   assert.equal((await call({ action: 'heartbeat' }, cookie)).body.exam.answerHints, true);
   assert.equal((await call({ action: 'heartbeat', id: 'alejandro' }, cookie)).body.exam.answerHints, false);
   assert.doesNotMatch(src, /Activar pista|data-bo-hint-claim/);
-  assert.deepEqual(await call({ action: 'hint_claim', invite }), denied);
+  assert.deepEqual(await call({ action: 'answer_hint', id: 'alejandro' }, cookie), denied);
   assert.deepEqual(await call({ action: 'answer_hint' }, cookie), { status: 200, body: { option: 1 } });
   assert.deepEqual(await call({ action: 'answer_hint', question: 1 }, cookie), denied);
   assert.deepEqual(await call({ action: 'answer_hint', sessionId: 'old' }, cookie), denied);

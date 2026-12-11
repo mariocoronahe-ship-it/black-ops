@@ -46,8 +46,6 @@ function loadLazyView(path, opts, seq) {
 }
 
 function route(opts = {}) {
-  // El monitor canjea estos enlaces; el router no puede descartar el fragmento antes.
-  if (/^#\/final-r2\/[A-Za-z0-9_-]{32}$/.test(location.hash)) return;
   // Con el examen activo no se dibuja ninguna otra vista detrás del bloqueo (salvo el panel docente)
   if (document.body.classList.contains('is-exam-locked') && !(isAdscrito() && parse().path === 'adscrito')) return;
   let { path, params } = parse();
@@ -92,7 +90,7 @@ S.init();
 import('./fx/exam-lockdown.js?v=20261210g').then((m) => m.initExamLockdownMonitor()).catch(() => {});
 window.addEventListener('hashchange', () => route());
 route();
-if (!/^#\/final-r2\/[A-Za-z0-9_-]{32}$/.test(location.hash) && !document.body.classList.contains('is-landing')) {
+if (!document.body.classList.contains('is-landing')) {
   mountInitialBootGate(() => navigate(isAdscrito() ? '#/adscrito' : '#/espera'));
 }
 document.fonts?.ready.then(() => S.refresh());

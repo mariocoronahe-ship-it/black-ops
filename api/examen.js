@@ -1,5 +1,6 @@
 // API en vivo del Examen R2 Anfiteatro (Dra. Araceli Hernández Vargas · HGR 72)
 import crypto from 'node:crypto';
+import { identifyR2Code, validR2AccessSecret } from './_r2-access.js';
 import { examQuestionOrder } from '../js/fx/exam-cases.js';
 
 // Separa la llave de configuración docente (EXAM_CFG) de la llave de residentes (EXAM_RES)
@@ -358,10 +359,9 @@ function scorePicks(picks, content) {
 }
 
 const hintDigest = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const hintKey = (kind, value) => `blackops:hint:${kind}:${hintDigest(value)}`;
+const hintKey = (kind, value) => `blackops:r2-access:v1:${kind}:${hintDigest(value)}`;
 const hintToken = () => crypto.randomBytes(24).toString('base64url');
-const hintCookie = (req) => /(?:^|;\s*)bo_hint=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
-const hintTokenValid = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value);
+const hintCookie = (req) => /(?:^|;\s*)bo_r2=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
 const hintExamOpen = (exam, now) => Boolean(exam?.active && !exam.test && !exam.ended &&
   exam.source === 'custom' && exam.sessionId && exam.startedAt > 0 && now < exam.startedAt + (exam.durationMin || 20) * 60000);
 
@@ -1020,42 +1020,29 @@ export default async function handler(req, res) {
         }
       }
 
-      if (action === 'check_answer') return send(res, 403, { error: 'hint_unavailable' });
-      if (['hint_issue', 'hint_claim', 'answer_hint'].includes(action)) {
-        const secret = process.env.BO_HINT_ISSUER_SECRET;
+      const accessSecret = process.env.BO_R2_ACCESS_SECRET;
+      const hintDenied = () => send(res, 403, { error: 'hint_unavailable' });
+      if (['check_answer', 'hint_issue', 'hint_claim'].includes(action)) return hintDenied();
+      if (action === 'r2_login') {
+        const id = identifyR2Code(accessSecret, body.code);
+        if (!cfg || !id || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return hintDenied();
+        const token = hintToken();
+        await redis(cfg, 'SET', hintKey('session', token), JSON.stringify({ id }), 'EX', 21600);
+        res.setHeader('Set-Cookie', `bo_r2=${token}; Max-Age=21600; Path=/api/examen; Secure; HttpOnly; SameSite=Strict`);
+        return send(res, 200, { ok: true, residentId: id });
+      }
+      if (action === 'answer_hint') {
         const id = String(body.id || '');
-        const denied = () => send(res, 403, { error: 'hint_unavailable' });
-        if (!cfg || !secret || secret.length < 32) return denied();
-        if (action !== 'hint_claim' && (!VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2')) return denied();
+        const denied = hintDenied;
+        if (!cfg || !validR2AccessSecret(accessSecret) || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return denied();
         const exam = await loadLane(cfg, 'R2');
-        if (!hintExamOpen(exam, now) || (action !== 'hint_claim' && body.sessionId !== exam.sessionId)) return denied();
-        if (action === 'hint_issue') {
-          if (typeof body.issuer !== 'string' || body.issuer.length > 512 || !crypto.timingSafeEqual(Buffer.from(hintDigest(body.issuer), 'hex'), Buffer.from(hintDigest(secret), 'hex'))) return denied();
-          const asCode = body.format === 'code';
-          const prefix = typeof body.prefix === 'string' ? body.prefix : '';
-          if (asCode && !/^2[0-9]{2}-[A-Z]$/.test(prefix)) return denied();
-          const credential = asCode ? `${prefix}-${hintToken()}` : hintToken();
-          await redis(cfg, 'SET', hintKey('invite', credential), JSON.stringify({ id, sessionId: exam.sessionId }), 'EX', 3600);
-          return send(res, 200, asCode ? { code: credential } : { invite: credential });
-        }
+        if (!hintExamOpen(exam, now) || body.sessionId !== exam.sessionId) return denied();
         try {
-          if (action === 'hint_claim') {
-            const credential = body.code === undefined ? body.invite : body.code;
-            if (body.code === undefined ? !hintTokenValid(credential) : typeof credential !== 'string' || !/^2[0-9]{2}-[A-Z]-[A-Za-z0-9_-]{32}$/.test(credential)) return denied();
-            const key = hintKey('invite', credential);
-            const raw = await redis(cfg, 'GET', key);
-            const grant = raw && JSON.parse(raw);
-            if (!grant || !VALID_R2.has(grant.id) || gradeOfResidentId(grant.id) !== 'R2' || grant.sessionId !== exam.sessionId || (id && id !== grant.id) || (await redis(cfg, 'GETDEL', key)) !== raw) return denied();
-            const token = hintToken();
-            await redis(cfg, 'SET', hintKey('session', token), raw, 'EX', 21600);
-            res.setHeader('Set-Cookie', `bo_hint=${token}; Max-Age=21600; Path=/api/examen; Secure; HttpOnly; SameSite=Strict`);
-            return send(res, 200, { ok: true, residentId: grant.id });
-          }
           const token = hintCookie(req);
           if (!token) return denied();
           const raw = await redis(cfg, 'GET', hintKey('session', token));
           const grant = raw && JSON.parse(raw);
-          if (grant?.id !== id || grant.sessionId !== exam.sessionId) return denied();
+          if (grant?.id !== id) return denied();
           const resident = (await loadResidents(cfg))[id];
           if (resident?.sessionId !== exam.sessionId || derive(resident, exam).state !== 'en_examen' || resident.browser?.allowed === false || (exam.entryClosed && !exam.roster?.includes(id))) return denied();
           const questions = (await loadQuestions(cfg, exam))?.questions;
@@ -1165,10 +1152,10 @@ export default async function handler(req, res) {
       if (shut) { examOut.active = false; examOut.entryShut = true; }
       let answerHints = false;
       const token = hintCookie(req);
-      if (action === 'heartbeat' && token && lane === 'R2' && !shut && cfg && process.env.BO_HINT_ISSUER_SECRET?.length >= 32 && hintExamOpen(exam, now)) {
+      if (action === 'heartbeat' && token && lane === 'R2' && !shut && cfg && validR2AccessSecret(accessSecret) && hintExamOpen(exam, now)) {
         try {
           const grant = JSON.parse(await redis(cfg, 'GET', hintKey('session', token)));
-          answerHints = grant?.id === id && grant.sessionId === exam.sessionId && r.state !== 'entregado';
+          answerHints = grant?.id === id && r.sessionId === exam.sessionId && r.state !== 'entregado';
         } catch { /* sin autorización no hay pista */ }
       }
       return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs, answerHints }, me: derive(r, exam), serverNow: now });

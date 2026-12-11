@@ -552,8 +552,8 @@ export function wireBootPortada(container, onEnter) {
     button.disabled = true;
     try {
       const { enterR2Final } = await import('./exam-lockdown.js?v=20261210g');
-      await enterR2Final({ code });
-    } catch { feedback.textContent = 'Clave inválida o vencida. Solicite una nueva al docente.'; }
+      await enterR2Final(code);
+    } catch { feedback.textContent = 'No se pudo entrar. Verifique su clave individual.'; }
     finally { button.disabled = false; }
   };
   r2Form?.addEventListener('submit', onR2Submit);
