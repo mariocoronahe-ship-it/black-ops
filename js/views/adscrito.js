@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210f';
-import { esc, toast } from '../ui.js?v=20261210f';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210f';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210f';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210f';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210f';
-import { caseOf } from '../fx/exam-cases.js?v=20261210f';
-import { bindFormsImport } from './forms-ui.js?v=20261210f';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210f';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210f';
-import { inkMark } from '../fx/atlas.js?v=20261210f';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210f';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210f';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210f';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210f';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210f';
-import { envivoMount } from './adscrito-envivo.js?v=20261210f';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210f';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210f';
-import { mountAsistente } from '../fx/asistente.js?v=20261210f';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210g';
+import { esc, toast } from '../ui.js?v=20261210g';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210g';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210g';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210g';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210g';
+import { caseOf } from '../fx/exam-cases.js?v=20261210g';
+import { bindFormsImport } from './forms-ui.js?v=20261210g';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210g';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210g';
+import { inkMark } from '../fx/atlas.js?v=20261210g';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210g';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210g';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210g';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210g';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210g';
+import { envivoMount } from './adscrito-envivo.js?v=20261210g';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210g';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210g';
+import { mountAsistente } from '../fx/asistente.js?v=20261210g';
 export const section = 'adscrito';
 
 let board = {
@@ -921,7 +921,7 @@ function renderInner() {
         <span class="mono">Tipo de examen</span>
         <select class="input" data-bo-cfg="test">
           <option value="no" ${formDraft.test !== 'si' ? 'selected' : ''}>Examen real</option>
-          <option value="si" ${formDraft.test === 'si' ? 'selected' : ''}>Examen de prueba (Mario y Alex con orden fijo)</option>
+          <option value="si" ${formDraft.test === 'si' ? 'selected' : ''}>EXAMEN BETA</option>
         </select>
       </label>
       <p class="bo-exit-note">En todos los casos a usted le llega la alerta y queda registrada cada salida con su tiempo.</p>
@@ -1328,7 +1328,7 @@ export function mount(root, rerender) {
         gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
         keyOf,
       };
-      import('../fx/exam-export.js?v=20261210f')
+      import('../fx/exam-export.js?v=20261210g')
         .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
         .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
         .catch((err) => { toast(err?.message || 'No se pudo descargar'); })

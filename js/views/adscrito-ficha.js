@@ -6,19 +6,19 @@
    - Registro global: estadística de todo el servicio, temas más evaluados,
      en qué fallan más, avance de tesis y reporte redactado por IA.
    ========================================================================== */
-import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261210f';
-import { esc, toast } from '../ui.js?v=20261210f';
-import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261210f';
-import { boSfx } from '../fx/bo-sfx.js?v=20261210f';
-import { glowCols, pillRows } from '../fx/hyper.js?v=20261210f';
-import { lineaTiempoHTML } from './linea-tiempo.js?v=20261210f';
-import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261210f';
-import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261210f';
+import { ALL_RESIDENTS, ROSTER_KEY, applyRoster, baseRoster } from '../perfil.js?v=20261210g';
+import { esc, toast } from '../ui.js?v=20261210g';
+import { gradeSeal, inkRing } from '../fx/atlas.js?v=20261210g';
+import { boSfx } from '../fx/bo-sfx.js?v=20261210g';
+import { glowCols, pillRows } from '../fx/hyper.js?v=20261210g';
+import { lineaTiempoHTML } from './linea-tiempo.js?v=20261210g';
+import { gemaSVG, gemaVars } from '../fx/gemas.js?v=20261210g';
+import { adminExamAction, perfilCode } from '../fx/exam-lockdown.js?v=20261210g';
 import {
   expState, expSync, rec, updateExp, pullExp, residentSummary, globalStats,
   evalScore, fmt1, to10, TESIS_ETAPAS, MESES, exportBackup,
   importBackup,
-} from '../expediente.js?v=20261210f';
+} from '../expediente.js?v=20261210g';
 
 const G_INK = { R1: 'var(--g-r1, #3d5f86)', R2: 'var(--g-r2, #3f7a5c)', R3: 'var(--g-r3, #a8741a)', R4: 'var(--g-r4, #8e2440)' };
 const GRADES = ['R1', 'R2', 'R3', 'R4'];
