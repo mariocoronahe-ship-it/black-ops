@@ -38,9 +38,9 @@
   <script>
     (function () {
       try {
-        if (localStorage.getItem('anf:theme') === 'light') document.documentElement.classList.remove('anf-dark');
-        else document.documentElement.classList.add('anf-dark');
+        localStorage.setItem('anf:theme', 'dark');
       } catch (e) {}
+      document.documentElement.classList.add('anf-dark');
       var embed = true;
       try { embed = window.self !== window.top || /(?:^|[?&])embed=1(?:&|$)/.test(location.search); } catch (e) { embed = true; }
       if (embed) document.documentElement.classList.add('is-embed');
@@ -71,6 +71,6 @@
   <script defer src="vendor/gsap.min.js"></script>
   <script defer src="vendor/ScrollTrigger.min.js"></script>
   <script defer src="vendor/lenis.min.js"></script>
-  <script type="module" src="js/main.js?v=20261210i"></script>
+  <script type="module" src="js/main.js?v=20261210j"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ import { playAssemble } from './anf-assemble.js?v=20261210h';
 import { playResidentEntrance } from './resident-cine.js?v=20261210h';
 import { gradeSeal } from './atlas.js?v=20261210h';
 import { gemaSVG, gemaVars } from './gemas.js?v=20261210h';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210h';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210j';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -167,12 +167,8 @@ function renderGradeButtons() {
 const splitLetters = (s) => [...s].map((ch, i) => `<span style="--l:${i}">${ch}</span>`).join('');
 
 export function renderBootPortadaHTML() {
-  const dark = getTheme() === 'dark';
   return `
     <section class="nx-portal anf-portal" aria-labelledby="bo-portal-title">
-      <button type="button" class="anf-tb" data-portada-theme style="position:fixed;top:14px;right:16px;z-index:25" aria-pressed="${dark}" title="Cambiar entre modo claro y Negro OLED">
-        <span data-portada-theme-lbl>${dark ? 'Modo claro' : 'Negro OLED'}</span>
-      </button>
       <div class="nx-pshell">
         <div class="anf-docente anf-cover" data-docente-stage>
           <div class="anf-side">

@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import * as S from '../scroll.js?v=20261210h';
-import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261210i';
+import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261210j';
 import { isAdscrito } from '../perfil.js?v=20261210h';
 
 export const section = 'portada';

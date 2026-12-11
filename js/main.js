@@ -3,11 +3,11 @@
    Tres pantallas: portada (elegir perfil), sala de espera del residente
    y panel de la Dra. Hernández. El examen se abre encima cuando ella lo lanza.
    ========================================================================== */
-import { mountInitialBootGate, BOOT_KEY } from './fx/boot.js?v=20261210i';
+import { mountInitialBootGate, BOOT_KEY } from './fx/boot.js?v=20261210j';
 import { markBody, isOwner, isAdscrito } from './perfil.js?v=20261210h';
 import * as S from './scroll.js?v=20261210h';
 import { toast } from './ui.js?v=20261210h';
-import * as portada from './views/portada.js?v=20261210i';
+import * as portada from './views/portada.js?v=20261210j';
 import * as espera from './views/espera.js?v=20261210h';
 import { mountNxRoom } from './fx/nx-room.js?v=20261210h';
 import { startInkFx } from './fx/ink-fx.js?v=20261210h';
@@ -17,7 +17,7 @@ startInkFx();
 markBody();
 
 const VIEWS = { '': portada, portada, espera };
-const LAZY_VIEWS = { adscrito: () => import('./views/adscrito.js?v=20261210h') };
+const LAZY_VIEWS = { adscrito: () => import('./views/adscrito.js?v=20261210j') };
 const loadedViews = {};
 const isView = (p) => Object.hasOwn(VIEWS, p) || Object.hasOwn(LAZY_VIEWS, p);
 const canTeach = () => isAdscrito() || isOwner();
