@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210h';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210h';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210i';
 import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210h';
 import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210h';
 import { esc, toast } from '../ui.js?v=20261210h';
