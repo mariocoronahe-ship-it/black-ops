@@ -66,3 +66,34 @@ export function caseOf(list, i) {
   if (!lead) return null;
   return { from: k, text: caseTextOf(lead.stem), img: lead.img || '' };
 }
+
+
+function rng(seed) {
+  let h = 2166136261;
+  const s = String(seed || 'anfiteatro');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h ^= h << 13;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    return ((h >>> 0) % 100000) / 100000;
+  };
+}
+
+function seededShuffle(arr, seed) {
+  const out = [...arr];
+  const rand = rng(seed);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export function examQuestionOrder(sessionId, residentId, n, list = null) {
+  const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
+  return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
+}

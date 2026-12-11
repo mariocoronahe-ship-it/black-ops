@@ -12,7 +12,7 @@ import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=2026
 import { esc, toast } from '../ui.js?v=20261210g';
 import { detectCurrentBrowser } from './browser-check.js?v=20261210g';
 import { gradeSeal } from './atlas.js?v=20261210g';
-import { caseChains, caseOf } from './exam-cases.js?v=20261210g';
+import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261210g';
 import { installExamGuard } from './exam-guard.js?v=20261210g';
 import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210g';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
@@ -53,8 +53,7 @@ function seededShuffle(arr, seed) {
 /** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
  *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
 export function examOrderFor(sessionId, residentId, n, list = null) {
-  const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
-  return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
+  return examQuestionOrder(sessionId, residentId, n, list);
 }
 
 /** Posición mostrada → inciso original. */
@@ -88,7 +87,7 @@ export function bindAnswerHold(stage, canHold, onHold) {
       if (press !== started) return;
       cancel();
       if (!doc.hidden && button.isConnected && canHold()) onHold(Number(button.dataset.boOpt));
-    }, 4000);
+    }, 5000);
   }, opts);
   doc.addEventListener('pointermove', (e) => {
     if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) cancel();
@@ -827,6 +826,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const cheatModal = root.querySelector('[data-bo-cheat]');
   const N = qs.length;
   const finalMode = !exam.test;
+  const hintsEnabled = finalMode && grade === 'R2' && exam.answerHints === true;
+  let hintReady = false;
   let feedbackRun = 0;
   let answerHold;
 
@@ -1325,7 +1326,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
               </button>
             `).join('')}
           </div>
-          ${finalMode ? `<p class="bo-answer-feedback mono muted" role="status" data-bo-feedback></p>` : ''}
+          ${hintsEnabled ? `<span hidden data-bo-hints></span>${hintReady ? '' : `<details><summary>Activar pista R2</summary><label>Invitación <input type="password" data-bo-hint-invite autocomplete="off" maxlength="32"></label> <button type="button" data-bo-hint-claim>Activar</button><span role="status" data-bo-hint-status></span></details>`}` : ''}
         </article>
 
         <div class="bo-nav-row">
@@ -1335,7 +1336,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         <button type="button" class="btn btn-glow lg bo-submit-btn" data-bo-review>Entregar examen (${answered}/${N} contestadas)</button>
 
         <footer class="bo-exam-foot mono muted">
-          <span>${finalMode ? 'Toque: guardar y avanzar · Mantén 4 s para comprobar' : 'Sin pistas · Selección de texto deshabilitada'}</span>
+          <span>${finalMode ? 'Toque: guardar y avanzar' : 'Sin pistas · Selección de texto deshabilitada'}</span>
           <span>Vigilancia en vivo: Dra. Araceli Hernández Vargas</span>
         </footer>
       </div>
@@ -1377,7 +1378,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   let autoAdvance;
-  const chooseOption = (chosenIdx, hold = false) => {
+  const chooseOption = (chosenIdx) => {
     const qi = st.qIdx;
     const prev = st.answers[qi];
     const now = Date.now();
@@ -1401,7 +1402,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (changed) st.answers[qi] = { i: chosenIdx, ts: now };
     persist();
     boSfx('examAnswer');
-    const target = answerAdvanceTarget({ final: finalMode, hold, qi, answers: st.answers, hadAnswer: Boolean(prev) });
+    const target = answerAdvanceTarget({ final: finalMode, hold: false, qi, answers: st.answers, hadAnswer: Boolean(prev) });
     const markJust = () => {
       examStage.querySelector(`[data-bo-opt="${chosenIdx}"]`)?.classList.add('is-just');
       examStage.querySelector('.bo-map-btn.is-current')?.classList.add('is-just');
@@ -1420,28 +1421,39 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   const canCheckAnswer = () => examRunning && !isLockedByCheat() && cheatModal.hidden && !document.hidden && !nxTransitioning(examStage);
-  const confirmHeldAnswer = async (idx) => {
+  const showHeldHint = async () => {
     const qi = st.qIdx;
     const q = qs[qi];
-    chooseOption(idx, true);
-    const run = feedbackRun;
-    const display = (text, correct = false) => {
-      if (run !== feedbackRun || qi !== st.qIdx || !root.isConnected || !canCheckAnswer()) return;
-      const feedback = examStage.querySelector('[data-bo-feedback]');
-      if (!feedback) return;
-      feedback.textContent = text;
-      feedback.classList.toggle('is-correct', correct);
-      if (correct) examStage.querySelector(`[data-bo-opt="${idx}"]`)?.classList.add('is-feedback-correct');
-    };
-    display('Comprobando…');
+    const run = ++feedbackRun;
     try {
-      const r = await apiPost({ action: 'check_answer', id: p.id, sessionId: exam.sessionId, browser: BROWSER, question: q.orig, option: q.optMap[idx] });
-      display(r.correct ? 'Respuesta correcta' : 'Respuesta incorrecta', r.correct === true);
-    } catch {
-      display('No se pudo comprobar la respuesta.');
-    }
+      const r = await apiPost({ action: 'answer_hint', id: p.id, sessionId: exam.sessionId, question: q.orig });
+      if (run !== feedbackRun || qi !== st.qIdx || !root.isConnected || !canCheckAnswer()) return;
+      if (!Number.isInteger(r.option)) return;
+      const shown = q.optMap.indexOf(r.option);
+      const button = shown < 0 ? null : examStage.querySelector(`[data-bo-opt="${shown}"]`);
+      if (!button) return;
+      button.classList.remove('is-feedback-correct');
+      void button.offsetWidth;
+      button.classList.add('is-feedback-correct');
+    } catch { /* No mostrar una pista si el servidor no la autoriza. */ }
   };
-  if (finalMode) answerHold = bindAnswerHold(examStage, canCheckAnswer, confirmHeldAnswer);
+  if (hintsEnabled) {
+    answerHold = bindAnswerHold(examStage, canCheckAnswer, showHeldHint);
+    examStage.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-bo-hint-claim]');
+      if (!btn || btn.disabled) return;
+      const invite = examStage.querySelector('[data-bo-hint-invite]');
+      const status = examStage.querySelector('[data-bo-hint-status]');
+      btn.disabled = true;
+      try {
+        const result = await apiPost({ action: 'hint_claim', id: p.id, sessionId: exam.sessionId, invite: invite.value.trim() });
+        if (!result?.ok) throw new Error();
+        hintReady = true;
+        if (canCheckAnswer()) renderQuestion();
+      } catch { status.textContent = ' No se pudo activar la invitación.'; }
+      finally { invite.value = ''; btn.disabled = false; }
+    });
+  }
 
   const renderSubmitConfirm = () => {
     answerHold?.cancel();

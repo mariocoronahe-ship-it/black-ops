@@ -935,7 +935,8 @@ function renderInner() {
           INICIAR EXAMEN PARA ${targetLabel}
         </button>
       ` : `
-        <p class="bx-lane-ok">${stopLanes.length > 1 ? `Hay examen en curso en ${activeTargetLabel}` : `El examen de ${activeTargetLabel} está en curso`}. Vea el avance en el paso 2 · Durante el examen.</p>
+        ${board.exams?.R2?.active && !board.exams?.R2.test ? `<details class="bo-field"><summary>Invitación para pista R2</summary><label>Residente <select data-bo-hint-id>${(RESIDENTS_BY_GRADE.R2 || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><label>Clave docente de invitaciones <input type="password" data-bo-hint-issuer autocomplete="off"></label><button type="button" data-bo-hint-issue>Generar invitación</button><label>Código individual <input readonly data-bo-hint-result></label><span role="status" data-bo-hint-status></span></details>` : ''}
+         <p class="bx-lane-ok">${stopLanes.length > 1 ? `Hay examen en curso en ${activeTargetLabel}` : `El examen de ${activeTargetLabel} está en curso`}. Vea el avance en el paso 2 · Durante el examen.</p>
         <button type="button" class="btn btn-metal lg" data-bo-act="reopen">
           SUSPENDER EXAMEN (${activeTargetLabel})
         </button>
@@ -1446,6 +1447,27 @@ export function mount(root, rerender) {
       importDraft.questions[qi].answerFrom = 'selección manual';
       importDraft.mode = 'manual';
       rerenderNow();
+      return;
+    }
+    const issue = e.target.closest('[data-bo-hint-issue]');
+    if (issue && !issue.disabled) {
+      const panel = issue.closest('details');
+      const issuer = panel.querySelector('[data-bo-hint-issuer]');
+      const out = panel.querySelector('[data-bo-hint-result]');
+      const status = panel.querySelector('[data-bo-hint-status]');
+      const id = panel.querySelector('[data-bo-hint-id]').value;
+      out.value = '';
+      status.textContent = '';
+      issue.disabled = true;
+      try {
+        const req = await fetch('/api/examen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hint_issue', id, sessionId: board.exams?.R2?.sessionId, issuer: issuer.value }) });
+        if (!req.ok) throw new Error();
+        const data = await req.json();
+        if (!data.invite) throw new Error();
+        out.value = data.invite;
+        out.select();
+      } catch { status.textContent = 'No se pudo emitir la invitación.'; }
+      finally { issuer.value = ''; issue.disabled = false; }
       return;
     }
     const imgDel = e.target.closest('[data-bo-imp-imgdel]');

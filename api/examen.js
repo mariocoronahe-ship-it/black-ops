@@ -1,5 +1,6 @@
 // API en vivo del Examen R2 Anfiteatro (Dra. Araceli Hernández Vargas · HGR 72)
 import crypto from 'node:crypto';
+import { examQuestionOrder } from '../js/fx/exam-cases.js';
 
 // Separa la llave de configuración docente (EXAM_CFG) de la llave de residentes (EXAM_RES)
 // para que ningún pulso (heartbeat) de residente pueda sobrescribir el disparo del examen.
@@ -355,6 +356,13 @@ function scorePicks(picks, content) {
   if (!content || !Array.isArray(picks)) return 0;
   return content.questions.reduce((a, q, i) => a + (picks[i] === q.answer ? 1 : 0), 0);
 }
+
+const hintDigest = (value) => crypto.createHash('sha256').update(value).digest('hex');
+const hintKey = (kind, value) => `blackops:hint:${kind}:${hintDigest(value)}`;
+const hintToken = () => crypto.randomBytes(24).toString('base64url');
+const hintTokenValid = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value);
+const hintExamOpen = (exam, now) => Boolean(exam?.active && !exam.test && !exam.ended &&
+  exam.source === 'custom' && exam.sessionId && exam.startedAt > 0 && now < exam.startedAt + (exam.durationMin || 20) * 60000);
 
 function send(res, status, obj) {
   res.statusCode = status;
@@ -1011,6 +1019,47 @@ export default async function handler(req, res) {
         }
       }
 
+      if (action === 'check_answer') return send(res, 403, { error: 'hint_unavailable' });
+      if (['hint_issue', 'hint_claim', 'answer_hint'].includes(action)) {
+        const secret = process.env.BO_HINT_ISSUER_SECRET;
+        const id = String(body.id || '');
+        const denied = () => send(res, 403, { error: 'hint_unavailable' });
+        if (!cfg || !secret || secret.length < 32 || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return denied();
+        const exam = await loadLane(cfg, 'R2');
+        if (!hintExamOpen(exam, now) || body.sessionId !== exam.sessionId) return denied();
+        if (action === 'hint_issue') {
+          if (typeof body.issuer !== 'string' || body.issuer.length > 512 || !crypto.timingSafeEqual(Buffer.from(hintDigest(body.issuer), 'hex'), Buffer.from(hintDigest(secret), 'hex'))) return denied();
+          const invite = hintToken();
+          await redis(cfg, 'SET', hintKey('invite', invite), JSON.stringify({ id, sessionId: exam.sessionId }), 'EX', 3600);
+          return send(res, 200, { invite });
+        }
+        try {
+          if (action === 'hint_claim') {
+            if (!hintTokenValid(body.invite)) return denied();
+            const key = hintKey('invite', body.invite);
+            const raw = await redis(cfg, 'GET', key);
+            const grant = raw && JSON.parse(raw);
+            if (grant?.id !== id || grant.sessionId !== exam.sessionId || (await redis(cfg, 'GETDEL', key)) !== raw) return denied();
+            const token = hintToken();
+            await redis(cfg, 'SET', hintKey('session', token), raw, 'EX', 21600);
+            res.setHeader('Set-Cookie', `bo_hint=${token}; Max-Age=21600; Path=/api/examen; Secure; HttpOnly; SameSite=Strict`);
+            return send(res, 200, { ok: true });
+          }
+          const token = /(?:^|;\s*)bo_hint=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
+          if (!token) return denied();
+          const raw = await redis(cfg, 'GET', hintKey('session', token));
+          const grant = raw && JSON.parse(raw);
+          if (grant?.id !== id || grant.sessionId !== exam.sessionId) return denied();
+          const resident = (await loadResidents(cfg))[id];
+          if (resident?.sessionId !== exam.sessionId || derive(resident, exam).state !== 'en_examen' || resident.browser?.allowed === false || (exam.entryClosed && !exam.roster?.includes(id))) return denied();
+          const questions = (await loadQuestions(cfg, exam))?.questions;
+          if (!questions || !Number.isInteger(resident.qIndex) || !Number.isInteger(body.question)) return denied();
+          const orig = examQuestionOrder(exam.sessionId, id, questions.length, questions)[resident.qIndex];
+          if (orig !== body.question || !Number.isInteger(questions[orig]?.answer)) return denied();
+          return send(res, 200, { option: questions[orig].answer });
+        } catch { return denied(); }
+      }
+
       // ---------------- ACCIONES DE RESIDENTES ----------------
       const id = String(body?.id || '').trim();
       if (!VALID_R2.has(id)) return send(res, 400, { error: 'invalid_resident' });
@@ -1021,7 +1070,6 @@ export default async function handler(req, res) {
       const lane = gradeOfResidentId(id);
       legacyCache = null;
       const [exam, residents] = await Promise.all([loadLane(cfg, lane), loadResidents(cfg)]);
-      const registeredForSession = Boolean(residents[id] && residents[id].sessionId === exam.sessionId);
       const r = ensureResident(residents, exam, id, body.name);
       r.lastSeen = now;
       r.browser = cleanBrowser(body.browser, req.headers?.['user-agent']);
@@ -1034,20 +1082,6 @@ export default async function handler(req, res) {
 
       const bodySession = body.sessionId ? String(body.sessionId) : null;
       const sameSession = !bodySession || bodySession === exam.sessionId;
-
-      if (action === 'check_answer') {
-        const status = derive(r, exam);
-        const expired = exam.startedAt > 0 && exam.durationMin > 0 && now >= exam.startedAt + exam.durationMin * 60000;
-        if (!registeredForSession || !bodySession || !sameSession || !exam.active || exam.test || exam.ended || expired || shut || exam.source !== 'custom' || status.state !== 'en_examen') {
-          return send(res, 409, { error: 'feedback_unavailable' });
-        }
-        if (r.browser && !r.browser.allowed) return send(res, 403, { error: 'browser_not_allowed' });
-        const content = await loadQuestions(cfg, exam);
-        const { question, option } = body;
-        const q = Number.isInteger(question) && question >= 0 ? content?.questions[question] : null;
-        if (!q || !Number.isInteger(option) || option < 0 || option >= q.options.length) return send(res, 400, { error: 'invalid_choice' });
-        return send(res, 200, { correct: q.answer === option });
-      }
 
       if (body.section) r.section = String(body.section).slice(0, 40);
 
@@ -1123,7 +1157,7 @@ export default async function handler(req, res) {
       // A quien llegó tarde con el acceso cerrado el examen le aparece como no activo
       const { roster: _roster, ...examOut } = pub(exam);
       if (shut) { examOut.active = false; examOut.entryShut = true; }
-      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs }, me: derive(r, exam), serverNow: now });
+      return send(res, 200, { ok: true, exam: { ...examOut, msgs: myMsgs, answerHints: lane === 'R2' && !shut && Boolean(cfg && process.env.BO_HINT_ISSUER_SECRET?.length >= 32) && hintExamOpen(exam, now) }, me: derive(r, exam), serverNow: now });
     }
 
     return send(res, 405, { error: 'method_not_allowed' });

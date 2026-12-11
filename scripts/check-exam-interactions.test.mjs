@@ -3,13 +3,13 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
-import { caseChains } from '../js/fx/exam-cases.js';
+import { examQuestionOrder } from '../js/fx/exam-cases.js';
 import handler from '../api/examen.js';
 
 // Ejecutar los mismos helpers del navegador sin inicializar toda la UI del portal.
 const src = readFileSync(new URL('../js/fx/exam-lockdown.js', import.meta.url), 'utf8');
 const helpers = src.slice(src.indexOf('function rng('), src.indexOf('function currentSectionLabel(')).replaceAll('export function ', 'function ');
-const instantiate = (timers = {}) => vm.runInNewContext(`${helpers}\n;({ examOrderFor, optionOrderFor, residentKey, answerAdvanceTarget, bindAnswerHold })`, { caseChains, AbortController, ...timers });
+const instantiate = (timers = {}) => vm.runInNewContext(`${helpers}\n;({ examOrderFor, optionOrderFor, residentKey, answerAdvanceTarget, bindAnswerHold })`, { examQuestionOrder, AbortController, ...timers });
 
  test('mezcla estable para todos; mantiene cada caso y traduce la clave al inciso visible', () => {
   const { examOrderFor, optionOrderFor, residentKey } = instantiate();
@@ -43,7 +43,7 @@ test('toque final avanza incluso al cambiar la respuesta; mantener o llegar al f
   assert.equal(answerAdvanceTarget({ ...opts, final: false, hadAnswer: true }), 0);
 });
 
-test('cuatro segundos comprueban una vez; soltar, mover y ocultar cancelan el gesto', () => {
+test('cinco segundos disparan una pista; soltar, mover y ocultar cancelan el gesto', () => {
   let tick = 0;
   const timers = new Map();
   const { bindAnswerHold } = instantiate({ setTimeout(fn, ms) { timers.set(++tick, { fn, ms }); return tick; }, clearTimeout(id) { timers.delete(id); } });
@@ -58,7 +58,7 @@ test('cuatro segundos comprueban una vez; soltar, mover y ocultar cancelan el ge
   const fire = (target, type, extra = {}) => target.dispatchEvent(Object.assign(new Event(type), { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY: 10, ...extra }));
   fire(stage, 'pointerdown');
   const [{ ms }] = timers.values();
-  assert.equal(ms, 4000);
+  assert.equal(ms, 5000);
   fire(doc, 'pointerup');
   assert.equal(timers.size, 0);
   assert.equal(hold.consumeClick({ detail: 1 }), false);
@@ -85,9 +85,9 @@ test('cuatro segundos comprueban una vez; soltar, mover y ocultar cancelan el ge
   assert.deepEqual(holds, [1]);
 });
 
-test('API real con almacenamiento simulado: solo final activo, respuesta binaria y sin clave en las preguntas', async (t) => {
+test('API real con almacenamiento simulado: sin identidad autenticada no revela pistas ni clave', async (t) => {
   const secret = 'local-fixture-not-a-real-secret';
-  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret };
+  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret, BO_HINT_ISSUER_SECRET: 'fixture-issuer-not-a-real-secret-123456789' };
   const previous = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [k, v] of Object.entries(previous)) v === undefined ? delete process.env[k] : process.env[k] = v; });
@@ -95,7 +95,7 @@ test('API real con almacenamiento simulado: solo final activo, respuesta binaria
   const id = 'r2_mario';
   const sessionId = 'final-fixture';
   const cleanExam = { lane: 'R2', active: true, test: false, sessionId, source: 'custom', startedAt: Date.now(), durationMin: 20, custom: { uploadedAt: stamp } };
-  const resident = { id, state: 'en_examen', sessionId, events: [] };
+  const resident = { id, state: 'en_examen', sessionId, qIndex: 0, events: [] };
   const doc = { uploadedAt: stamp, questions: [{ stem: 'Pregunta ficticia', options: ['Uno', 'Dos', 'Tres'], answer: 1 }] };
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', crypto.createHash('sha256').update(secret).digest(), iv);
@@ -107,27 +107,44 @@ test('API real con almacenamiento simulado: solo final activo, respuesta binaria
     assert.equal(url, env.UPSTASH_REDIS_REST_URL);
     const [command, key, value] = JSON.parse(body);
     if (command === 'SET') storage.set(key, JSON.parse(value));
-    return Response.json({ result: command === 'GET' ? (storage.has(key) ? JSON.stringify(storage.get(key)) : null) : 'OK' });
+    const result = ['GET', 'GETDEL'].includes(command) ? (storage.has(key) ? JSON.stringify(storage.get(key)) : null) : 'OK';
+    if (command === 'GETDEL') storage.delete(key);
+    return Response.json({ result });
   });
-  const call = async (extra = {}) => {
+  const call = async (extra = {}, cookie) => {
     let result;
-    const res = { setHeader() {}, end(body) { result = { status: this.statusCode, body: JSON.parse(body) }; } };
-    await handler({ method: 'POST', headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140.0' }, body: { action: 'check_answer', id, sessionId, question: 0, option: 1, ...extra } }, res);
-    return result;
+    let setCookie;
+    const res = { setHeader(key, value) { if (key === 'Set-Cookie') setCookie = value; }, end(body) { result = { status: this.statusCode, body: JSON.parse(body) }; } };
+    await handler({ method: 'POST', headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140.0', cookie }, body: { action: 'check_answer', id, sessionId, question: 0, option: 1, ...extra } }, res);
+    return setCookie ? { ...result, setCookie } : result;
   };
-  assert.deepEqual(await call(), { status: 200, body: { correct: true } });
-  assert.deepEqual(await call({ option: 0 }), { status: 200, body: { correct: false } });
-  assert.equal((await call({ option: 3 })).status, 400);
-  assert.equal((await call({ sessionId: '' })).status, 409);
-  assert.equal((await call({ sessionId: 'otra' })).status, 409);
-  assert.equal((await call({ id: 'alejandro' })).status, 409);
-  for (const overrides of [{ test: true }, { ended: true }, { active: false }, { startedAt: Date.now() - 21 * 60000 }, { forced: { [id]: Date.now() } }]) {
-    storage.set(keyLane, { ...cleanExam, ...overrides });
-    assert.equal((await call()).status, 409);
+  const denied = { status: 403, body: { error: 'hint_unavailable' } };
+  for (const action of ['check_answer', 'answer_hint']) {
+    for (const overrides of [{}, { active: false }, { test: true }]) {
+      storage.set(keyLane, { ...cleanExam, ...overrides });
+      assert.deepEqual(await call({ action }), denied);
+    }
   }
   storage.set(keyLane, cleanExam);
+  assert.deepEqual(await call({ action: 'hint_issue', issuer: 'wrong' }), denied);
+  assert.deepEqual(await call({ action: 'hint_issue', id: 'r1_fixture', issuer: env.BO_HINT_ISSUER_SECRET }), denied);
+  const issued = await call({ action: 'hint_issue', issuer: env.BO_HINT_ISSUER_SECRET });
+  assert.equal(issued.status, 200);
+  const invite = issued.body.invite;
+  assert.deepEqual(await call({ action: 'hint_claim', invite, id: 'alejandro' }), denied);
+  const claimed = await call({ action: 'hint_claim', invite });
+  assert.equal(claimed.status, 200);
+  assert.match(claimed.setCookie, /Secure; HttpOnly; SameSite=Strict/);
+  const cookie = claimed.setCookie.split(';')[0];
+  assert.deepEqual(await call({ action: 'hint_claim', invite }), denied);
+  assert.deepEqual(await call({ action: 'answer_hint' }, cookie), { status: 200, body: { option: 1 } });
+  assert.deepEqual(await call({ action: 'answer_hint', question: 1 }, cookie), denied);
+  assert.deepEqual(await call({ action: 'answer_hint', sessionId: 'old' }, cookie), denied);
   storage.set(keyRes, { [id]: { ...resident, state: 'entregado' } });
-  assert.equal((await call()).status, 409);
+  assert.deepEqual(await call({ action: 'answer_hint' }, cookie), denied);
+  storage.set(keyRes, { [id]: resident });
+  const callback = src.slice(src.indexOf('  const showHeldHint ='), src.indexOf('  const renderSubmitConfirm'));
+  assert.doesNotMatch(callback, /chooseOption|syncNow|goTo/);
   storage.set(keyLane, { ...cleanExam, test: true });
   storage.set(keyRes, { [id]: resident });
   const response = await call({ action: 'questions' });
