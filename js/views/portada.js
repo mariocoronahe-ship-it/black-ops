@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Black Ops · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
+   Anfiteatro · Vista Portada (Grupos R1–R4 + Panel Dra. Hernández)
    ========================================================================== */
 
-import * as S from '../scroll.js?v=20261208a';
-import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261208a';
-import { isAdscrito } from '../perfil.js?v=20261208a';
+import * as S from '../scroll.js?v=20261210g';
+import { renderBootPortadaHTML, wireBootPortada, docenteFormRequested } from '../fx/boot.js?v=20261210g';
+import { isAdscrito } from '../perfil.js?v=20261210g';
 
 export const section = 'portada';
 

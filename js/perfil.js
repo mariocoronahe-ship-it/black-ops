@@ -1,4 +1,4 @@
-// Perfiles de Black Ops · Residentes Cirugía General HGR 72 (R1–R4, 2026-2027) + Coordinación (Dra. Hernández / Dr. Mario)
+// Perfiles de Anfiteatro · Residentes Cirugía General HGR 72 (R1–R4, 2026-2027) + Coordinación (Dra. Hernández / Dr. Mario)
 
 export const PERFIL_KEY = 'blackops:perfil';
 export const BOOT_KEY = 'blackops:booted:v4';
@@ -104,31 +104,19 @@ export function wipeTestersLocalData() {
   } catch {}
 }
 
-// ======================= MODOS DE PRUEBA (temporales) =======================
-/* MODO DE PRUEBA (temporal): a estos residentes la opción correcta siempre les sale en A
-   (las preguntas y las demás opciones sí se revuelven). Para apagarlo deja la lista vacía
-   aquí y en TEST_ALWAYS_A de api/examen.js. */
-export const TEST_ALWAYS_A = [];
-
-/* MODO DE PRUEBA (apagado para examen real):
-   - Salidas de pantalla y recargas SÍ cuentan y bloquean el examen en el celular.
-   - Se exige navegador permitido (Safari en iPhone / Chrome en Android).
-   - Elegir una tarjeta «EN USO» pide confirmación. */
-export const TEST_MULTI_TAB = false;
-// ===========================================================================
 
 export const perfilId = () => {
   // Prioridad por pestaña (sessionStorage) para poder abrir un residente en una pestaña y a la Dra. Hernández en otra del mismo navegador
   const tabCur = getSS(PERFIL_KEY);
   if (tabCur && PROFILES[tabCur]) return tabCur;
-  const cur = getLS(PERFIL_KEY) || getLS('calot:perfil');
+  const cur = getLS(PERFIL_KEY);
   if (cur && PROFILES[cur]) return cur;
   return 'r2_mario';
 };
 export const perfil = () => PROFILES[perfilId()];
 export const isOwner = () => Boolean(perfil().owner);
 export const isAdscrito = () => {
-  const tabRol = getSS('calot:rol');
+  const tabRol = getSS('anf:rol');
   if (tabRol) return tabRol === 'adscrito';
   return perfil().role === 'adscrito';
 };
@@ -153,11 +141,13 @@ export function setPerfil(id) {
   const isAds = PROFILES[id]?.role === 'adscrito';
   try {
     sessionStorage.setItem(PERFIL_KEY, id);
-    sessionStorage.setItem('calot:rol', isAds ? 'adscrito' : 'residente');
+    sessionStorage.setItem('anf:rol', isAds ? 'adscrito' : 'residente');
+    // Al entrar, el panel docente abre siempre en «Módulos» (Examen en vivo / Expediente)
+    sessionStorage.removeItem('bo:panel-mode');
   } catch {}
   try {
     localStorage.setItem(PERFIL_KEY, id);
-    localStorage.setItem('calot:rol', isAds ? 'adscrito' : 'residente');
+    localStorage.setItem('anf:rol', isAds ? 'adscrito' : 'residente');
   } catch {}
 }
 
@@ -184,3 +174,32 @@ export function doctorTitle(rawName) {
   if (me && (!raw || raw.toLowerCase() === String(me.short || '').toLowerCase())) return me.name;
   return raw ? `Dr. ${raw}` : (me?.name || 'Dr. Residente');
 }
+
+// ======================= Datos editados por la Dra. (nombre, guardia, tema, exposición) =======================
+// Llegan del servidor (GET /api/examen → roster) y se guardan en caché para que el selector
+// muestre los cambios aunque no haya señal. Se aplican sobre los mismos objetos (residentes y perfiles).
+export const ROSTER_KEY = 'bo:roster:v1';
+const BASE_ROSTER = Object.fromEntries(ALL_RESIDENTS.map((r) => [r.id, { name: r.name, short: r.short, ini: r.ini, guardia: r.guardia, tema: r.tema || '', expone: '', exponeTema: '' }]));
+let rosterSig = '';
+
+export function applyRoster(map, { save = true } = {}) {
+  const m = map && typeof map === 'object' ? map : {};
+  const sig = JSON.stringify(m);
+  if (sig === rosterSig) return false;
+  rosterSig = sig;
+  for (const r of ALL_RESIDENTS) {
+    const merged = { ...BASE_ROSTER[r.id], ...(m[r.id] || {}) };
+    Object.assign(r, merged);
+    if (PROFILES[r.id]) Object.assign(PROFILES[r.id], merged, { title: merged.name });
+  }
+  if (save) { try { localStorage.setItem(ROSTER_KEY, sig); } catch {} }
+  try { window.dispatchEvent(new CustomEvent('bo:roster')); } catch {}
+  return true;
+}
+
+export const baseRoster = (id) => BASE_ROSTER[id] || null;
+
+try {
+  const cached = localStorage.getItem(ROSTER_KEY);
+  if (cached) applyRoster(JSON.parse(cached), { save: false });
+} catch {}

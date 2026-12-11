@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfiteatro · Laboratorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;800&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bench:#f6f8fa; --bench2:#e7ecf0; --steel:#b9c3cb; --steel2:#7e8b95; --ink:#17212b; --mut:#647281; --line:#d9e0e6;
+    --lila:#9b7fd1; --rojo:#d9443b; --verde:#2e9e6a; --azul:#3b8fd9; --serum:#f2c14e; --flag:#d9443b;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{min-height:100vh;color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff 0%,var(--bench) 58%,var(--bench2) 58.2%,#dde4ea 100%)}
+  .mono{font-family:'Spline Sans Mono',monospace}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+
+  header.top{display:flex;gap:20px;align-items:center;padding:18px clamp(16px,4vw,48px);flex-wrap:wrap}
+  .brand{display:flex;gap:10px;align-items:center;font:800 20px Sora;letter-spacing:-.02em}
+  .brand svg{width:26px;height:40px}
+  .nav{display:flex;gap:2px;margin-left:auto;background:#fff;border-radius:12px;padding:4px;box-shadow:0 0 0 1px var(--line)}
+  .nav button{all:unset;cursor:pointer;padding:8px 14px;border-radius:9px;font:600 14px Sora;color:var(--mut)}
+  .nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .other{color:var(--mut);font-size:14px;text-decoration:none}
+  main{padding:0 clamp(16px,4vw,48px) 60px;max-width:1240px;margin:0 auto}
+
+  /* Tubo de ensayo reutilizable (SVG) */
+  .tube text{font-family:'Spline Sans Mono',monospace}
+  .tube .glass{fill:#ffffffb3;stroke:#9aa8b3;stroke-width:1.5}
+  .tube .shine{fill:#fff;opacity:.7}
+  .tube .liquid{transform-box:fill-box;transform-origin:bottom;animation:fill 1.4s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes fill{from{transform:scaleY(0)}}
+  .tube .wave{animation:wave 2.6s linear infinite}
+  @keyframes wave{to{transform:translateX(-40px)}}
+  .tube .bubble{fill:#ffffffcc;animation:rise 2.2s ease-in infinite}
+  @keyframes rise{from{transform:translateY(0);opacity:0}20%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+  .tube .cap-blink{animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.35}}
+
+  /* ---------- Portada ---------- */
+  .cover{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:end;min-height:calc(100vh - 110px)}
+  .cover h1{margin:0;font:800 clamp(52px,8vw,112px)/.9 Sora;letter-spacing:-.055em}
+  .cover p{max-width:40ch;color:var(--mut);font-size:18px}
+  .cover .doc{all:unset;cursor:pointer;display:inline-block;margin:6px 0 28vh;padding:13px 20px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600}
+  .rack-hero{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,26px);align-items:end;position:relative;padding-bottom:28px}
+  .rack-hero::after{content:'';position:absolute;left:-14px;right:-14px;bottom:0;height:56px;border-radius:10px;
+    background:linear-gradient(180deg,#e9eef2,#b9c3cb 60%,#9aa8b3);box-shadow:0 18px 30px -18px #17212b88}
+  .rack-hero button{all:unset;cursor:pointer;position:relative;z-index:1;display:grid;justify-items:center;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+  .rack-hero button:hover,.rack-hero button:focus-visible{transform:translateY(-22px)}
+  .rack-hero svg{width:100%;max-width:120px;height:auto;overflow:visible}
+
+  /* ---------- En vivo ---------- */
+  .live{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:30px;align-items:start}
+  .live h2,.rep h2{margin:0;font:800 clamp(28px,3.6vw,44px)/1 Sora;letter-spacing:-.04em}
+  .live .sub{color:var(--mut);margin:6px 0 18px}
+  .rack{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;align-items:end;padding:0 10px 46px}
+  .rack::before{content:'';position:absolute;left:0;right:0;bottom:30px;height:40px;border-radius:8px;background:linear-gradient(180deg,#eef2f5,#b9c3cb);box-shadow:0 18px 24px -18px #17212b99}
+  .rack .slot{position:relative;z-index:1;display:grid;justify-items:center;gap:6px}
+  .rack svg{width:100%;max-width:86px;height:auto;overflow:visible}
+  .rack .nm{position:absolute;bottom:-40px;font:600 13px Sora;white-space:nowrap;text-align:center;line-height:1.2}
+  .rack .nm small{display:block;font:500 12px 'Spline Sans Mono';color:var(--mut)}
+  .rack .slot[data-st=alert] .nm small{color:var(--flag)}
+  .analyzer{border-radius:20px;background:#1d2733;color:#d9f2e4;padding:18px;box-shadow:0 30px 50px -30px #17212b}
+  .screen{border-radius:12px;background:#0f1a14;padding:14px;font:500 14px/1.6 'Spline Sans Mono';box-shadow:inset 0 0 20px #000}
+  .screen .t{font-size:44px;line-height:1;color:#9ff0c2}
+  .screen .q{color:#7fa58f}
+  .screen .row{display:flex;justify-content:space-between}
+  .screen .bad{color:#ff8f86}
+  .analyzer .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .analyzer button{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:10px;background:#2b3846;font:600 13px Sora;color:#d9e3ec}
+  .analyzer button.go{background:var(--verde);color:#fff}
+
+  /* ---------- Reporte ---------- */
+  .rep{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:30px;align-items:start}
+  .paper{background:#fff;border-radius:6px;padding:26px clamp(16px,3vw,32px);box-shadow:0 1px 0 #fff inset,0 24px 50px -30px #17212b99;font-family:'Spline Sans Mono',monospace;font-size:14px}
+  .paper header{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:12px;flex-wrap:wrap}
+  .paper header b{font:800 18px Sora}
+  .paper table{width:100%;border-collapse:collapse}
+  .paper th{text-align:left;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding:6px 4px}
+  .paper td{padding:7px 4px;border-bottom:1px dashed var(--line)}
+  .paper td.v{font-weight:600}
+  .paper .f{color:var(--flag);font-weight:600}
+  .paper .note{margin-top:14px;padding:10px 12px;background:#fff6e5;border-left:3px solid var(--serum)}
+  .lj{background:#fff;border-radius:16px;padding:18px;box-shadow:0 0 0 1px var(--line)}
+  .lj h3{margin:0 0 4px;font:600 17px Sora}
+  .lj p{margin:0 0 10px;color:var(--mut);font-size:14px}
+  .lj svg{width:100%;height:auto}
+  .lj text{font:500 11px 'Spline Sans Mono';fill:var(--mut)}
+  .lj .pt{fill:#fff;stroke:var(--ink);stroke-width:2}
+  .lj .line{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.6s ease-out .2s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .barcode{height:34px;width:150px}
+
+  [hidden]{display:none!important}
+  @media (max-width:960px){
+    .cover,.live,.rep{grid-template-columns:1fr}.cover{min-height:0}.cover .doc{margin-bottom:20px}
+    .rack{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:70px}.nav{margin-left:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.lj .line{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand"><svg viewBox="0 0 26 40"><rect x="5" y="0" width="16" height="7" rx="2" fill="#d9443b"/><path d="M6 7 V32 a7 7 0 0 0 14 0 V7" fill="#fff" stroke="#17212b" stroke-width="1.6"/><path d="M6.8 22 H19.2 V32 a6.2 6.2 0 0 1 -12.4 0 Z" fill="#f2c14e"/></svg>Anfiteatro</span>
+  <nav class="nav"><button data-screen="portada">Recepción</button><button data-screen="durante">En proceso</button><button data-screen="resultados">Reporte</button></nav>
+  <a class="other" href="index.html">Otras maquetas</a>
+</header>
+<main>
+  <section data-view="portada" class="cover">
+    <div>
+      <h1>Anfiteatro</h1>
+      <p>Laboratorio de evaluación del servicio de Cirugía General. Tome el tubo de su grado para registrar su muestra.</p>
+      <button class="doc" type="button">Entrar como la Dra. Hernández</button>
+    </div>
+    <div class="rack-hero" id="rackHero"></div>
+  </section>
+
+  <section data-view="durante" hidden>
+    <div class="live">
+      <div>
+        <h2>Corrida en proceso: abdomen agudo, R2</h2>
+        <p class="sub">Cada tubo se llena conforme contesta. Tapón parpadeando: salió de la pantalla.</p>
+        <div class="rack" id="rack"></div>
+      </div>
+      <aside class="analyzer">
+        <div class="screen" id="screen"></div>
+        <div class="keys"><button type="button">Mandar aviso</button><button class="go" type="button">Terminar corrida</button></div>
+      </aside>
+    </div>
+  </section>
+
+  <section data-view="resultados" hidden>
+    <div class="rep">
+      <article class="paper">
+        <header>
+          <div><b>Reporte de resultados</b><br>Examen de abdomen agudo, grupo R2<br>Fecha 4 dic 2026, 12:50</div>
+          <div style="text-align:right">Folio 0147<br><svg class="barcode" viewBox="0 0 150 34" id="bc"></svg></div>
+        </header>
+        <table>
+          <thead><tr><th>Residente</th><th>Resultado</th><th>Referencia</th><th>Bandera</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <p class="note">Interpretación: el grupo está dentro de rango (promedio 7.0). Valor bajo en la pregunta 5, signo de Rovsing: 4 de 13 aciertos. Se sugiere repasar exploración de abdomen.</p>
+        <p style="margin:16px 0 0">Validó: Dra. Araceli Hernández</p>
+      </article>
+      <div>
+        <h2>Control del grupo</h2>
+        <p style="color:var(--mut)">Promedio del R2 en sus últimos exámenes, con su media y rangos de control.</p>
+        <div class="lj"><h3>Promedio por examen</h3><p>Línea gruesa: media 7.1. Bandas: ±1 y ±2 desviaciones.</p><svg viewBox="0 0 420 240" id="lj"></svg></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="datos.js"></script>
+<script>
+  const D = ANF;
+  const CAP = { R1: 'var(--lila)', R2: 'var(--rojo)', R3: 'var(--verde)', R4: 'var(--azul)' };
+  const CAPN = { R1: 'Lila', R2: 'Rojo', R3: 'Verde', R4: 'Azul' };
+  let uid = 0;
+  // Tubo: pct de llenado, color del líquido, etiqueta y estado
+  const tube = ({ pct, cap, liquid = 'var(--serum)', label = [], st = 'exam', w = 70, h = 240 }) => {
+    const id = 't' + (uid++), top = 26, bodyH = h - top - 20, lvl = top + bodyH * (1 - pct);
+    return `<svg class="tube" viewBox="-6 0 ${w + 12} ${h + 4}" role="img" aria-label="${Math.round(pct * 100)}%">
+      <defs><clipPath id="${id}"><path d="M8 ${top} V${h - 34} a${w / 2 - 8} ${w / 2 - 8} 0 0 0 ${w - 16} 0 V${top} Z"/></clipPath></defs>
+      <path class="glass" d="M8 ${top} V${h - 34} a${w / 2 - 8} ${w / 2 - 8} 0 0 0 ${w - 16} 0 V${top} Z"/>
+      <g clip-path="url(#${id})">
+        <g class="liquid"><rect x="0" y="${lvl}" width="${w}" height="${h}" fill="${liquid}"/>
+          ${pct > 0 && pct < 1 ? `<path class="wave" d="M0 ${lvl} q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V${lvl + 8} H0 Z" fill="${liquid}"/>` : ''}
+          ${st === 'exam' ? `<circle class="bubble" cx="${w / 2}" cy="${h - 40}" r="3"/><circle class="bubble" cx="${w / 2 + 8}" cy="${h - 46}" r="2" style="animation-delay:.9s"/>` : ''}</g>
+      </g>
+      <rect class="shine" x="14" y="${top + 8}" width="4" height="${bodyH - 40}" rx="2"/>
+      ${[.25, .5, .75].map((g) => `<path d="M${w - 18} ${top + bodyH * (1 - g)} h8" stroke="#9aa8b3"/>`).join('')}
+      <rect class="${st === 'alert' ? 'cap-blink' : ''}" x="2" y="0" width="${w - 4}" height="${top + 2}" rx="6" fill="${cap}"/>
+      <rect x="2" y="${top - 6}" width="${w - 4}" height="6" fill="#00000022"/>
+      ${label.length ? `<rect x="10" y="${top + 30}" width="${w - 20}" height="${label.length * 16 + 10}" rx="2" fill="#fff" stroke="#d9e0e6"/>${label.map((t, i) => `<text x="${w / 2}" y="${top + 47 + i * 16}" text-anchor="middle" font-size="${i ? 10 : 13}" fill="${i ? '#647281' : '#17212b'}" font-weight="${i ? 500 : 600}">${t}</text>`).join('')}` : ''}
+      ${st === 'done' ? `<path d="M${w / 2 - 9} ${h - 62} l6 6 12 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ''}
+    </svg>`;
+  };
+  rackHero.innerHTML = D.grades.map((g, i) => `<button aria-label="Entrar como ${g.g}">${tube({ pct: [.35, .62, .48, .8][i], cap: CAP[g.g], liquid: ['#d9cdf0', '#f3b0a9', '#a9dcc2', '#aacdef'][i], label: [g.g, g.name, `${g.n} res.`, CAPN[g.g]], st: 'exam', w: 96, h: 330 })}</button>`).join('');
+
+  rack.innerHTML = D.residents.map((r) => {
+    const pct = r.st === 'done' ? 1 : r.ans / 8;
+    const liquid = r.st === 'done' ? 'var(--verde)' : r.st === 'alert' ? '#f0a29b' : 'var(--serum)';
+    return `<div class="slot" data-st="${r.st}">${tube({ pct, cap: r.st === 'alert' ? 'var(--flag)' : 'var(--rojo)', liquid, label: [r.ini, r.st === 'done' ? r.grade.toFixed(1) : `${r.ans}/8`], st: r.st })}
+      <span class="nm">${r.name.split(' ')[0]}<small>${r.st === 'alert' ? 'salió 2 veces' : r.st === 'sala' ? 'sin muestra' : r.st === 'done' ? 'listo' : 'en proceso'}</small></span></div>`;
+  }).join('');
+  const c = (st) => D.residents.filter((r) => r.st === st).length;
+  screen.innerHTML = `<div class="q">Tiempo restante</div><div class="t">07:42</div><br>
+    <div class="row"><span>En proceso</span><span>${c('exam')}</span></div><div class="row"><span>Listos</span><span>${c('done')}</span></div>
+    <div class="row"><span>Sin muestra</span><span>${c('sala')}</span></div><div class="row bad"><span>Alerta</span><span>${c('alert')}</span></div><br>
+    <div class="q">Últimos eventos</div><div class="bad">12:41 Rivera salió de pantalla</div><div>12:40 Zamora entregó 7.5</div><div>12:38 Páez entregó 7.5</div>`;
+
+  // Reporte
+  tbody.innerHTML = D.results.ranking.map(([n, g]) => `<tr><td>${n}</td><td class="v">${g.toFixed(1)}</td><td>6.0 a 10.0</td><td class="${g < 6.5 ? 'f' : ''}">${g < 6.5 ? 'Límite' : ''}</td></tr>`).join('') +
+    `<tr><td><b>Promedio del grupo</b></td><td class="v">7.0</td><td>6.0 a 10.0</td><td></td></tr>`;
+  bc.innerHTML = Array.from({ length: 46 }, (_, i) => `<rect x="${i * 3.2}" y="0" width="${(i * 7) % 3 ? 1.2 : 2.2}" height="34" fill="#17212b"/>`).join('');
+  (() => {
+    const vals = [6.6, 7.2, 6.9, 7.5, 7.4, 6.8, 7.1, 7.0], mean = 7.1, sd = .3;
+    const X = (i) => 40 + i * 52, Y = (v) => 120 - (v - mean) / sd * 26;
+    let s = `<rect x="34" y="${Y(mean + 2 * sd)}" width="380" height="${Y(mean - 2 * sd) - Y(mean + 2 * sd)}" fill="#fff6e5"/>
+      <rect x="34" y="${Y(mean + sd)}" width="380" height="${Y(mean - sd) - Y(mean + sd)}" fill="#e9f6ef"/>
+      <path d="M34 ${Y(mean)} H414" stroke="#17212b" stroke-width="2"/>`;
+    [[2, '+2'], [1, '+1'], [-1, '-1'], [-2, '-2']].forEach(([k, l]) => { s += `<path d="M34 ${Y(mean + k * sd)} H414" stroke="#c7d0d8" stroke-dasharray="3 4"/><text x="2" y="${Y(mean + k * sd) + 4}">${l} DE</text>`; });
+    s += `<text x="2" y="${Y(mean) + 4}">7.1</text>`;
+    s += `<path class="line" d="${vals.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(' ')}"/>`;
+    s += vals.map((v, i) => `<circle class="pt" cx="${X(i)}" cy="${Y(v)}" r="5" ${i === vals.length - 1 ? 'style="fill:#d9443b;stroke:#d9443b"' : ''}/><text x="${X(i) - 8}" y="232">E${i + 1}</text>`).join('');
+    lj.innerHTML = s;
+  })();
+  anfScreens();
+</script>
+</body>
+</html>

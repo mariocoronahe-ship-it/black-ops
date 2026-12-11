@@ -1,0 +1,406 @@
+/* ==========================================================================
+   Anfiteatro · tema Órbita (solo con el modo Negro OLED: html.anf-dark)
+   Negro puro con un cielo de estrellas detrás (js/fx/orbita-sky.js),
+   Unbounded para títulos y cifras, Figtree para el texto, violeta de acento
+   y un color por grado. El modo claro no se toca.
+   ========================================================================== */
+html.anf-dark,
+html.nx-on.anf-dark,
+html.nx-on.nx-panel.anf-dark {
+  --orb-ink: #e9edf5;
+  --orb-ink2: #b8bfcc;
+  --orb-mut: #7d8597;
+  --orb-line: rgb(190 205 255 / 10%);
+  --orb-line2: rgb(190 205 255 / 18%);
+  --orb-acc: #a493ff;
+  --orb-acc-btn: #7466f0;
+  --orb-alert: #ff5f7e;
+  --orb-card: rgb(255 255 255 / 2.5%);
+  --orb-card-hi: rgb(255 255 255 / 4.5%);
+  --orb-display: 'Unbounded', 'Figtree', system-ui, sans-serif;
+  --orb-text: 'Figtree', system-ui, -apple-system, sans-serif;
+
+  /* Variables de las hojas anteriores, llevadas a Órbita */
+  --nx-ink: var(--orb-ink);
+  --nx-ink2: var(--orb-ink2);
+  --nx-mut: var(--orb-mut);
+  --nx-dim: #5d6476;
+  --nx-line: var(--orb-line);
+  --nx-line2: var(--orb-line2);
+  --nx-soft: rgb(190 205 255 / 5%);
+  --nx-acc: var(--orb-acc-btn);
+  --ax-wine: var(--orb-acc-btn);
+  --nx-ok: #48d79c;
+  --nx-warn: #f6bb4d;
+  --nx-bad: var(--orb-alert);
+  --nx-cyan: #6fa9ff;
+  --nx-glass: rgb(8 9 16 / 70%);
+  --hx-ink: var(--orb-ink);
+  --hx-ink2: var(--orb-ink2);
+  --hx-mut: var(--orb-mut);
+  --hx-line: var(--orb-line);
+  --hx-line2: var(--orb-line2);
+  --hx-red: var(--orb-alert);
+  --g-r1: #6fa9ff;
+  --g-r2: #48d79c;
+  --g-r3: #f6bb4d;
+  --g-r4: #ff5f7e;
+  --anf-paper: var(--orb-card);
+  --anf-paper-flat: #05060a;
+  --anf-ink: var(--orb-ink);
+  --anf-ink2: var(--orb-ink2);
+  --anf-mut: var(--orb-mut);
+  --anf-wine: var(--orb-acc-btn);
+  --anf-line: var(--orb-line);
+  --anf-line2: var(--orb-line2);
+  --anf-serif: var(--orb-text);
+  --nx-sans: var(--orb-text);
+  --nx-mono: var(--orb-text);
+  --font-sans: var(--orb-text);
+  --font-serif: var(--orb-text);
+  --font-mono: var(--orb-text);
+}
+
+/* Un color por grado */
+html.anf-dark :is([data-g="R1"], [data-bo-grade="R1"]) { --g: #6fa9ff; --g-soft: #a9cbff; --g-rgb: 111, 169, 255; }
+html.anf-dark :is([data-g="R2"], [data-bo-grade="R2"]) { --g: #48d79c; --g-soft: #8de8c1; --g-rgb: 72, 215, 156; }
+html.anf-dark :is([data-g="R3"], [data-bo-grade="R3"]) { --g: #f6bb4d; --g-soft: #f9d68f; --g-rgb: 246, 187, 77; }
+html.anf-dark :is([data-g="R4"], [data-bo-grade="R4"]) { --g: #ff5f7e; --g-soft: #ff9fb2; --g-rgb: 255, 95, 126; }
+html.anf-dark .bo-panel { --s-exam: #48d79c; --s-out: #f6a83b; --s-locked: #ff5f7e; --s-done: #48d79c; --s-nav: #b8bfcc; --s-idle: #7d8597; --s-int: #a493ff; }
+
+/* ---------- El cielo se ve detrás de todo ---------- */
+html.anf-dark { background: #000 !important; }
+html.anf-dark body,
+html.anf-dark main#view,
+html.anf-dark .nx-room,
+html.anf-dark .nx-room-bg { background: transparent !important; }
+html.anf-dark .nx-room::after,
+html.anf-dark .nx-grain,
+html.anf-dark .nx-room-floor,
+html.anf-dark .hx-liver,
+html.anf-dark .ax-engr { display: none !important; }
+html.anf-dark .nx-vig { background: radial-gradient(ellipse 90% 80% at 50% 40%, transparent 60%, rgb(0 0 0 / 70%) 100%) !important; }
+.orb-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+html.anf-dark .orb-sky { display: block; }
+html.anf-dark .orb-glow {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vw 40vh at 85% -10%, rgb(116 102 240 / 14%), transparent 70%),
+    radial-gradient(50vw 40vh at -10% 110%, rgb(111 169 255 / 8%), transparent 70%);
+}
+.orb-glow { display: none; }
+html.anf-dark .orb-glow { display: block; }
+
+/* ---------- Tipografía: Figtree en todo, Unbounded en títulos y cifras ---------- */
+html.anf-dark body,
+html.anf-dark body *:not(svg, svg *, .material-symbols-outlined):not(#orb-a):not(#orb-b) {
+  font-family: var(--orb-text) !important;
+}
+/* Órbita no usa cursivas: todo derecho */
+html.anf-dark body *:not(#orb-a):not(#orb-b) { font-style: normal !important; }
+html.anf-dark body :is(.mono, .nx-lbl, .ads-kicker, .bx-kick, .hx-kick, .fx-kick, .bo-exam-kicker, .bo-q-top, .bo-exam-foot, .bo-cheat-tag, .bo-closed-kicker, .anf-dlbl, .nx-dmsg, em, i:not([class]), small) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html.anf-dark body :is(.ads-kicker, .bx-kick, .hx-kick, .fx-kick, .bo-exam-kicker, .nx-lbl, .anf-dlbl) { color: var(--orb-mut) !important; font-weight: 500 !important; }
+html.anf-dark body :is(h1, h2, h3):not(#orb-a):not(#orb-b):not(#orb-c),
+html.anf-dark body :is(h1, h2, h3):not(#orb-a):not(#orb-b):not(#orb-c) * {
+  font-family: var(--orb-display) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.02em !important;
+  text-transform: none !important;
+}
+html.anf-dark body h1 { line-height: 1.08; }
+html.anf-dark body :is(h4, h5) { font-weight: 600 !important; letter-spacing: 0 !important; color: var(--orb-ink); }
+html.anf-dark body :is(h1, h2, h3) em { font-style: normal !important; color: var(--orb-acc) !important; }
+html.anf-dark body :is(
+  .bx-door strong, .anf-hello h1, .lv-title h2, .vg-stat b, .lv-clock b, .hx-num, .bo-dash-tile > b,
+  .ex-kpi b, .fx-kpi b, .nx-metric b, .bo-ctl-stat b, .bo-pano-tile b, .bo-vig-stats b, .pv-num,
+  .lv-ring b, .bo-pano-clock, .bo-exam-clock, .bo-score b, .nx-score b, .hx-podium b, .bx-sday b
+):not(#orb-a):not(#orb-b):not(#orb-c) {
+  font-family: var(--orb-display) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.02em !important;
+  font-variant-numeric: tabular-nums;
+}
+html.anf-dark body :is(b, strong) { font-weight: 600; }
+html.anf-dark body p { color: var(--orb-ink2); }
+
+/* ---------- Superficies: cristal casi invisible con filete fino ---------- */
+html.anf-dark :is(
+  .nx-film, .bo-panel .card, .bo-panel .bo-rc, .bo-panel .bo-pano-clockbox,
+  .bx-plate, .bx-door, .bx-card, .fx-plate, .hx-plate, .ex-card, .ex-kpi, .ex-lane, .ex-row,
+  .ex-rank > li, .ex-qbar-item, .bx-lane-card, .bx-lane, .anf-login, .hx-sala, .bo-mirror,
+  .bo-dash-card, .bo-cheat-card, .bo-closed-card, .bo-question-card, .bo-exam-head, .nx-score,
+  .nx-lock-sheet, .lv-card, .anf-grade, .nx-pcard.ax-ficha, .fx-ai
+) {
+  background: var(--orb-card) !important;
+  border-color: transparent !important;
+  color: var(--orb-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--orb-line) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+html.anf-dark :is(.hx-plate, .bx-door, .bx-card, .lv-card, .anf-grade):hover {
+  background: var(--orb-card-hi) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--g-rgb, 164, 147, 255) / 45%), 0 0 60px -28px rgb(var(--g-rgb, 164, 147, 255) / 60%) !important;
+}
+html.anf-dark :is(
+  .ex-review, .fx-xd-kpis > div, .fx-xd-q li, .bx-wday, .bx-cell:not(.is-pad), .bo-ctl-stat,
+  .bo-dash-tile, .bo-pano-tile, .bo-vig-stats > div, .bo-msg-kind button, .bo-chip, .bo-podium-step,
+  .bo-rank li, .bo-pq, .bo-tl-lane, .fx-kpi, .bx-sday, .mx-stats div, .mx-opts li, .mx-log li, .vg-stat, .pv-tile
+) {
+  background: rgb(255 255 255 / 2%) !important;
+  border-color: var(--orb-line) !important;
+  color: var(--orb-ink) !important;
+}
+html.anf-dark .bo-panel .bo-mx :is(tbody, tfoot, thead) th { background: #05060a !important; color: var(--orb-ink) !important; }
+html.anf-dark .nx-doc-head:not(.is-compact) .nx-doc-metrics { background: rgb(0 0 0 / 60%) !important; }
+
+/* Barra superior y cajón */
+html.anf-dark .anf-top { background: rgb(0 0 0 / 55%) !important; border-bottom-color: var(--orb-line) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.anf-dark .anf-tb { background: rgb(255 255 255 / 3%) !important; border-color: var(--orb-line2) !important; color: var(--orb-ink) !important; border-radius: 999px; }
+html.anf-dark .anf-tb:hover { background: rgb(164 147 255 / 10%) !important; border-color: rgb(164 147 255 / 45%) !important; }
+html.anf-dark .anf-tb.anf-menu-trigger.is-on { background: var(--orb-acc-btn) !important; border-color: var(--orb-acc-btn) !important; color: #fff !important; }
+
+/* Entradas */
+html.anf-dark :is(.nx-input, .bo-panel .input, .bo-panel select, .bo-panel textarea, .bx-view .nx-input, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: rgb(255 255 255 / 3%) !important;
+  border-color: var(--orb-line2) !important;
+  color: var(--orb-ink) !important;
+}
+html.anf-dark :is(input, textarea)::placeholder { color: var(--orb-mut) !important; }
+html.anf-dark :is(input, select, textarea, button):focus-visible { outline: 2px solid var(--orb-acc) !important; outline-offset: 2px; }
+
+/* Pestañas, pasos y segmentos: píldoras con brillo violeta */
+html.anf-dark :is(.bx-tabs.anf-tabs .bx-tab, .ex-step, .ex-views button, .bx-seg button) {
+  background: rgb(255 255 255 / 2%) !important;
+  border-color: var(--orb-line) !important;
+  color: var(--orb-ink2) !important;
+}
+html.anf-dark :is(.bx-tabs.anf-tabs .bx-tab.is-on, .ex-step.is-on, .bx-lane.is-on, .ex-views button.is-on, .ex-views button[aria-pressed="true"], .bx-seg button.is-on, .bx-seg button[aria-pressed="true"]) {
+  background: rgb(164 147 255 / 14%) !important;
+  border-color: rgb(164 147 255 / 55%) !important;
+  color: #fff !important;
+  box-shadow: 0 0 26px -10px rgb(164 147 255 / 70%) !important;
+}
+html.anf-dark .ex-step em { background: rgb(255 255 255 / 4%) !important; border-color: var(--orb-line) !important; color: var(--orb-ink2) !important; }
+html.anf-dark .ex-step.is-on > i { background: var(--orb-acc) !important; color: #05060a !important; box-shadow: 0 0 12px var(--orb-acc); }
+
+/* Botones */
+html.anf-dark :is(.nx-btn, .bo-panel .btn, .bx-btn, .anf-btn) { border-radius: 999px !important; }
+html.anf-dark :is(.nx-btn.pri, .bo-panel .btn.pri, .bo-panel .btn-primary, .bx-btn.pri, .anf-btn.pri, .fx-ai-go .nx-btn.pri) {
+  background: var(--orb-acc-btn) !important;
+  border-color: var(--orb-acc-btn) !important;
+  color: #fff !important;
+  box-shadow: 0 0 32px -12px rgb(164 147 255 / 80%) !important;
+}
+html.anf-dark :is(.nx-btn.bad, .nx-btn.danger, .bo-panel .btn.danger, .bo-panel .btn-danger, .btn.red) {
+  background: var(--orb-alert) !important;
+  border-color: var(--orb-alert) !important;
+  color: #05060a !important;
+}
+
+/* Avatares y medallones */
+html.anf-dark :is(.ex-ini, .bx-ava, .bx-letter, .bo-rc-ini, .hx-medal) {
+  background: rgb(var(--g-rgb, 164, 147, 255) / 12%) !important;
+  color: var(--g, var(--orb-ink)) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--g-rgb, 164, 147, 255) / 50%) !important;
+}
+
+/* Gráficas */
+html.anf-dark :is(.fx-chart, .hx-hist, .hx-podium) text { fill: var(--orb-ink2); font-family: var(--orb-text); }
+html.anf-dark .fx-grid-l { stroke: var(--orb-line) !important; }
+html.anf-dark :is(.fx-chart, .hx-podium) circle { fill: #05060a !important; }
+html.anf-dark .ax-org .lab text { fill: var(--orb-ink2) !important; }
+html.anf-dark .anf-table rect { fill: var(--orb-acc); }
+
+/* Portada */
+html.anf-dark .anf-portal { --anf-ink: var(--orb-ink); --anf-mut: var(--orb-mut); --anf-wine: var(--orb-acc); --anf-line: var(--orb-line2); }
+
+/* Barras de desplazamiento */
+html.anf-dark { scrollbar-color: rgb(190 205 255 / 22%) transparent; }
+html.anf-dark ::selection { background: rgb(164 147 255 / 35%); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.anf-dark :is(.hx-plate, .bx-door, .bx-card, .lv-card) { transition: none !important; }
+}
+
+/* ---------- Colores vino fijos de hojas anteriores, llevados a violeta ---------- */
+html.anf-dark .bx-door.is-eval { --d: var(--orb-acc); }
+html.anf-dark .bx-door.is-base { --d: #6fa9ff; }
+html.anf-dark .bx-door-go { border-radius: 999px !important; background: rgb(164 147 255 / 12%) !important; border-color: rgb(164 147 255 / 50%) !important; color: #fff !important; }
+html.anf-dark .bx-door:is(:hover, :focus-visible) .bx-door-go { background: var(--orb-acc-btn) !important; border-color: var(--orb-acc-btn) !important; }
+html.anf-dark .bx-door:is(:hover, :focus-visible) { transform: translateY(-4px) !important; }
+html.anf-dark .bx-door::after { display: none !important; }
+html.anf-dark .bx-door-art { filter: drop-shadow(0 0 18px rgb(164 147 255 / 35%)) !important; }
+html.anf-dark :is(.hx-sala-k, .hx-hub .hx-sec-h i, .hx-avg b, .hx-avg small, .fx-report-sheet .fx-kick, .fx-report-body b, .fx-hard-rate b, .fx-score.is-unam b, .bo-imp-addimg:hover) { color: var(--orb-acc) !important; }
+html.anf-dark .hx-hub.hx-hub .hx-kick { color: var(--g, var(--orb-acc)) !important; }
+html.anf-dark .hx-letter { border-left-color: var(--orb-acc) !important; background: rgb(164 147 255 / 6%) !important; }
+html.anf-dark :is(.hx-hist .hx-bar-n) { fill: var(--orb-acc) !important; }
+html.anf-dark .hx-bell { stroke: var(--orb-acc) !important; }
+html.anf-dark :is(.fx-pill.is-low, .bx-lane-warn, .fx-tags em) { color: #ff9fb2 !important; background: rgb(255 95 126 / 12%) !important; border-color: rgb(255 95 126 / 30%) !important; }
+html.anf-dark .fx-score.is-unam { background: linear-gradient(90deg, rgb(164 147 255 / 12%), transparent) !important; }
+html.anf-dark .fx-ai-art i:nth-child(3) { background: radial-gradient(circle at 35% 30%, #e6e0ff, #7466f0) !important; }
+html.anf-dark :is(.lv-score.is-low, .anf-reveal.is-low) { --sc: #ff5f7e; --g: #ff5f7e; --g-rgb: 255, 95, 126; }
+html.anf-dark .lv-score.is-mid { --sc: #f6bb4d; }
+html.anf-dark .bo-mx-who { --g: var(--orb-acc); }
+html.anf-dark .bo-mirror [data-g="R1"] { --g: #6fa9ff; } html.anf-dark .bo-mirror [data-g="R2"] { --g: #48d79c; }
+html.anf-dark .bo-mirror [data-g="R3"] { --g: #f6bb4d; } html.anf-dark .bo-mirror [data-g="R4"] { --g: #ff5f7e; }
+/* Títulos de marca en violeta claro, como en la maqueta */
+html.anf-dark :is(.anf-portal h1, .anf-brand b) { color: var(--orb-acc) !important; }
+/* La red en vivo define su tinta localmente: también va a Órbita */
+html.anf-dark .hx-hub { --hx-ink: var(--orb-ink); --hx-ink2: var(--orb-ink2); --hx-mut: var(--orb-mut); --hx-line: var(--orb-line); --hx-line2: var(--orb-line2); --hx-red: var(--orb-alert); color: var(--orb-ink) !important; }
+html.anf-dark .hx-tip { background: rgb(12 13 22 / 92%) !important; color: var(--orb-ink) !important; box-shadow: inset 0 0 0 1px var(--orb-line2); border-radius: 12px !important; }
+html.anf-dark .hx-sala-url { color: var(--orb-ink) !important; }
+html.anf-dark .bx-lane-dot { background: var(--orb-alert) !important; box-shadow: 0 0 10px rgb(255 95 126 / 70%) !important; }
+html.anf-dark :is(.bo-panel, .ads-view, .bx-view) { --nx-bad: #ff5f7e; --nx-ok: #48d79c; --nx-warn: #f6bb4d; }
+html.anf-dark .is-low { --tone: #ff5f7e; }
+html.anf-dark .hx-vig.is-hot { box-shadow: inset 0 0 0 1px rgb(255 95 126 / 55%), 0 0 30px -10px rgb(255 95 126 / 60%) !important; }
+html.anf-dark .hx-medal.is-out { box-shadow: inset 0 0 0 1px rgb(255 95 126 / 70%) !important; }
+html.anf-dark .bo-rc:is(.s-out, .s-locked) { background: rgb(255 95 126 / 8%) !important; }
+html.anf-dark .is-top { color: #8de8c1; } html.anf-dark .is-ok { color: #48d79c; }
+html.anf-dark .is-mid { color: #f6bb4d; } html.anf-dark .is-low { color: #ff5f7e; }
+html.anf-dark .fx-score.is-low b { color: #ff5f7e !important; }
+html.anf-dark body svg :is(text, tspan):not(#orb-a):not(#orb-b) { font-family: var(--orb-text) !important; font-style: normal !important; font-weight: 600; }
+
+/* Portada: Unbounded es ancha; el título va en una sola línea y más contenido */
+html.anf-dark .anf-portal .anf-brand .nx-title:not(#orb-a):not(#orb-b):not(#orb-c) {
+  font-size: clamp(30px, 4.2vw, 56px) !important;
+  font-weight: 300 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+html.anf-dark .anf-portal .anf-brand .nx-title em { white-space: nowrap; }
+html.anf-dark .anf-portal .anf-brand p { font-size: .98rem !important; }
+@media (max-width: 420px) {
+  html.anf-dark .anf-portal .anf-brand .nx-title:not(#orb-a):not(#orb-b):not(#orb-c) { font-size: 9.2vw !important; }
+}
+
+/* Bloqueados y alertas: el vino del modo claro no se lee sobre negro */
+html.anf-dark .ex-roster.lv .lv-row.s-locked { --st: #ff5f7e; --hi: #ff5f7e; --tint: rgb(255 95 126 / 10%); border-color: rgb(255 95 126 / 38%) !important; animation-name: orbLockGlow !important; }
+@keyframes orbLockGlow { 50% { box-shadow: inset 5px 0 0 #ff5f7e, 0 0 0 4px rgb(255 95 126 / 12%) !important; } }
+html.anf-dark .ex-roster.lv .lv-unlock { background: #d63a5c !important; border-color: #d63a5c !important; box-shadow: 0 10px 20px -12px #ff5f7e !important; }
+html.anf-dark .anf-alert.is-lock { --k: #ff5f7e; --kbg: rgb(255 95 126 / 12%); }
+html.anf-dark .anf-alert-flash.is-lock { --k: rgb(255 95 126 / 34%); }
+html.anf-dark .hx-out li.is-locked { background: rgb(255 95 126 / 10%); }
+html.anf-dark .lv-ava > span { font-style: normal !important; font-family: 'Unbounded', var(--anf-sans, sans-serif) !important; font-weight: 400 !important; font-size: 1rem !important; }
+/* Insignias rojas sólidas con texto blanco: un rojo un poco más hondo para que se lean */
+html.anf-dark :is(.ex-vbtn em.is-alert, .lv-chip.is-locked, .lv-pill.is-locked) { background: #d63a5c !important; color: #fff !important; }
+/* Salidas: el ámbar oscuro del modo claro no se lee sobre negro */
+html.anf-dark :is(.lv-exits, .pv-exits), html.nx-on.anf-dark .lv-card .bo-rc-ex { color: #f6bb4d !important; background: rgb(246 187 77 / 14%) !important; }
+
+/* Resultados en OLED: Figtree es más ancha que la serif del modo claro.
+   Nombres completos, leyenda del panorama en dos líneas ordenadas y centro de la dona sin tocar el anillo. */
+html.anf-dark :is(.ex-rbars-scale, .ex-rbar-row) { grid-template-columns: minmax(190px, 34%) 1fr 56px !important; }
+html.anf-dark .ex-rbar-who b { font-size: .9rem !important; letter-spacing: -.01em; }
+html.anf-dark .ex-band-top { display: grid !important; grid-template-columns: 1fr auto; align-items: start; column-gap: 10px; }
+html.anf-dark .ex-band-name { display: grid !important; grid-template-columns: 10px 1fr; column-gap: 8px; row-gap: 1px; align-items: center; line-height: 1.2; }
+html.anf-dark .ex-band-name small { grid-column: 2; font-size: .74rem; white-space: nowrap; }
+html.anf-dark .ex-band-val { white-space: nowrap; text-align: right; line-height: 1.2; }
+html.anf-dark .ex-donut-center small { font-size: .68rem !important; max-width: 84px; line-height: 1.25 !important; }
+@media (max-width: 640px) {
+  /* En celular: nombre completo arriba, barra y calificación abajo */
+  html.anf-dark :is(.ex-rbars-scale, .ex-rbar-row) { grid-template-columns: 1fr 52px !important; row-gap: 6px; }
+  html.anf-dark .ex-rbar-who { grid-column: 1 / -1; }
+  html.anf-dark .ex-rbar-who b { white-space: normal !important; overflow: visible !important; }
+  html.anf-dark .ex-rbars-lbl-pad { display: none; }
+  html.anf-dark .ex-rbars-ticks span { font-size: .7rem; }
+  html.anf-dark .ex-rbars-ticks span.is-pass { font-size: 0; }
+  html.anf-dark .ex-rbars-ticks span.is-pass::before { content: "6.0"; font-size: .7rem; }
+}
+html.anf-dark .bx-lane-ok { color: #48d79c !important; }
+html.anf-dark { --fx-ink: #a493ff; --fx-ok: #48d79c; --fx-blue: #6fa9ff; --fx-mut: #9aa2b4; --fx-mut2: #7d8597; --fx-all: #e9edf5; }
+html.anf-dark .g-A { --gc: #ff5f7e; } html.anf-dark .g-B { --gc: #6fa9ff; } html.anf-dark .g-C { --gc: #48d79c; } html.anf-dark .g-D { --gc: #f6bb4d; }
+
+/* Ficha del residente: el encabezado conservaba el papel crema y el nombre (claro) no se veía */
+html.nx-on.anf-dark .fx-hero {
+  background: radial-gradient(120% 140% at 100% 0%, rgba(var(--g-rgb), 16%), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1.5%)) !important;
+  border-color: rgb(255 255 255 / 9%) !important; border-radius: 18px !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--g-rgb), 22%), 0 30px 60px -40px rgba(var(--g-rgb), 45%) !important;
+}
+html.nx-on.anf-dark .fx-medal { background: radial-gradient(circle at 35% 30%, rgba(var(--g-rgb), 22%), rgb(255 255 255 / 3%)) !important; box-shadow: 0 0 0 5px #05060a, 0 0 0 6px rgba(var(--g-rgb), 40%) !important; }
+html.nx-on.anf-dark .fx-medal i { font-style: normal !important; font-family: 'Unbounded', sans-serif !important; font-weight: 300 !important; }
+html.nx-on.anf-dark .fx-pill { color: #b8bfcc !important; background: rgb(255 255 255 / 7%) !important; }
+html.nx-on.anf-dark :is(.fx-pill.is-top, .fx-pill.is-ok) { color: #48d79c !important; background: rgb(72 215 156 / 12%) !important; }
+/* Guardias: subtítulo de cada grupo en un renglón para que las cuatro listas arranquen parejas */
+html.anf-dark .bx-group > header > div { flex: 1; min-width: 0; }
+html.anf-dark .bx-group > header small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .74rem; }
+
+/* ==========================================================================
+   Examen del residente en Negro OLED (teléfono)
+   Las hojas «papel» de atlas.css pintaban crema translúcido sobre negro: todo
+   quedaba gris lavado. Aquí la pantalla del examen es negra de verdad, con
+   tarjetas apenas iluminadas, opciones grandes para el pulgar y el color del grado.
+   ========================================================================== */
+html.nx-on.anf-dark [data-g="R1"], html.nx-on.anf-dark [data-bo-grade="R1"] { --g: #6fa9ff; --g-rgb: 111, 169, 255; }
+html.nx-on.anf-dark [data-g="R2"], html.nx-on.anf-dark [data-bo-grade="R2"] { --g: #48d79c; --g-rgb: 72, 215, 156; }
+html.nx-on.anf-dark [data-g="R3"], html.nx-on.anf-dark [data-bo-grade="R3"] { --g: #f6bb4d; --g-rgb: 246, 187, 77; }
+html.nx-on.anf-dark [data-g="R4"], html.nx-on.anf-dark [data-bo-grade="R4"] { --g: #ff7d96; --g-rgb: 255, 125, 150; }
+
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed) { background: #000; color: var(--orb-ink); font-family: var(--orb-text); }
+html.nx-on.anf-dark body :is(.bo-reader, .bo-myerrors) { background: rgb(0 0 0 / 97%); }
+html.nx-on.anf-dark body .bo-reader-bar { background: #0b0c14; border-color: var(--orb-line); }
+html.nx-on.anf-dark body :is(.bo-lockdown .bo-cheat-modal, .bo-msg-modal) { background: rgb(0 0 0 / 82%); }
+html.nx-on.anf-dark body .bo-lockdown :is(.bo-exam-head, .bo-question-card, .bo-cheat-card),
+html.nx-on.anf-dark body :is(.bo-closed-card, .bo-review-card, .bo-msg-banner, .bo-msg-modal__card, .bo-myerrors-inner, .bo-reader-body) {
+  background: linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 2%));
+  border: 1px solid var(--orb-line);
+  border-radius: 18px;
+  box-shadow: inset 0 1px rgb(255 255 255 / 6%), 0 24px 60px -30px rgb(0 0 0 / 90%);
+  color: var(--orb-ink);
+}
+html.nx-on.anf-dark body .bo-lockdown :is(.bo-exam-head, .bo-question-card) { border-top: 2px solid var(--g, var(--orb-acc)); }
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed, .bo-reader, .bo-myerrors) :is(h1, h2, h3, .bo-closed-title, .bo-review-title) {
+  font-family: var(--orb-display); font-weight: 400; letter-spacing: -.01em; color: var(--orb-ink);
+}
+html.nx-on.anf-dark body .bo-lockdown .bo-exam-timer {
+  background: rgb(255 255 255 / 5%); border: 1px solid var(--orb-line2); border-radius: 999px;
+  color: var(--orb-ink); font: 500 1rem/1 var(--orb-text); font-variant-numeric: tabular-nums;
+}
+html.nx-on.anf-dark body .bo-lockdown .bo-exam-progress { accent-color: var(--g, var(--orb-acc)); }
+html.nx-on.anf-dark body .bo-lockdown .bo-exam-progress::-webkit-progress-bar { background: rgb(255 255 255 / 8%); border-radius: 99px; }
+html.nx-on.anf-dark body .bo-lockdown .bo-exam-progress::-webkit-progress-value { background: var(--g, var(--orb-acc)); border-radius: 99px; }
+html.nx-on.anf-dark body .bo-lockdown .bo-question-stem.bo-text-canvas { font: 400 1.14rem/1.6 var(--orb-text); color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-lockdown .bo-opt-btn {
+  margin-bottom: 8px; padding: 14px 14px; border: 1px solid var(--orb-line); border-radius: 14px;
+  background: rgb(255 255 255 / 2.5%); color: var(--orb-ink); font: 400 1.02rem/1.45 var(--orb-text); box-shadow: none;
+}
+html.nx-on.anf-dark body .bo-lockdown .bo-opt-btn:is(:hover, :focus-visible) { background: rgb(255 255 255 / 6%); border-color: var(--orb-line2); }
+html.nx-on.anf-dark body .bo-lockdown .bo-opt-letter {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--orb-line2); color: var(--orb-mut); font: 600 .9rem/1 var(--orb-text); font-style: normal;
+}
+html.nx-on.anf-dark body .bo-lockdown .bo-opt-btn.is-chosen {
+  background: rgba(var(--g-rgb, 164, 147, 255), 12%); border-color: var(--g, var(--orb-acc));
+  box-shadow: 0 0 0 1px var(--g, var(--orb-acc)) inset; color: var(--orb-ink);
+}
+html.nx-on.anf-dark body .bo-lockdown .bo-opt-btn.is-chosen .bo-opt-letter { background: var(--g, var(--orb-acc)); border-color: transparent; color: #05060a; }
+html.nx-on.anf-dark body .bo-lockdown .bo-map-btn { background: rgb(255 255 255 / 3%); border: 1px solid var(--orb-line2); border-radius: 10px; color: var(--orb-ink2); font-family: var(--orb-text); }
+html.nx-on.anf-dark body .bo-lockdown .bo-map-btn.is-answered { background: rgba(var(--g-rgb, 164, 147, 255), 22%); border-color: rgba(var(--g-rgb, 164, 147, 255), 55%); color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-lockdown .bo-map-btn.is-current { border: 2px solid var(--g, var(--orb-acc)); color: var(--orb-ink); }
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed) :is(.bo-exam-kicker, .bo-exam-foot, .bo-q-top, .bo-takeover-badge, .bo-closed-kicker, .bo-closed-foot, .bo-review-sub, .bo-review-n) {
+  font-family: var(--orb-text); font-style: normal; color: var(--orb-mut);
+}
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed, .bo-reader) .btn { border-color: var(--orb-line2); border-radius: 999px; color: var(--orb-ink); font-family: var(--orb-text); background: transparent; }
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed, .bo-reader) .btn:hover { background: rgb(255 255 255 / 6%); }
+html.nx-on.anf-dark body :is(.bo-lockdown, .bo-closed) :is(.btn-glow, .btn-primary), html.nx-on.anf-dark body .bo-msg-modal__ok {
+  background: var(--orb-acc-btn); border-color: var(--orb-acc-btn); color: #fff; box-shadow: 0 10px 26px -12px rgb(116 102 240 / 70%);
+}
+
+/* Examen entregado */
+html.nx-on.anf-dark body .bo-closed .bo-closed-name { background: transparent; color: var(--g, var(--orb-acc)); font-family: var(--orb-display); }
+html.nx-on.anf-dark body .bo-closed .bo-closed-meta div { background: rgb(255 255 255 / 3%); border-color: var(--orb-line); }
+html.nx-on.anf-dark body .bo-closed .bo-closed-meta span { color: var(--orb-mut); }
+html.nx-on.anf-dark body .bo-closed .bo-closed-meta b { color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-closed .bo-closed-msg { color: var(--orb-ink2); }
+html.nx-on.anf-dark body .bo-closed .bo-closed-grade { color: #48d79c; font: 600 1.1rem/1.3 var(--orb-text); }
+html.nx-on.anf-dark body .bo-closed .bo-review { color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-closed .bo-review-q { color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-closed .bo-review-ans { border-radius: 10px; color: var(--orb-ink); }
+html.nx-on.anf-dark body .bo-closed .bo-review-ans.is-bad { background: rgb(255 95 126 / 10%); border-color: rgb(255 95 126 / 45%); }
+html.nx-on.anf-dark body .bo-closed .bo-review-ans.is-ok { background: rgb(72 215 156 / 10%); border-color: rgb(72 215 156 / 45%); }
+html.nx-on.anf-dark body .bo-closed .bo-review-frag { background: rgb(246 187 77 / 8%); color: var(--orb-ink2); border-color: rgb(246 187 77 / 35%); }
+html.nx-on.anf-dark body .bo-closed .bo-review-open { color: var(--orb-acc); }

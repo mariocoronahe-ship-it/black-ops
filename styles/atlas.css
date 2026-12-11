@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Anfiteatro · ATLAS ANATÓMICO
+   Papel crema, tinta sepia, vino y letra de libro (Newsreader). Láminas de
+   órganos que giran en 3D. Se carga al final y solo toca las pantallas de
+   Anfiteatro (html.nx-on): portada, sala de espera, examen y panel de la Dra.
+   R1 azul tinta · R2 verde · R3 ocre · R4 vino.
+   ========================================================================== */
+html.nx-on {
+  --nx-bg: #f6efe6;
+  --nx-ink: #1f1a17;
+  --nx-ink2: #3a322c;
+  --nx-mut: #76675a;
+  --nx-dim: #8a7a6c;
+  --nx-line: rgb(90 60 40 / 16%);
+  --nx-line2: rgb(90 60 40 / 30%);
+  --nx-soft: rgb(90 60 40 / 5%);
+  --nx-acc: #8e2440;
+  --nx-ok: #3f7a5c;
+  --nx-warn: #a8741a;
+  --nx-bad: #b3263e;
+  --nx-cyan: #3d5f86;
+  --nx-sans: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --nx-mono: 'Newsreader', Georgia, serif;
+  --nx-glass: rgb(255 251 245 / 68%);
+  --nx-shadow: inset 0 1px rgb(255 255 255 / 55%), 0 18px 40px -30px rgb(90 50 30 / 45%);
+  --nx-glow: none;
+  --ax-paper: #f6efe6;
+  --ax-wine: #8e2440;
+  background: var(--ax-paper);
+  color-scheme: light;
+}
+html.nx-on [data-g="R1"], html.nx-on [data-bo-grade="R1"] { --g: #3d5f86; --g-soft: #2a4566; --g-rgb: 61, 95, 134; }
+html.nx-on [data-g="R2"], html.nx-on [data-bo-grade="R2"] { --g: #3f7a5c; --g-soft: #2c5a42; --g-rgb: 63, 122, 92; }
+html.nx-on [data-g="R3"], html.nx-on [data-bo-grade="R3"] { --g: #a8741a; --g-soft: #7d5612; --g-rgb: 168, 116, 26; }
+html.nx-on [data-g="R4"], html.nx-on [data-bo-grade="R4"] { --g: #8e2440; --g-soft: #6e1a31; --g-rgb: 142, 36, 64; }
+html.nx-on .nx-wait.is-armed { --g: #8e2440; --g-rgb: 142, 36, 64; }
+
+/* Sin resplandores de neón en papel */
+html.nx-on :is(.nx-portal, .nx-wait, .bo-panel, .bo-lockdown, .bo-closed, .bo-dentry, .bo-reader, .bo-myerrors, .bo-msg-banner, .bo-msg-modal) :is(*, *::before, *::after) { text-shadow: none !important; }
+
+/* ---------- Fondo: papel con fibra, luz cálida y viñeta sepia ---------- */
+html.nx-on .nx-room-bg {
+  background:
+    radial-gradient(ellipse 70% 60% at 35% 25%, rgb(255 252 245 / 85%), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    var(--ax-paper);
+}
+html.nx-on .nx-room > .nx-neural, html.nx-on .nx-boxes { display: none; }
+html.nx-on .nx-room-floor { background: none; -webkit-mask-image: none; mask-image: none; }
+html.nx-on .nx-grain { mix-blend-mode: multiply; opacity: .05; }
+html.nx-on .nx-vig { background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 58%, rgb(110 80 50 / 20%) 100%); }
+/* Grabado del hígado, muy tenue, como lámina de fondo */
+html.nx-on .nx-room::after {
+  content: '';
+  position: absolute;
+  inset: auto -4vw -8vh auto;
+  width: min(58vw, 760px);
+  aspect-ratio: 720 / 560;
+  display: none; /* el grabado del hígado de fondo pesaba 570 KB y se pintaba en todas las pantallas */
+  mix-blend-mode: multiply;
+  opacity: .1;
+  filter: sepia(.4);
+}
+html.nx-panel .nx-room::after { opacity: .07; }
+
+/* ---------- Superficies, títulos, botones ---------- */
+html.nx-on body { color: var(--nx-ink); }
+html.nx-on :is(.nx-portal, .nx-wait, .bo-panel, .bo-lockdown, .bo-closed, .bo-dentry, .bo-reader, .bo-myerrors, .bo-msg-banner, .bo-msg-modal) :is(h1, h2, h3, h4, h5) { color: var(--nx-ink); }
+html.nx-on :is(.nx-portal, .nx-wait, .bo-panel, .bo-lockdown, .bo-closed, .bo-dentry, .bo-reader, .bo-myerrors, .bo-msg-banner, .bo-msg-modal) {
+  font-family: var(--nx-sans);
+  color: var(--nx-ink);
+}
+html.nx-on :is(.nx-film, .bo-panel .card, .bo-panel .bo-rc, .bo-panel .bo-pano-clockbox),
+html.nx-on body .bo-lockdown :is(.bo-exam-head, .bo-question-card, .bo-cheat-card),
+html.nx-on body :is(.bo-msg-banner, .bo-msg-modal__card, .bo-myerrors-inner, .bo-reader-body) {
+  background: var(--nx-glass);
+  border: 1px solid var(--nx-line);
+  border-radius: 3px;
+  box-shadow: var(--nx-shadow);
+  backdrop-filter: none;
+  color: var(--nx-ink);
+}
+html.nx-on .nx-title { font-family: var(--nx-sans); font-weight: 400; letter-spacing: -.015em; color: var(--nx-ink); text-transform: none; }
+html.nx-on .nx-title em { color: var(--ax-wine); font-style: italic; }
+html.nx-on .nx-lbl { font-family: var(--nx-sans); font-size: .95rem; letter-spacing: .01em; color: var(--nx-mut); text-transform: none; }
+html.nx-on .nx-live::before, html.nx-on .nx-live i { background: var(--ax-wine); box-shadow: none; }
+html.nx-on .mono { font-family: var(--nx-sans); }
+html.nx-on .nx-mono {
+  background: rgb(255 251 245 / 80%);
+  border: 1px solid var(--nx-line2);
+  border-radius: 50%;
+  box-shadow: none;
+  color: var(--nx-ink);
+  font-family: var(--nx-sans);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  aspect-ratio: 1;
+}
+html.nx-on :is(.nx-btn, .bo-panel .btn, .bo-lockdown .btn, .bo-closed .btn, .bo-reader .btn) {
+  background: transparent;
+  border: 1px solid var(--ax-wine);
+  border-radius: 3px;
+  box-shadow: none;
+  color: var(--ax-wine);
+  font: 400 1rem/1.25 var(--nx-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+html.nx-on :is(.nx-btn, .bo-panel .btn, .bo-lockdown .btn):hover { background: rgb(142 36 64 / 7%); border-color: var(--ax-wine); }
+html.nx-on :is(.nx-btn.pri, .nx-btn.red, .bo-panel .btn-glow, .bo-lockdown .btn-glow, .bo-msg-modal__ok) {
+  background: var(--ax-wine);
+  border-color: var(--ax-wine);
+  color: #fff;
+  box-shadow: 0 6px 18px -8px rgb(142 36 64 / 60%);
+}
+html.nx-on :is(.nx-btn.pri, .nx-btn.red, .bo-panel .btn-glow, .bo-lockdown .btn-glow):is(:hover, :focus-visible) {
+  background: #7a1d36;
+  box-shadow: 0 10px 24px -10px rgb(142 36 64 / 70%);
+}
+html.nx-on :is(.nx-input, .bo-panel .input, .bo-panel select, .bo-panel textarea) {
+  background: rgb(255 251 245 / 85%);
+  border: 1px solid var(--nx-line2);
+  border-radius: 3px;
+  color: var(--nx-ink);
+  font-family: var(--nx-sans);
+  font-size: 1rem;
+}
+html.nx-on :is(button, input, select, textarea, a):focus-visible { outline-color: var(--ax-wine); }
+html.nx-on .nx-progress { background: rgb(90 60 40 / 12%); border-radius: 0; }
+html.nx-on .nx-progress::-webkit-progress-bar { background: rgb(90 60 40 / 12%); }
+
+/* ---------- Portada ---------- */
+html.nx-on .nx-phead { padding: 5vh 0 3vh; }
+html.nx-on .nx-phead .nx-title { font-size: clamp(46px, 7vw, 92px); font-weight: 400; text-transform: none; }
+html.nx-on .nx-phead .nx-title em { animation: none; }
+html.nx-on .nx-phead::after {
+  top: auto;
+  bottom: calc(3vh - 4px);
+  width: 64px;
+  height: 1px;
+  background: var(--ax-wine);
+  filter: none;
+  animation: axRule 1.2s cubic-bezier(.2, .8, .2, 1) .4s both;
+  opacity: 1;
+  font-size: inherit;
+}
+@keyframes axRule { from { transform: scaleX(0); } }
+html.nx-on .nx-phead .nx-lbl { color: var(--nx-mut); font-style: italic; font-size: 1.15rem; letter-spacing: 0; text-transform: none; margin-top: 26px; }
+html.nx-on .nx-portal .nx-dcta {
+  background: rgb(255 251 245 / 70%);
+  border: 1px solid var(--nx-line);
+  border-left: 3px solid var(--ax-wine);
+  border-radius: 3px;
+  box-shadow: var(--nx-shadow);
+}
+html.nx-on .nx-portal .nx-dcta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgb(90 50 30 / 45%); }
+html.nx-on .nx-dcta strong { font-size: 24px; font-weight: 400; }
+html.nx-on .nx-dcta strong em { color: var(--ax-wine); font-style: italic; }
+html.nx-on .nx-dcta small.sub { font-size: 14px; font-style: italic; }
+html.nx-on .nx-dmsg { font-family: var(--nx-sans); font-style: italic; letter-spacing: 0; }
+
+html.nx-on .nx-portal .nx-gcard {
+  height: 330px;
+  background: rgb(255 251 245 / 62%);
+  border: 1px solid var(--nx-line);
+  border-top: 2px solid var(--g);
+  border-radius: 3px;
+  box-shadow: var(--nx-shadow);
+  color: var(--nx-ink);
+}
+html.nx-on .nx-portal .nx-gcard::before, html.nx-on .nx-portal .nx-gcard::after { content: none; }
+html.nx-on .nx-portal .nx-gcard:is(:hover, :focus-visible) {
+  transform: translateY(-6px);
+  border-color: var(--nx-line);
+  border-top-color: var(--g);
+  box-shadow: 0 22px 40px -22px rgb(90 50 30 / 50%), inset 0 -3px 0 var(--g);
+}
+html.nx-on .nx-portal .nx-gcard .code { font-family: var(--nx-sans); font-size: 76px; font-weight: 400; letter-spacing: -.02em; color: var(--g); }
+html.nx-on .nx-portal .nx-gcard:is(:hover, :focus-visible) .code { color: var(--g); font-style: italic; }
+html.nx-on .nx-gchip { background: transparent; border: 0; border-bottom: 1px solid rgba(var(--g-rgb), 45%); border-radius: 0; padding: 0 0 3px; color: var(--g); font: italic 400 .95rem/1 var(--nx-sans); letter-spacing: 0; text-transform: none; }
+html.nx-on .nx-portal .nx-gcard .go { border: 0; padding: 0; background: none; color: var(--g); font: italic 400 .95rem/1 var(--nx-sans); letter-spacing: 0; }
+html.nx-on .nx-portal .nx-gcard:is(:hover, :focus-visible) .go { background: none; color: var(--g); }
+html.nx-on .nx-grank i { background: var(--g); box-shadow: none; width: 6px; height: 6px; }
+html.nx-on .nx-portal .nx-gcard .meta b { color: var(--nx-ink); font-size: 1.15rem; }
+html.nx-on .nx-portal .nx-gcard .meta .nx-lbl { color: var(--nx-mut); font-style: italic; }
+html.nx-on .nx-gbars { display: none; }
+html.nx-on .nx-gcard .ax-org { position: absolute; right: 8px; bottom: 54px; pointer-events: none; }
+
+html.nx-on .nx-pcard { background: rgb(255 251 245 / 62%); border-left: 3px solid rgba(var(--g-rgb), 75%); }
+html.nx-on .nx-pcard .nx-av { color: var(--g); border-color: rgba(var(--g-rgb), 45%); box-shadow: none; }
+html.nx-on .nx-pcard:is(:hover, :focus-visible, .is-picked) { border-color: var(--nx-line); border-left-color: var(--g); box-shadow: 0 16px 30px -20px rgb(90 50 30 / 50%); }
+html.nx-on .nx-pcard:is(:hover, :focus-visible, .is-picked) .nx-av { box-shadow: none; border-color: var(--g); }
+html.nx-on .nx-pcard .tx b { font-size: 1.08rem; font-weight: 500; }
+html.nx-on .nx-pcard { position: relative; }
+html.nx-on .nx-pcard .go { position: absolute; right: 14px; top: 10px; font-size: .85rem !important; }
+html.nx-on .nx-pcard .tx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: .85rem !important; }
+html.nx-on .nx-pcard .tx small, html.nx-on .nx-pcard .go, html.nx-on .nx-pcard .seal, html.nx-on .nx-rstatus { font-family: var(--nx-sans); font-style: italic; letter-spacing: 0; text-transform: none; font-size: .95rem; }
+html.nx-on .nx-portal [data-g] .nx-title em { color: var(--g); }
+html.nx-on .nx-reveal-bg { background: rgb(246 239 230 / 78%); }
+html.nx-on .nx-rstage .nx-idcard { background: #fbf6ee; border: 1px solid var(--nx-line); border-top: 3px solid var(--g); box-shadow: 0 30px 60px -30px rgb(90 50 30 / 55%); }
+html.nx-on .nx-rstage .nx-idcard::before { content: none; }
+html.nx-on .nx-rstage .nx-idcard .nx-mono { color: var(--g); font-size: 3rem; width: 1.9em; }
+html.nx-on .nx-idcard .art { display: flex; align-items: center; justify-content: center; gap: 18px; }
+html.nx-on .nx-card-name { font-weight: 400; font-size: 2rem; }
+html.nx-on .nx-reveal.is-confirmed .nx-idcard { border-color: var(--nx-ok); box-shadow: 0 0 0 1px var(--nx-ok), 0 30px 60px -30px rgb(63 122 92 / 60%); }
+
+/* ---------- Sala de espera ---------- */
+html.nx-on .nx-wait-stage {
+  background: rgb(255 251 245 / 70%);
+  border: 1px solid var(--nx-line);
+  border-top: 3px solid var(--g);
+  box-shadow: 0 30px 60px -34px rgb(90 50 30 / 50%);
+}
+html.nx-on .nx-wait-stage::before { content: none; }
+html.nx-on .nx-radar .r-ring { stroke: rgba(var(--g-rgb), 25%); }
+html.nx-on .nx-radar .r-ring.is-dash { stroke: rgba(var(--g-rgb), 50%); }
+html.nx-on .nx-radar .r-arc { filter: none; }
+html.nx-on .nx-radar .r-sweep path { fill: rgba(var(--g-rgb), 8%); }
+html.nx-on .nx-radar .nx-wait-mono { background: #fbf6ee; color: var(--g); font-size: 3.2rem; width: 1.9em; border-color: rgba(var(--g-rgb), 40%); }
+html.nx-on .nx-wait-name { font-weight: 400; color: var(--nx-ink); }
+html.nx-on .nx-wait-state { color: var(--g); font-style: italic; font-weight: 400; font-size: 1.4rem; }
+html.nx-on .nx-wait-type, html.nx-on .nx-wait-copy { font-style: italic; font-size: 1.05rem; }
+html.nx-on .nx-wait-light { height: 1px; box-shadow: none; background: linear-gradient(90deg, transparent, var(--g), transparent); }
+html.nx-on .nx-wait .ax-org { margin: -4px 0 2px; }
+html.nx-on .bo-dentry { background: radial-gradient(ellipse, rgb(251 246 238 / 92%), rgb(236 225 210 / 98%)); }
+html.nx-on .nx-entry-curtains::before, html.nx-on .nx-entry-curtains::after { background: var(--ax-paper); }
+html.nx-on .nx-entry-content h2, html.nx-on .nx-lock-sheet h1, html.nx-on .nx-score h2 { font-family: var(--nx-sans); font-weight: 400; }
+
+/* ---------- Examen ---------- */
+html.nx-on body .bo-lockdown, html.nx-on body .bo-closed { background: rgb(246 239 230 / 55%); }
+html.nx-on .bo-lockdown .bo-exam-head, html.nx-on .bo-lockdown .bo-question-card { border-color: var(--nx-line); border-top: 2px solid var(--g, var(--ax-wine)); box-shadow: var(--nx-shadow); }
+html.nx-on .bo-lockdown .bo-exam-head h2, html.nx-on .bo-lockdown .bo-cheat-card h2, html.nx-on body .bo-closed .bo-closed-title { font-family: var(--nx-sans); font-weight: 400; color: var(--nx-ink); }
+html.nx-on .bo-lockdown .bo-exam-timer { font-family: var(--nx-sans); color: var(--nx-ink); background: rgb(255 251 245 / 80%); border-color: var(--nx-line2); }
+html.nx-on .bo-lockdown .bo-exam-progress { filter: none; }
+html.nx-on .bo-lockdown .bo-question-stem.bo-text-canvas { font: 400 1.3rem/1.55 var(--nx-sans); color: var(--nx-ink); }
+html.nx-on .bo-lockdown .bo-opt-btn { background: transparent; border: 0; border-bottom: 1px solid var(--nx-line); border-radius: 0; color: var(--nx-ink); font: 400 1.15rem/1.5 var(--nx-sans); }
+html.nx-on .bo-lockdown .bo-opt-btn:is(:hover, :focus-visible) { background: rgb(90 60 40 / 4%); border-color: var(--nx-line2); }
+html.nx-on .bo-lockdown .bo-opt-letter { color: var(--ax-wine); font: italic 500 1.2rem/1 var(--nx-sans); }
+html.nx-on .bo-lockdown .bo-opt-btn.is-chosen { background: rgba(var(--g-rgb, 142, 36, 64), 9%); border-bottom-color: var(--g, var(--ax-wine)); box-shadow: inset 3px 0 0 var(--g, var(--ax-wine)); color: var(--nx-ink); }
+html.nx-on .bo-lockdown .bo-opt-btn.is-chosen .bo-opt-letter { color: var(--g, var(--ax-wine)); }
+html.nx-on .bo-lockdown .bo-map-btn { background: transparent; border-color: var(--nx-line2); border-radius: 2px; color: var(--nx-ink2); font-family: var(--nx-sans); }
+html.nx-on .bo-lockdown .bo-map-btn.is-answered { background: rgba(var(--g-rgb, 142, 36, 64), 70%); border-color: transparent; color: #fff; }
+html.nx-on .bo-lockdown .bo-map-btn.is-current { border: 2px solid var(--g, var(--ax-wine)); color: var(--nx-ink); box-shadow: none; }
+html.nx-on .bo-lockdown :is(.bo-exam-kicker, .bo-exam-foot, .bo-q-top, .bo-takeover-badge) { font-family: var(--nx-sans); font-style: italic; letter-spacing: 0; text-transform: none; color: var(--nx-mut); }
+html.nx-on .bo-lockdown .bo-cheat-modal, html.nx-on body .bo-msg-modal { background: rgb(246 239 230 / 82%); }
+html.nx-on .nx-score-value { color: var(--g, var(--nx-ok)); font-weight: 400; }
+html.nx-on body .bo-closed :is(.bo-closed-meta div, .bo-closed-name) { background: rgb(255 251 245 / 70%); }
+html.nx-on :is(.bo-reader, .bo-myerrors) { background: rgb(246 239 230 / 97%); }
+html.nx-on .bo-reader-bar { background: #efe6da; }
+
+/* ---------- Panel de la Dra. ---------- */
+html.nx-panel main#view { padding-top: clamp(16px, 3vw, 32px); }
+html.nx-on .nx-doc-top { border-bottom: 1px solid var(--ax-wine); padding-bottom: 14px; }
+html.nx-on .nx-doc-top > .nx-lbl { font-size: 1.6rem; color: var(--nx-ink); font-weight: 500; }
+html.nx-on .nx-doc-head { position: relative; margin-bottom: 30px; }
+html.nx-on .nx-doc-head h1 {
+  font-family: var(--nx-sans);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -.015em;
+  background: none;
+  color: var(--nx-ink);
+  -webkit-text-fill-color: currentColor;
+}
+html.nx-on .nx-doc-head h1::after { width: 64px; height: 1px; border-radius: 0; background: var(--ax-wine); box-shadow: none; animation: axRule 1s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+html.nx-on .nx-doc-head .ax-hello { display: block; font-style: italic; color: var(--nx-ink2); font-size: .58em; margin-bottom: .1em; }
+html.nx-on .nx-doc-context { font-size: 1.1rem; }
+html.nx-on .nx-session-state { border-color: rgb(168 116 26 / 45%); background: rgb(168 116 26 / 8%); color: var(--nx-warn); font-style: italic; }
+html.nx-on .nx-session-state::before { box-shadow: none; }
+html.nx-on .nx-session-state.is-live { color: var(--nx-ok); border-color: rgb(63 122 92 / 45%); background: rgb(63 122 92 / 8%); }
+html.nx-on .nx-doc-head .ax-org.ax-head { position: absolute; right: 0; top: 56px; z-index: 2; }
+html.nx-on .nx-doc-head .ax-hero-art { position: absolute; right: -10px; top: 40px; width: min(430px, 40vw); z-index: 1; pointer-events: none; }
+html.nx-on .nx-doc-head .ax-hero-art .ax-engr { width: 100%; }
+html.nx-on .nx-doc-head .ax-hero-art .ax-org { position: absolute; left: -110px; bottom: 90px; z-index: 2; }
+html.nx-on .nx-doc-head:not(.is-compact) { padding-right: min(440px, 40vw); min-height: 360px; }
+html.nx-on .nx-doc-head:not(.is-compact) h1 { font-size: clamp(2.6rem, 5.4vw, 4.4rem); }
+html.nx-on .nx-doc-head.is-compact { padding-right: 170px; }
+
+html.nx-on .nx-doc-metrics { gap: 0; border-top: 1px solid var(--ax-wine); border-bottom: 1px solid var(--nx-line); margin-top: 18px; }
+html.nx-on .nx-doc-head:not(.is-compact) .nx-doc-metrics { margin-right: calc(-1 * min(440px, 40vw)); position: relative; z-index: 3; background: rgb(246 239 230 / 75%); }
+html.nx-on.nx-panel .nx-metric, html.nx-panel .nx-metric {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--nx-line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 20px 16px;
+}
+html.nx-on.nx-panel .nx-metric:first-child { border-left: 0; padding-left: 0; }
+html.nx-on.nx-panel .nx-metric .nx-lbl { color: var(--nx-ink2); text-transform: none; letter-spacing: 0; font-size: 1.05rem; order: 2; }
+html.nx-on.nx-panel .nx-metric strong { color: var(--t); font-weight: 400; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; order: 1; }
+html.nx-on.nx-panel .nx-metric strong small { color: var(--nx-mut); font-size: .4em; }
+html.nx-on.nx-panel .nx-metric small.muted { order: 3; font-style: italic; }
+html.nx-on.nx-panel .nx-metric .nx-btn { order: 4; justify-self: start; border: 0; padding: 0; min-height: 0; color: var(--nx-bad); font-style: italic; }
+html.nx-on.nx-panel .nx-metric { --t: var(--ax-wine); }
+html.nx-on.nx-panel .nx-metric:nth-child(2) { --t: #3d5f86; }
+html.nx-on.nx-panel .nx-metric:nth-child(3) { --t: var(--nx-ok); }
+html.nx-on.nx-panel .nx-metric:nth-child(4), html.nx-on.nx-panel .nx-metric.needs-attention { --t: var(--nx-bad); }
+html.nx-on.nx-panel .nx-metric:nth-child(5) { --t: var(--nx-warn); }
+html.nx-on.nx-panel .nx-doc-metrics .nx-metric:nth-child(3) strong { font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.15; font-style: italic; }
+html.nx-on .nx-ring circle { stroke: rgb(90 60 40 / 12%); }
+html.nx-on .nx-ring circle.is-fill { stroke: var(--t); filter: none; }
+
+html.nx-on.nx-panel .bo-panel .btn[data-bo-grade] { border-radius: 2px; color: var(--g, var(--ax-wine)); border-color: rgba(var(--g-rgb, 142, 36, 64), 45%); box-shadow: none; background: transparent; }
+html.nx-on.nx-panel .bo-panel .btn[data-bo-grade][aria-pressed="true"] { background: var(--g, var(--ax-wine)); border-color: var(--g, var(--ax-wine)); color: #fff; box-shadow: none; }
+
+/* Índice del menú: tres columnas de láminas */
+html.nx-on .bo-mgroup { --t: #3d5f86; --t-rgb: 61, 95, 134; }
+html.nx-on .bo-mgroup[data-tone="live"] { --t: #3f7a5c; --t-rgb: 63, 122, 92; }
+html.nx-on .bo-mgroup[data-tone="done"] { --t: #a8741a; --t-rgb: 168, 116, 26; }
+html.nx-on.nx-panel .bo-mgroup-head { background: none; border-bottom: 1px solid var(--nx-line2); }
+html.nx-on.nx-panel .bo-mgroup-head .bo-mgroup-step { font: italic 400 1.2rem/1 var(--nx-sans); color: var(--ax-wine); }
+html.nx-on.nx-panel .bo-mgroup-head b { font: 500 1.35rem/1 var(--nx-sans); text-transform: none; letter-spacing: 0; color: var(--nx-ink); }
+html.nx-on.nx-panel .bo-mgroup-head small { font-family: var(--nx-sans); color: var(--nx-mut); font-style: italic; text-transform: none; letter-spacing: 0; font-size: .95rem; }
+html.nx-on.nx-panel .nx-mcard {
+  background: rgb(255 251 245 / 60%);
+  border: 1px solid var(--nx-line);
+  border-radius: 3px;
+  box-shadow: var(--nx-shadow);
+}
+html.nx-on.nx-panel .nx-mcard::before { left: 0; right: auto; width: 3px; top: 0; bottom: 0; height: auto; background: var(--t); box-shadow: none; }
+html.nx-on.nx-panel .nx-mcard:is(:hover, :focus-visible) { transform: translateY(-3px); border-color: var(--nx-line2); box-shadow: 0 18px 36px -22px rgb(90 50 30 / 50%); }
+html.nx-on .nx-mglyph { border: 0; background: none; filter: none; padding: 4px; color: var(--t); }
+html.nx-on.nx-panel .nx-mcard strong { color: var(--nx-ink); font-weight: 500; font-size: 1.2rem; }
+html.nx-on.nx-panel .nx-mcard .nx-mcard-value { color: var(--t); font-weight: 400; font-size: clamp(2rem, 3vw, 2.6rem); }
+html.nx-on.nx-panel .nx-mcard .nx-lbl { text-transform: none; letter-spacing: 0; font-style: italic; font-size: .98rem; }
+html.nx-on.nx-panel .nx-mcard-copy { color: var(--nx-ink2); font-size: 1rem; }
+html.nx-on.nx-panel .nx-mcard.needs-attention { --t: var(--nx-bad); --t-rgb: 179, 38, 62; border-color: rgb(179 38 62 / 40%); background: rgb(179 38 62 / 5%); }
+
+/* Contenido de las secciones (tablas, tableros, consola) en papel */
+html.nx-panel .bo-panel { color: var(--nx-ink); }
+html.nx-panel .bo-panel :is(h2, h3, h4) { font-family: var(--nx-sans); font-weight: 400; color: var(--nx-ink); text-transform: none; letter-spacing: -.01em; }
+html.nx-panel .bo-panel :is(p, li, td, th, label, span, small, b, strong) { border-color: var(--nx-line); }
+html.nx-panel .bo-panel .muted { color: var(--nx-mut); }
+html.nx-panel .bo-panel .ads-kicker, html.nx-panel .bo-panel .bo-field > .mono { font-family: var(--nx-sans); font-style: italic; letter-spacing: 0; text-transform: none; color: var(--nx-mut); font-size: 1rem; }
+html.nx-panel .bo-panel :is(.bo-ctl-stat, .bo-dash-tile, .bo-pano-tile, .bo-vig-stats > div, .bo-msg-kind button, .bo-chip, .bo-podium-step, .bo-rank li, .bo-pq, .bo-tl-lane) {
+  background: rgb(255 251 245 / 55%);
+  border-color: var(--nx-line);
+  color: var(--nx-ink);
+  box-shadow: none;
+}
+html.nx-panel .bo-panel .bo-mx :is(tbody, tfoot, thead) th { background: #efe6da; color: var(--nx-ink); }
+html.nx-panel .bo-panel .bo-mx td { border-color: var(--nx-line); }
+
+/* ---------- Láminas de órganos (js/fx/atlas.js) ---------- */
+.ax-org { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; perspective: 700px; flex: none; }
+.ax-tilt {
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--ax-my, 0) * -10deg)) rotateY(calc(var(--ax-mx, 0) * 16deg));
+  transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+}
+.ax-spin { width: 100%; height: 100%; transform-style: preserve-3d; animation: axTurn 9s ease-in-out infinite; }
+@keyframes axTurn {
+  0%, 100% { transform: rotateY(-18deg) rotateZ(-1deg) translateY(0); }
+  50% { transform: rotateY(18deg) rotateZ(1deg) translateY(-7px); }
+}
+.ax-org svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(9px 16px 12px rgb(70 35 25 / 30%)); }
+.ax-shadow { position: absolute; left: 20%; right: 20%; bottom: -10px; height: 12px; border-radius: 50%; background: radial-gradient(rgb(70 40 30 / 38%), transparent 70%); animation: axShad 9s ease-in-out infinite; }
+@keyframes axShad { 50% { transform: scaleX(.78); opacity: .55; } }
+.ax-org.is-fresh .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: axDraw 2.2s cubic-bezier(.4, 0, .2, 1) .3s forwards; }
+@keyframes axDraw { to { stroke-dashoffset: 0; } }
+.ax-org.is-fresh .vol { opacity: 0; animation: axIn 1.4s ease 1s forwards; }
+.ax-org.is-fresh .lab { opacity: 0; animation: axIn .8s ease 2.3s forwards; }
+@keyframes axIn { to { opacity: 1; } }
+.ax-org .lab text { font: italic 12px var(--nx-sans, Georgia), serif; fill: #3a1c18; stroke: none; }
+.ax-org.no-lab .lab { display: none; }
+.ax-org figcaption { font: 400 13.5px/1.2 'Newsreader', Georgia, serif; color: #5a4c40; white-space: nowrap; }
+.ax-org figcaption em { color: #8e2440; margin-right: 5px; }
+.ax-beat .ax-body { transform-origin: 100px 120px; animation: axBeat 1.15s ease-in-out infinite; }
+@keyframes axBeat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.06); } 28% { transform: scale(.99); } 42% { transform: scale(1.035); } 60% { transform: scale(1); } }
+.ax-breathe .ax-body { transform-origin: 100px 110px; animation: axBreath 4.6s ease-in-out infinite; }
+@keyframes axBreath { 50% { transform: scale(1.03); } }
+.ax-org .haus { animation: axPeri 2.6s linear infinite; }
+@keyframes axPeri { to { stroke-dashoffset: -21.2; } }
+.ax-engr { display: block; mix-blend-mode: multiply; animation: axFloat 9s ease-in-out infinite; }
+@keyframes axFloat { 50% { transform: translateY(-8px) rotate(-.6deg); } }
+.ax-ring { width: 46px; height: 46px; rotate: -90deg; }
+.ax-ring circle { fill: none; stroke: rgb(90 60 40 / 12%); stroke-width: 4; }
+.ax-ring circle.is-fill { stroke-linecap: round; transition: stroke-dasharray .6s; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 860px) {
+  html.nx-on .nx-portal .nx-gcard { height: 230px; }
+  html.nx-on .nx-portal .nx-gcard .code { font-size: 54px; }
+  html.nx-on .nx-gcard .ax-org { --s: 84px !important; right: 2px; bottom: 60px; }
+  html.nx-on .nx-room::after { width: 90vw; opacity: .08; }
+  html.nx-on .nx-doc-head:not(.is-compact) { padding-right: 0; min-height: 0; }
+  html.nx-on .nx-doc-head .ax-hero-art { position: relative; right: auto; top: auto; width: 56%; margin: 0 auto 14px; order: -1; opacity: .9; }
+  html.nx-on .nx-doc-head .ax-hero-art .ax-org { display: none; }
+  html.nx-on .nx-doc-head:not(.is-compact) .nx-doc-metrics { margin-right: 0; }
+  html.nx-on .nx-doc-head.is-compact { padding-right: 0; }
+  html.nx-on .nx-doc-head .ax-org.ax-head { top: 44px; --s: 84px !important; }
+  html.nx-on .nx-doc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.nx-on.nx-panel .nx-metric:nth-child(3) { border-left: 0; padding-left: 0; }
+  html.nx-on.nx-panel .nx-metric:nth-child(n + 3) { border-top: 1px solid var(--nx-line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-spin, .ax-shadow, .ax-body, .ax-engr, .ax-org .haus { animation: none !important; }
+  .ax-org.is-fresh :is(.ln, .vol, .lab) { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}
+
+/* Títulos y nombres: siempre en la serif del atlas (vence a Space Grotesk de blackops-portal.css) */
+html.nx-on :is(.nx-portal, .nx-wait, .nx-idcard, .bo-panel, .bo-lockdown, .bo-closed, .bo-dentry, .bo-reader, .bo-myerrors, .bo-msg-modal) :is(h1, h2, h3, h4, [class*="-name"], [class*="-title"]) {
+  font-family: var(--nx-sans); font-weight: 400; letter-spacing: -.012em;
+}
+html.nx-on .nx-wait-name { font-size: clamp(2.2rem, 4vw, 3rem); }
+
+/* Panorámica y tarjetas de residente: tinta sobre papel */
+html.nx-on.nx-panel .bo-pano-sum b { color: var(--ax-wine); font: italic 500 1.15rem/1.1 var(--nx-sans); letter-spacing: 0; }
+html.nx-on.nx-panel .bo-pano-sum .mono { color: var(--nx-mut); font-family: var(--nx-sans); font-style: italic; letter-spacing: 0; text-transform: none; }
+html.nx-on.nx-panel .bo-pano-sum em { color: var(--nx-ink); font-style: normal; font-weight: 600; }
+html.nx-on.nx-panel .bo-pano-sum em.is-red { color: var(--nx-bad); }
+html.nx-on.nx-panel .bo-pano-clock { color: var(--nx-ink); text-shadow: none; font-family: var(--nx-sans); }
+html.nx-on.nx-panel .bo-rc-ini { color: var(--nx-ink); background: rgb(255 251 245); border: 1px solid var(--led, var(--nx-line2)); box-shadow: none; font-family: var(--nx-sans); font-style: italic; font-weight: 500; }
+html.nx-on.nx-panel .bo-rc-q { color: var(--nx-ink); }
+html.nx-on.nx-panel .bo-rc.s-nav .bo-rc-q, html.nx-on.nx-panel .bo-rc.s-idle .bo-rc-q { color: var(--nx-mut); }
+html.nx-on.nx-panel .bo-rc.s-done .bo-rc-q { color: #3d5f86; }
+html.nx-on.nx-panel .bo-rc-ex { color: var(--nx-mut); }
+html.nx-on.nx-panel .bo-rc.has-exits .bo-rc-ex { color: #fff; background: var(--nx-bad); box-shadow: none; }
+html.nx-on.nx-panel .bo-rc-id small { color: var(--nx-mut); }
+html.nx-on.nx-panel .bo-rc-led { box-shadow: none; }
+html.nx-on.nx-panel .bo-panel :is(b, strong, span) > small { color: var(--nx-mut); }
+html.nx-on.nx-panel [data-bo-msgkind] small { color: var(--nx-mut); }
+html.nx-on .nx-stats-kpis .nx-metric:nth-child(3) strong { font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; font-style: normal; }
+html.nx-on .nx-stats-kpis .nx-metric:nth-child(2) strong { font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.15; font-style: italic; }
+@media (max-width: 860px) {
+  html.nx-on .nx-gcard .ax-org { --s: 70px !important; right: 6px; top: 34px; bottom: auto; }
+}

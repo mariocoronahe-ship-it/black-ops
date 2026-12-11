@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Anfiteatro · Hojas de evaluación mensuales (pestaña «Hojas» del expediente)
+   La Dra. captura lo que le entregan en papel. Solo usa variables --nx-*:
+   en modo claro es papel y tinta, en Negro OLED Órbita.
+   ========================================================================== */
+.ha-view {
+  --hj-ok: var(--nx-ok, #3f7a5c);
+  --hj-off: var(--nx-line2, rgb(90 60 40 / 30%));
+  --hj-card: var(--nx-soft, rgb(90 60 40 / 5%));
+  --hj-head: var(--orb-display, var(--nx-sans));
+  color: var(--nx-ink); font-family: var(--nx-sans);
+}
+
+/* ---------- Controles ---------- */
+.ha-view .hj-link {
+  padding: 6px 4px; border: 0; background: none; color: var(--nx-ink); cursor: pointer;
+  font: 500 .88rem/1.2 var(--nx-sans); text-decoration: underline; text-decoration-color: var(--nx-line2); text-underline-offset: 3px;
+}
+.ha-view .hj-empty { padding: 28px 0; color: var(--nx-mut); }
+.hj-month { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--nx-line); border-radius: 999px; padding: 3px; }
+.hj-month b { min-width: 9.5em; text-align: center; color: var(--nx-ink); font: 600 .95rem/1 var(--nx-sans); text-transform: capitalize; }
+.hj-month button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--nx-ink); font-size: 1.25rem; cursor: pointer; }
+.hj-month button:hover:not(:disabled) { background: var(--hj-card); }
+.hj-month button:disabled { opacity: .3; cursor: default; }
+.ha-view :is(button, input):focus-visible { outline: 2px solid var(--nx-acc); outline-offset: 2px; }
+
+.ha-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 6px 0 16px; }
+.ha-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.ha-stats button {
+  padding: 7px 12px; border: 1px solid var(--nx-line); border-radius: 999px; background: transparent;
+  color: var(--nx-mut); font: 500 .86rem/1.1 var(--nx-sans); cursor: pointer;
+}
+.ha-stats button b { color: var(--nx-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ha-stats button.is-on { border-color: var(--nx-acc); color: var(--nx-ink); background: color-mix(in srgb, var(--nx-acc) 10%, transparent); }
+.ha-bar .bx-seg { margin-left: auto; }
+
+/* ---------- Lista de residentes ---------- */
+.ha-grid { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+.ha-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--nx-line); }
+.ha-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ava who final" "ava pips final";
+  align-items: center; gap: 4px 12px; width: 100%; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--nx-line);
+  background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.ha-row:hover { background: var(--hj-card); }
+.ha-row.is-on { background: color-mix(in srgb, var(--g) 12%, transparent); box-shadow: inset 3px 0 var(--g); }
+.ha-row .bx-ava { grid-area: ava; }
+.ha-who { grid-area: who; min-width: 0; }
+.ha-who b { display: block; font-weight: 600; }
+.ha-who small { color: var(--nx-mut); font-size: .8rem; }
+.ha-pips { grid-area: pips; display: flex; gap: 3px; }
+.ha-pips i { width: 14px; height: 5px; border-radius: 3px; background: var(--hj-off); }
+.ha-pips i.is-on { background: var(--hj-ok); }
+.ha-final { grid-area: final; justify-self: end; font: 600 1.1rem/1 var(--hj-head); font-variant-numeric: tabular-nums; }
+.ha-inline { padding: 10px 0 14px; border-bottom: 1px solid var(--nx-line); }
+.ha-side { display: none; }
+
+/* ---------- Captura de un residente ---------- */
+.ha-detail { padding: 18px; border: 1px solid var(--nx-line); border-radius: 18px; background: var(--hj-card); }
+.ha-detail.is-empty { display: grid; place-items: center; min-height: 180px; color: var(--nx-mut); text-align: center; }
+.ha-d-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--nx-line); }
+.ha-d-head > div { flex: 1; min-width: 0; }
+.ha-d-head h3 { margin: 0; font: 500 1.15rem/1.2 var(--hj-head); color: var(--nx-ink); }
+.ha-d-head small { color: var(--nx-mut); }
+.ha-d-final { display: grid; justify-items: end; font: 600 1.6rem/1 var(--hj-head); font-variant-numeric: tabular-nums; color: var(--nx-acc); }
+html.anf-dark .ha-d-final { color: var(--orb-acc, #a493ff); }
+.ha-d-final small { color: var(--nx-mut); font: 500 .72rem/1.2 var(--nx-sans); }
+.ha-sem { margin-top: 16px; }
+.ha-sem h4 { display: flex; justify-content: space-between; margin: 0 0 4px; color: var(--nx-ink); font: 600 1rem/1.2 var(--hj-head); }
+.ha-sem h4 b { font-variant-numeric: tabular-nums; }
+.ha-sem ul { margin: 0; padding: 0; list-style: none; }
+.ha-h {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name cal" "who who";
+  align-items: center; gap: 6px 12px; padding: 10px 0 10px 12px; border-left: 3px solid var(--hj-off); border-bottom: 1px solid var(--nx-line);
+}
+.ha-h.is-on { border-left-color: var(--hj-ok); }
+.ha-h.is-exam { grid-template-areas: "name cal"; border-left-style: dashed; }
+.ha-h.is-exam.is-on { border-left-style: solid; }
+.ha-h-name { grid-area: name; min-width: 0; }
+.ha-h-name b { display: block; font-weight: 600; }
+.ha-h-name small { color: var(--nx-mut); font-size: .8rem; }
+.ha-h-cal { grid-area: cal; display: flex; align-items: baseline; gap: 6px; }
+.ha-h-cal .nx-input { width: 5.2em; min-height: 40px; padding: 6px 8px; text-align: center; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.ha-h-cal small { min-width: 4.5em; color: var(--nx-mut); font-size: .8rem; white-space: nowrap; }
+.ha-h-who { grid-area: who; }
+.ha-h-who .nx-input { width: 100%; min-height: 38px; padding: 6px 10px; font-size: .92rem; }
+.ha-conc { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0 0; }
+.ha-conc div { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--nx-line); }
+.ha-conc dt { color: var(--nx-mut); font-size: .8rem; }
+.ha-conc dd { margin: 2px 0 0; color: var(--nx-ink); font: 600 1.35rem/1.1 var(--hj-head); font-variant-numeric: tabular-nums; }
+.ha-conc .is-final { background: color-mix(in srgb, var(--nx-acc) 14%, transparent); }
+.ha-conc .is-final dd { color: var(--nx-acc); }
+html.anf-dark .ha-conc .is-final dd { color: var(--orb-acc, #a493ff); }
+.ha-foot { margin: 12px 0 0; color: var(--nx-mut); font-size: .82rem; }
+
+@media (min-width: 900px) {
+  .ha-grid { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); }
+  .ha-side { display: block; position: sticky; top: 84px; }
+  .ha-inline { display: none; }
+  .ha-h { grid-template-columns: minmax(0, 1fr) auto minmax(0, 13em); grid-template-areas: "name cal who"; }
+  .ha-h.is-exam { grid-template-areas: "name cal ."; }
+  .ha-conc { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 640px) {
+  .ha-bar .bx-seg { margin-left: 0; }
+}

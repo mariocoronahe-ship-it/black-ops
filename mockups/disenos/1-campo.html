@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfiteatro · Campo estéril</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --drape:#2b5d6b; --drape2:#244f5b; --drape3:#1c414b;
+    --field:#eef2f0; --ink:#13262b; --mut:#5d7176; --line:#cfd9d6;
+    --thread:#6d3fa8; --blood:#b8322e; --steel:#c9d1d6; --steel2:#8d9aa2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;
+    background:
+      repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 6px),
+      repeating-linear-gradient(-45deg,#00000010 0 2px,transparent 2px 6px),
+      radial-gradient(120% 80% at 50% 0%,var(--drape) 0%,var(--drape2) 55%,var(--drape3) 100%);}
+  .disp{font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 82}
+  a:focus-visible,button:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}
+
+  /* Estructura: charola de instrumental + ventana del campo */
+  .room{display:grid;grid-template-columns:132px 1fr;gap:22px;max-width:1280px;margin:0 auto;padding:22px}
+  .tray{position:sticky;top:22px;align-self:start;border-radius:22px;padding:16px 10px 12px;
+    background:linear-gradient(160deg,#e9eef1 0%,#b7c2c9 48%,#dfe5e8 52%,#a9b5bc 100%);
+    box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 6px #0003,0 18px 30px -14px #0008;display:grid;gap:6px}
+  .tray-name{color:#41545b;font:600 12px 'Instrument Sans';text-align:center;margin-bottom:2px}
+  .inst{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;color:#33464d;font:500 13px 'Instrument Sans'}
+  .inst svg{width:100px;height:44px;transition:transform .45s cubic-bezier(.3,1.5,.5,1),filter .3s}
+  .inst:hover svg{transform:translateY(-3px) rotate(-4deg)}
+  .inst[aria-pressed=true]{background:#ffffff8c;box-shadow:inset 0 0 0 1px #fff,0 6px 14px -8px #0006}
+  .inst[aria-pressed=true] svg{transform:translateY(-6px) rotate(-8deg);filter:drop-shadow(0 8px 6px #0004)}
+  .back{color:#41545b;font-size:12px;text-align:center;text-decoration:none;padding-top:6px;border-top:1px solid #0001}
+
+  .window{position:relative;background:var(--field);border-radius:34px;min-height:calc(100vh - 44px);padding:34px clamp(20px,4vw,52px) 48px;
+    box-shadow:0 0 0 10px #f6f8f799,0 0 0 11px #ffffff55,inset 0 0 40px #13262b10,0 30px 60px -30px #000a}
+  /* borde adhesivo del campo */
+  .window::before{content:'';position:absolute;inset:-10px;border-radius:44px;pointer-events:none;
+    background:repeating-linear-gradient(90deg,#ffffff40 0 10px,transparent 10px 16px) top/100% 10px no-repeat,
+               repeating-linear-gradient(90deg,#ffffff40 0 10px,transparent 10px 16px) bottom/100% 10px no-repeat}
+
+  /* ---------- Portada ---------- */
+  .cover{display:grid;gap:28px}
+  .cover h1{margin:12px 0 0;font:700 clamp(64px,11vw,150px)/.86 'Bricolage Grotesque';font-variation-settings:'wdth' 78;letter-spacing:-.035em;color:var(--ink)}
+  .incision{width:100%;max-width:880px;height:64px;overflow:visible}
+  .incision .cut{stroke:#d48b86;stroke-width:3;fill:none;stroke-linecap:round}
+  .incision .st{stroke:var(--thread);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:stitch .35s ease-out forwards}
+  @keyframes stitch{to{stroke-dashoffset:0}}
+  .lede{max-width:46ch;color:var(--mut);font-size:18px;margin:0}
+  .packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:6px}
+  .pack{all:unset;cursor:pointer;position:relative;border-radius:10px 10px 14px 14px;padding:0 0 16px;overflow:hidden;
+    background:linear-gradient(115deg,#f9fafb 0%,#dfe5e9 30%,#fbfcfc 46%,#d3dbe0 70%,#f2f5f6 100%);
+    box-shadow:0 1px 0 #fff inset,0 14px 24px -16px #13262b99;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+  .pack:hover{transform:translateY(-6px) rotate(-1deg)}
+  .pack .peel{height:26px;background:repeating-linear-gradient(90deg,#ffffff 0 6px,#e6ebee 6px 7px);border-bottom:1px dashed #9aa7ae;
+    display:flex;align-items:center;padding:0 12px;font:500 11px 'Instrument Sans';color:#6b7c82}
+  .pack .band{height:10px;background:var(--c)}
+  .pack .body{padding:14px 16px 0;display:grid;gap:2px}
+  .pack b{font:700 46px/1 'Bricolage Grotesque';font-variation-settings:'wdth' 75;color:var(--c)}
+  .pack .y{font-weight:600}
+  .pack .n{color:var(--mut);font-size:14px}
+  .pack svg{position:absolute;right:10px;bottom:10px;width:58px;height:58px;opacity:.55}
+  .pack .today{display:block;width:fit-content;max-width:calc(100% - 90px);margin:10px 16px 0;padding:6px 10px;border-radius:8px;background:#6d3fa814;color:var(--thread);font-size:13px;font-weight:600}
+  .login{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:15px}
+  .login button{all:unset;cursor:pointer;padding:12px 20px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600}
+
+  /* ---------- En vivo ---------- */
+  .op-head{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:8px}
+  .op-head h2{margin:0;font:700 clamp(34px,4.6vw,56px)/1 'Bricolage Grotesque';font-variation-settings:'wdth' 80;letter-spacing:-.02em}
+  .op-head p{margin:6px 0 0;color:var(--mut)}
+  .clock{display:grid;justify-items:end}
+  .clock b{font:600 clamp(48px,6vw,76px)/.9 'Bricolage Grotesque';font-variation-settings:'wdth' 75;font-variant-numeric:tabular-nums}
+  .clock span{color:var(--mut);font-size:14px}
+  .tally{display:flex;gap:26px;flex-wrap:wrap;padding:14px 0 4px;color:var(--mut)}
+  .tally b{color:var(--ink);font:700 22px 'Bricolage Grotesque';margin-right:6px}
+  .tally .hot b{color:var(--blood)}
+  .rows{display:grid}
+  .row{display:grid;grid-template-columns:230px 1fr 120px;gap:22px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+  .who{display:grid;gap:1px}
+  .who b{font-weight:600;font-size:17px}
+  .who span{color:var(--mut);font-size:14px}
+  .row[data-st=alert] .who span{color:var(--blood);font-weight:600}
+  .wound{width:100%;height:46px;overflow:visible}
+  .wound .skin{stroke:#e8d5cf;stroke-width:18;stroke-linecap:round}
+  .wound .cut{stroke:#c9827c;stroke-width:2.4;stroke-linecap:round}
+  .wound .st{stroke:var(--thread);stroke-width:2.6;stroke-linecap:round;fill:none}
+  .wound .knot{fill:var(--thread)}
+  .wound .drop{fill:var(--blood);animation:drip 1.6s ease-in infinite}
+  @keyframes drip{0%{transform:translateY(-2px);opacity:0}25%{opacity:1}100%{transform:translateY(10px);opacity:0}}
+  .wound .needle{animation:sew 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  @keyframes sew{50%{transform:translateY(4px) rotate(10deg)}}
+  .wound .pending{stroke:#c9d6d2;stroke-width:2;stroke-dasharray:2 5}
+  .state{text-align:right;font-weight:600}
+  .state small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+  .state .g{font:700 30px/1 'Bricolage Grotesque';font-variation-settings:'wdth' 75;color:var(--thread)}
+  .row[data-st=alert] .state{color:var(--blood)}
+  .row[data-st=sala]{opacity:.6}
+
+  /* ---------- Nota postoperatoria ---------- */
+  .note{display:grid;grid-template-columns:minmax(260px,.9fr) 1.4fr;gap:clamp(24px,4vw,56px)}
+  .note h2{margin:0 0 4px;font:700 clamp(30px,4vw,48px)/1 'Bricolage Grotesque';font-variation-settings:'wdth' 80}
+  .avg{position:relative;width:min(300px,100%);aspect-ratio:1;margin:18px 0}
+  .avg svg{width:100%;height:100%}
+  .avg .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .avg .center b{display:block;font:700 92px/1 'Bricolage Grotesque';font-variation-settings:'wdth' 72;letter-spacing:-.03em}
+  .avg .center span{color:var(--mut)}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+  .facts dt{color:var(--mut)} .facts dd{margin:0;font-weight:600}
+  .section-t{font:600 15px 'Instrument Sans';color:var(--mut);margin:0 0 10px}
+  .ranking{display:grid;gap:2px;margin-bottom:26px}
+  .rk{display:grid;grid-template-columns:150px 1fr 44px;gap:14px;align-items:center;padding:5px 0}
+  .rk svg{width:100%;height:20px;overflow:visible}
+  .rk .gv{font:700 20px 'Bricolage Grotesque';text-align:right}
+  .rk.low .gv{color:var(--blood)}
+  .complication{border-radius:18px;padding:18px 20px;background:#fff;box-shadow:inset 4px 0 0 var(--blood),0 10px 24px -18px #13262b88}
+  .complication h3{margin:0 0 6px;font:700 20px 'Bricolage Grotesque'}
+  .complication p{margin:0;color:var(--mut)}
+  .complication .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 6px}
+  .sign{margin-top:24px;display:flex;gap:16px;align-items:end;color:var(--mut)}
+  .sign svg{width:180px;height:50px}
+  .sign path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+
+  [hidden]{display:none!important}
+  @media (max-width:900px){
+    .room{grid-template-columns:1fr;padding:12px}
+    .tray{position:static;grid-auto-flow:column;grid-template-columns:auto repeat(3,1fr);align-items:center;padding:8px}
+    .tray-name{display:none} .inst svg{width:70px;height:32px} .back{border:0;padding:0}
+    .packs{grid-template-columns:1fr 1fr} .note{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr auto}.row .wound{grid-column:1/-1;order:3}
+    .op-head{grid-template-columns:1fr}.clock{justify-items:start}
+    .rk{grid-template-columns:110px 1fr 40px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.incision .st{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="room">
+  <nav class="tray" aria-label="Pantallas">
+    <span class="tray-name">Charola</span>
+    <button class="inst" data-screen="portada" aria-label="Portada">
+      <svg viewBox="0 0 100 44"><path d="M8 30 L60 22 L64 26 L12 33 Z" fill="#9aa6ad"/><path d="M60 22 C74 14 90 14 94 20 C88 26 76 28 64 26 Z" fill="#e7ecef" stroke="#7d8a91"/><rect x="2" y="28" width="12" height="7" rx="2" fill="#7d8a91" transform="rotate(-9 8 31)"/></svg>
+      Portada
+    </button>
+    <button class="inst" data-screen="durante" aria-label="En vivo">
+      <svg viewBox="0 0 100 44"><path d="M6 22 L70 14 M6 22 L70 30" stroke="#7d8a91" stroke-width="5" stroke-linecap="round"/><path d="M70 14 L94 20 M70 30 L94 24" stroke="#aeb9bf" stroke-width="3" stroke-linecap="round"/><path d="M20 18 v8 M28 17 v10 M36 16 v12" stroke="#5f6c72" stroke-width="1.4"/></svg>
+      En vivo
+    </button>
+    <button class="inst" data-screen="resultados" aria-label="Resultados">
+      <svg viewBox="0 0 100 44"><circle cx="12" cy="14" r="7" fill="none" stroke="#7d8a91" stroke-width="3"/><circle cx="12" cy="31" r="7" fill="none" stroke="#7d8a91" stroke-width="3"/><path d="M18 17 L84 22 M18 28 L84 22" stroke="#7d8a91" stroke-width="4" stroke-linecap="round"/><path d="M84 22 C92 18 96 26 90 30" fill="none" stroke="#6d3fa8" stroke-width="2"/></svg>
+      Resultados
+    </button>
+    <a class="back" href="index.html">Otras maquetas</a>
+  </nav>
+
+  <main class="window">
+    <!-- Portada -->
+    <section data-view="portada" class="cover">
+      <div>
+        <svg class="incision" viewBox="0 0 880 64" id="coverCut"></svg>
+        <h1>Anfiteatro</h1>
+      </div>
+      <p class="lede">Evaluación de residentes de Cirugía General del HGR 72. Abra el sobre de su grado para entrar a la sala.</p>
+      <div class="packs" id="packs"></div>
+      <div class="login"><button type="button">Entrar como la Dra. Hernández</button><span>Para preparar, lanzar y calificar exámenes.</span></div>
+    </section>
+
+    <!-- En vivo -->
+    <section data-view="durante" hidden>
+      <header class="op-head">
+        <div><h2>Abdomen agudo, R2</h2><p>Ocho preguntas. Cada punto de sutura es una respuesta.</p></div>
+        <div class="clock"><b id="clock">07:42</b><span>para cerrar</span></div>
+      </header>
+      <div class="tally" id="tally"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <!-- Resultados -->
+    <section data-view="resultados" hidden>
+      <div class="note">
+        <div>
+          <p class="section-t">Nota postoperatoria</p>
+          <h2>El grupo cerró bien</h2>
+          <div class="avg"><svg viewBox="0 0 200 200" id="avgRing"></svg><div class="center"><div><b>7.0</b><span>promedio de 10</span></div></div></div>
+          <dl class="facts">
+            <dt>Aprobaron</dt><dd>13 de 13</dd>
+            <dt>Más alta</dt><dd>Alina Zamora, 7.5</dd>
+            <dt>Sobresalientes</dt><dd>Ninguno</dd>
+            <dt>Duración</dt><dd>17 minutos en promedio</dd>
+          </dl>
+        </div>
+        <div>
+          <p class="section-t">Calificación por residente (la línea punteada es el mínimo, 6.0)</p>
+          <div class="ranking" id="ranking"></div>
+          <article class="complication">
+            <h3>Complicación más frecuente</h3>
+            <p>Pregunta 5, signo de Rovsing. Solo 4 de 13 la contestaron bien; 7 eligieron «irritación peritoneal generalizada».</p>
+            <div class="bar"><span style="flex:4;background:#3f7a5c"></span><span style="flex:7;background:var(--blood)"></span><span style="flex:2;background:#d8a24a"></span></div>
+            <p style="font-size:14px">Correcta 4 · error común 7 · otras 2</p>
+          </article>
+          <div class="sign"><svg viewBox="0 0 180 50"><path d="M4 36 C20 6 30 44 44 22 S62 10 70 30 C78 44 92 12 104 26 S130 40 176 18"/></svg><span>Revisó la Dra. Araceli Hernández</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="datos.js"></script>
+<script>
+  const D = ANF;
+  const INK = { R1: '#3d6fb0', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
+  const TODAY = { R2: 'Examen abierto: Abdomen agudo' };
+
+  // Portada: incisión que se sutura sola
+  (() => {
+    let s = `<path class="cut" d="M10 32 H870"/>`;
+    for (let i = 0; i < 26; i++) { const x = 30 + i * 32; s += `<path class="st" d="M${x - 8} 18 L${x + 8} 46" style="animation-delay:${.25 + i * .07}s"/>`; }
+    coverCut.innerHTML = s;
+  })();
+  packs.innerHTML = D.grades.map((g) => `<button class="pack" style="--c:${INK[g.g]}">
+      <span class="peel">Abra aquí</span><span class="band"></span>
+      <span class="body"><b>${g.g}</b><span class="y">${g.name}</span><span class="n">${g.n} residentes</span></span>
+      ${TODAY[g.g] ? `<span class="today">${TODAY[g.g]}</span>` : '<span class="today" style="visibility:hidden">.</span>'}
+      <svg viewBox="0 0 60 60"><path d="M10 50 C10 20 50 20 50 34" fill="none" stroke="${INK[g.g]}" stroke-width="3" stroke-linecap="round"/><path d="M50 34 c0 6 -6 8 -10 4" fill="none" stroke="${INK[g.g]}" stroke-width="1.4"/></svg>
+    </button>`).join('');
+
+  // En vivo
+  const count = (st) => D.residents.filter((r) => r.st === st).length;
+  tally.innerHTML = `<span><b>${count('exam')}</b>suturando</span><span><b>${count('done')}</b>cerraron</span><span><b>${count('sala')}</b>en la sala</span><span class="hot"><b>${count('alert')}</b>sangrado</span>`;
+  const wound = (r) => {
+    const W = 600, step = W / 9; let s = `<path class="skin" d="M14 24 H${W - 14}"/><path class="cut" d="M14 24 H${W - 14}"/>`;
+    const n = r.st === 'done' ? 8 : r.ans;
+    for (let k = 1; k <= 8; k++) {
+      const x = k * step;
+      if (k <= n) s += `<path class="st" d="M${x - 7} 12 L${x + 7} 36 M${x + 7} 12 L${x - 7} 36"/>`;
+      else s += `<path class="pending" d="M${x - 6} 14 L${x + 6} 34"/>`;
+    }
+    if (r.st === 'exam' || r.st === 'alert') {
+      const x = (n + 1) * step;
+      s += `<g class="needle" transform="translate(${x - 10} -2)"><path d="M0 18 C2 2 22 2 24 16" fill="none" stroke="#8d9aa2" stroke-width="2.6" stroke-linecap="round"/><path d="M24 16 C30 26 ${-(x - 10) + n * step + 7} 30 ${-(x - 10) + n * step + 7} 36" fill="none" stroke="#6d3fa8" stroke-width="1.4"/></g>`;
+    }
+    if (r.st === 'alert') for (let d = 0; d < 3; d++) s += `<circle class="drop" cx="${(n + .5) * step + d * 12}" cy="34" r="3" style="animation-delay:${d * .45}s"/>`;
+    if (r.st === 'done') s += `<circle class="knot" cx="${W - 14}" cy="24" r="5"/><path d="M${W - 14} 24 l16 -10 M${W - 14} 24 l16 10" stroke="#6d3fa8" stroke-width="1.6"/>`;
+    return `<svg class="wound" viewBox="0 0 ${W + 20} 48" preserveAspectRatio="none" role="img" aria-label="${n} de 8 respuestas">${s}</svg>`;
+  };
+  rows.innerHTML = D.residents.map((r) => `<div class="row" data-st="${r.st}">
+      <div class="who"><b>${r.name}</b><span>${r.st === 'alert' ? `Salió de la pantalla ${r.exits} veces` : r.st === 'sala' ? 'Esperando en la sala' : r.st === 'done' ? 'Entregó' : `Va en la pregunta ${r.ans + 1}`}</span></div>
+      ${wound(r)}
+      <div class="state">${r.st === 'done' ? `<span class="g">${r.grade.toFixed(1)}</span><small>calificación</small>` : r.st === 'sala' ? '<small>sin empezar</small>' : `${r.ans} de 8<small>contestadas</small>`}</div>
+    </div>`).join('');
+
+  // Resultados: anillo de puntos de sutura alrededor del promedio
+  (() => {
+    const R = D.results; let s = `<circle cx="100" cy="100" r="86" fill="none" stroke="#e1d7cf" stroke-width="10"/>`;
+    const total = 40, filled = Math.round(R.avg / 10 * total);
+    for (let i = 0; i < total; i++) {
+      const a = -Math.PI / 2 + i / total * Math.PI * 2, x = 100 + Math.cos(a) * 86, y = 100 + Math.sin(a) * 86;
+      const rot = a * 180 / Math.PI + 45;
+      s += `<path d="M${x - 6} ${y} h12" transform="rotate(${rot} ${x} ${y})" stroke="${i < filled ? '#6d3fa8' : '#c9d6d2'}" stroke-width="${i < filled ? 3 : 1.6}" stroke-linecap="round" style="${i < filled ? `opacity:0;animation:stitchIn .2s ${i * .04}s forwards` : ''}"/>`;
+    }
+    avgRing.innerHTML = `<style>@keyframes stitchIn{to{opacity:1}}</style>` + s;
+  })();
+  ranking.innerHTML = D.results.ranking.map(([n, g]) => {
+    const W = 400, stitches = Math.round(g / 10 * 20);
+    let s = `<path d="M0 10 H${W}" stroke="#e1d7cf" stroke-width="8" stroke-linecap="round"/><path d="M${W * .6} -2 V22" stroke="#b8322e" stroke-dasharray="3 3"/>`;
+    for (let k = 0; k < stitches; k++) { const x = 8 + k * (W - 16) / 19; s += `<path d="M${x - 4} 3 L${x + 4} 17" stroke="#6d3fa8" stroke-width="2.2" stroke-linecap="round"/>`; }
+    return `<div class="rk${g < 6.5 ? ' low' : ''}"><span>${n}</span><svg viewBox="0 0 ${W} 20" preserveAspectRatio="none">${s}</svg><span class="gv">${g.toFixed(1)}</span></div>`;
+  }).join('');
+  anfScreens();
+</script>
+</body>
+</html>

@@ -1,22 +1,24 @@
-import { store } from '../store.js?v=20261208a';
-import { esc } from '../ui.js?v=20261208a';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261208a';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261208a';
-import { scrambleText } from './bo-scramble.js?v=20261208a';
-import { playDocenteEntry } from './docente-entry.js?v=20261208a';
+import { esc, matchSearch } from '../ui.js?v=20261210g';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261210g';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261210g';
+import { scrambleText } from './bo-scramble.js?v=20261210g';
+import { playAssemble } from './anf-assemble.js?v=20261210g';
+import { playResidentEntrance } from './resident-cine.js?v=20261210g';
+import { gradeSeal } from './atlas.js?v=20261210g';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261210g';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210g';
+
 import {
   RESIDENTS_BY_GRADE,
   ALL_RESIDENTS,
+  applyRoster,
   profileByCode,
   setPerfil,
   markBody,
-  doctorTitle,
-  TEST_MULTI_TAB,
-} from '../perfil.js?v=20261208a';
+} from '../perfil.js?v=20261210g';
 
 export const BOOT_KEY = 'blackops:booted:v4';
-export const ROLE_KEY = 'calot:rol';
-export const INTRO_PENDING = 'calot:intro-pendiente';
+export const ROLE_KEY = 'anf:rol';
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 const GRADE_META = [
@@ -27,45 +29,11 @@ const GRADE_META = [
 ];
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
 
-export function loadBootData() { return Promise.resolve(); }
-
-export function getBootMetrics() {
-  const rawName = String(store.state.settings?.name || 'Residente').trim();
-  return { modulesCount: 0, dueCount: 0, modelsCount: 0, doctorLabel: doctorTitle(rawName) };
-}
-
-export function playBootSound() { boSfx('confirm'); }
-
-export function runAiHackSequence(onComplete) {
-  sessionStorage.setItem(BOOT_KEY, '1');
-  playBootSound();
-  onComplete?.();
-}
-
-export function renderPulsingCoreHTML({ isOrbit = false } = {}) {
-  return `<div class="boot-core${isOrbit ? ' is-orbit' : ''}" aria-hidden="true"><span class="boot-ring boot-ring-a"></span><span class="boot-ring boot-ring-b"></span></div>`;
-}
-
-function renderGradeCardsHTML() {
-  return GRADE_META.map((g, i) => {
-    const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
-    return `
-      <button type="button" class="nx-film nx-gcard" data-nx-stagger style="--i:${i + 2}" data-grade="${g.key}" data-g="${g.key}" data-mark="${g.key}-26" aria-label="Entrar al módulo ${g.key} · ${g.label} · ${count} residentes">
-
-        <span class="go" aria-hidden="true">ABRIR →</span>
-        <span class="code">${g.key}</span>
-        <span class="meta"><b>${esc(g.label)}</b><span class="nx-lbl">${count} residentes</span></span>
-      </button>
-    `;
-  }).join('');
-}
 
 function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
   const list = RESIDENTS_BY_GRADE[grade] || [];
-  const q = String(query || '').trim().toLowerCase();
-  const filtered = q
-    ? list.filter((r) => `${r.name} ${r.short} ${r.num}`.toLowerCase().includes(q))
-    : list;
+  const q = String(query || '').trim();
+  const filtered = q ? list.filter((r) => matchSearch(`${r.name} ${r.short} ${r.num}`, q)) : list;
 
   if (!filtered.length) {
     return `<div class="nx-rstatus" style="grid-column:1/-1;padding:28px 0">Sin coincidencias para "${esc(query)}"</div>`;
@@ -73,15 +41,19 @@ function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
 
   return filtered.map((r, i) => {
     const sealed = sealedSet.has(r.id);
+    const tema = String(r.tema || '').split('·').map((t) => t.trim()).filter(Boolean).slice(0, 3);
+    const first = String(r.name || '').replace(/^dra?\.\s*/i, '');
     return `
-      <button type="button" class="nx-film nx-pcard${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
-        <span class="nx-mono nx-av" aria-hidden="true">${esc(r.ini)}</span>
+      <button type="button" class="nx-pcard gm-card gm-person${sealed ? ' is-sealed' : ''}" data-nx-stagger style="--i:${i};${gemaVars(r.grade)}" data-g="${esc(r.grade)}" data-res-pick="${esc(r.id)}" aria-label="${esc(r.name)} · ${esc(r.grade)}">
+        ${gemaSVG(r.grade, 50)}
+        <span class="gm-meta" aria-hidden="true">Nº ${esc(r.num)}</span>
         <span class="tx" aria-hidden="true">
           <b data-scramble>${esc(r.short || r.name)}</b>
-          <small>${esc(r.grade)} · #${esc(r.num)}${r.guardia ? ` · GUARDIA ${esc(r.guardia)}` : ''}</small>
+          <small>${esc(first)}</small>
         </span>
-        <span class="go" aria-hidden="true">ENTRAR →</span>
-        <span class="seal" aria-hidden="true">EN USO</span>
+        <span class="gm-status" aria-hidden="true">${esc(gradeMeta(r.grade).label)}${r.guardia ? ` · Guardia ${esc(r.guardia)}` : ''}</span>
+        ${tema.length ? `<span class="gm-tema" aria-hidden="true">${tema.map((t) => `<em>${esc(t)}</em>`).join('')}</span>` : '<span class="gm-tema is-empty" aria-hidden="true"><em>Cirugía General · HGR 72</em></span>'}
+        <span class="gm-foot" aria-hidden="true"><span class="go">Entrar</span><span class="seal">En uso</span></span>
       </button>
     `;
   }).join('');
@@ -99,7 +71,7 @@ function renderRevealCardHTML(prof) {
           <span class="nx-lbl" style="color:var(--g)">${esc(prof.grade)} · ${esc(g.label)}</span>
         </header>
         <div class="art">
-          <span class="nx-mono nx-halo">${esc(prof.ini || '')}</span>
+          ${gradeSeal(prof.grade, { size: 104, text: prof.ini || prof.grade, cls: 'ax-id' })}
         </div>
         <h2 class="nx-card-name">${esc(prof.short || prof.name)}</h2>
         <p class="full">${esc(prof.name)}</p>
@@ -117,58 +89,138 @@ function renderRevealCardHTML(prof) {
   `;
 }
 
-export function renderBootPortadaHTML({ showDocente = false } = {}) {
+/* Portada: el anfiteatro visto de frente. Cada grada es un grado (R4 junto a la mesa,
+   R1 hasta arriba) y cada asiento es un residente. Nada gira: las gradas se dibujan,
+   los asientos se van ocupando y la lámpara respira. */
+const TIER_R = { R4: 104, R3: 160, R2: 216, R1: 272 };
+const CX = 300, CY = 352;
+const arc = (r) => `M${CX - r} ${CY}A${r} ${r} 0 0 1 ${CX + r} ${CY}`;
+
+function renderTheatreHTML() {
+  let seatN = 0;
+  const tiers = GRADE_META.slice().reverse().map((g, t) => {
+    const r = TIER_R[g.key];
+    const n = Math.max(1, (RESIDENTS_BY_GRADE[g.key] || []).length);
+    const seats = Array.from({ length: n }, (_, i) => {
+      const a = Math.PI * (1.06 + 0.88 * (n === 1 ? 0.5 : i / (n - 1)));
+      const x = (CX + r * Math.cos(a)).toFixed(1), y = (CY + r * Math.sin(a)).toFixed(1);
+      return `<circle class="anf-seat" cx="${x}" cy="${y}" r="7.5" style="--i:${seatN++};--j:${i}"/>`;
+    }).join('');
+    return `<g class="anf-tier" data-g="${g.key}" data-grade="${g.key}" style="--t:${t}">
+        <path class="anf-tier-band" d="${arc(r)}"/>
+        <path class="anf-tier-line" d="${arc(r + 24)}" pathLength="1"/>
+        ${seats}
+        <text class="anf-tier-tag" x="${CX + r}" y="${CY + 26}">${g.key}</text>
+      </g>`;
+  }).join('');
   return `
-    <section class="nx-portal" aria-labelledby="bo-portal-title">
+    <svg class="anf-theatre" viewBox="0 0 600 420" aria-hidden="true">
+      <defs>
+        <radialGradient id="anfBeam" cx="50%" cy="0%" r="100%">
+          <stop offset="0" stop-color="#fff6dc" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#fff6dc" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g class="anf-par" data-depth="6">
+        <path class="anf-floor" d="M8 ${CY}H592" pathLength="1"/>
+        ${tiers}
+      </g>
+      <g class="anf-par" data-depth="14">
+        <path class="anf-beam" d="M282 196L222 ${CY - 6}H378L318 196Z" fill="url(#anfBeam)"/>
+        <g class="anf-lamp">
+          <path d="M300 150V184" />
+          <path d="M270 200Q300 176 330 200Z" class="anf-lamp-head"/>
+        </g>
+        <g class="anf-table">
+          <rect x="250" y="${CY - 22}" width="100" height="12" rx="6"/>
+          <path d="M268 ${CY - 10}V${CY}M332 ${CY - 10}V${CY}"/>
+        </g>
+        <path class="anf-ecg" d="M150 398H262l7-10 6 18 7-28 7 30 6-10H392" pathLength="1"/>
+      </g>
+    </svg>`;
+}
+
+function renderGradeButtons() {
+  return GRADE_META.map((g, i) => {
+    const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
+    return `
+      <button type="button" class="anf-grade gm-card" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+        ${gemaSVG(g.key, 58)}
+        <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+      </button>`;
+  }).join('');
+}
+
+const splitLetters = (s) => [...s].map((ch, i) => `<span style="--l:${i}">${ch}</span>`).join('');
+
+export function renderBootPortadaHTML() {
+  const dark = getTheme() === 'dark';
+  return `
+    <section class="nx-portal anf-portal" aria-labelledby="bo-portal-title">
+      <button type="button" class="anf-tb" data-portada-theme style="position:fixed;top:14px;right:16px;z-index:25" aria-pressed="${dark}" title="Cambiar entre modo claro y Negro OLED">
+        <span data-portada-theme-lbl>${dark ? 'Modo claro' : 'Negro OLED'}</span>
+      </button>
       <div class="nx-pshell">
-        <div class="nx-ptop">
-          <span class="nx-lbl nx-live">HGR 72 · Cirugía General</span>
-          <span class="nx-lbl">Evaluación de residentes · R1–R4</span>
-        </div>
-
-        <header class="nx-phead" data-portal-head>
-          <h1 id="bo-portal-title" class="nx-title nx-rvt">Evaluación <em>Black&nbsp;Ops</em></h1>
-          <p class="nx-lbl" data-portal-sub>Elige tu grado para entrar a tu módulo</p>
-        </header>
-
-        <div class="nx-stage" data-grades-stage>
-          <button type="button" class="nx-film nx-dcta nx-rv" style="--i:1" data-docente-toggle aria-expanded="${showDocente ? 'true' : 'false'}" aria-label="Panel de la Dra. Araceli Hernández Vargas · Acceso docente">
-            <span class="nx-dcta-l">
-              <span class="nx-mono nx-halo nx-seal" aria-hidden="true">AH</span>
-              <span>
-                <span class="nx-lbl" style="font-size:10px">Acceso restringido · Coordinación</span>
-                <strong>Dra. Araceli <em>Hernández</em></strong>
-                <small class="sub">Panel docente · control del examen</small>
-              </span>
-            </span>
-            <span class="nx-btn pri" aria-hidden="true">Acceder →</span>
-          </button>
-
-          <div class="nx-film nx-dpanel" data-docente-panel ${showDocente ? '' : 'hidden'}>
-            <span class="nx-lbl">Ingrese su clave de coordinación</span>
-            <form class="nx-dform" data-boot-login autocomplete="off" novalidate>
-              <input name="c" type="password" inputmode="numeric" class="nx-input" placeholder="Contraseña" aria-label="Contraseña del Panel Dra. Hernández" autocomplete="off" autocapitalize="off" />
-              <button type="submit" class="nx-btn red">Entrar →</button>
+        <div class="anf-docente anf-cover" data-docente-stage>
+          <div class="anf-side">
+          <header class="anf-brand">${anfLogo(64, 'anf-logo-big')}<h1 id="bo-portal-title" class="nx-title" aria-label="Anfiteatro"><em aria-hidden="true">${splitLetters('Anfiteatro')}</em></h1>
+            <p>Evaluación de residentes de Cirugía General, HGR 72</p></header>
+          <div class="anf-center">
+            <span class="anf-seal" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1"/><circle cx="50" cy="50" r="40" pathLength="1"/></svg><b>AH</b></span>
+            <div>
+              <span class="anf-kick">Coordinación de enseñanza</span>
+              <h2 class="anf-name">Dra. Araceli <em>Hernández Vargas</em></h2>
+              <span class="anf-role">Profesora titular del HGR 72</span>
+            </div>
+          </div>
+          <div class="nx-film anf-login anf-vault" data-docente-panel>
+            <div class="anf-lock" aria-hidden="true">
+              <svg viewBox="0 0 120 150">
+                <defs>
+                  <linearGradient id="anfLockShackle" x1="0" x2="1"><stop offset="0" stop-color="#2a3350"/><stop offset=".45" stop-color="#8d97b8"/><stop offset=".6" stop-color="#3a4466"/><stop offset="1" stop-color="#151a2c"/></linearGradient>
+                  <linearGradient id="anfLockBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2238"/><stop offset="1" stop-color="#080a12"/></linearGradient>
+                  <radialGradient id="anfLockSheen" cx=".3" cy=".1" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+                </defs>
+                <path class="anf-lock-shackle" d="M34 74V46a26 26 0 0 1 52 0v28" fill="none" stroke="url(#anfLockShackle)" stroke-width="11" stroke-linecap="round"/>
+                <rect class="anf-lock-body" x="14" y="66" width="92" height="78" rx="12" fill="url(#anfLockBody)"/>
+                <rect x="14" y="66" width="92" height="78" rx="12" fill="url(#anfLockSheen)"/>
+                <rect x="14.5" y="66.5" width="91" height="77" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+                <g class="anf-lock-mark" transform="translate(60 105)"><path d="M0-16 8-8 0 0-8-8Z M0 0 8 8 0 16-8 8Z M-16 0-8-8 0 0-8 8Z M16 0 8-8 0 0 8 8Z" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.6" stroke-linejoin="round"/></g>
+              </svg>
+            </div>
+            <p class="anf-login-k">Acceso de la Dra. Hernández</p>
+            <p class="anf-vault-s">Escriba su clave para abrir el panel</p>
+            <form class="anf-form" data-boot-login novalidate>
+              <input name="u" class="anf-vault-user" value="Dra. Araceli Hernández" readonly autocomplete="username" aria-hidden="true" tabindex="-1" />
+              <label class="anf-pin">
+                <input name="c" type="password" inputmode="numeric" maxlength="12" class="anf-pin-in" aria-label="Clave de la Dra. Hernández" autocomplete="current-password" autocapitalize="off" spellcheck="false" />
+                <span class="anf-pin-boxes" data-pin-boxes aria-hidden="true">${'<i></i>'.repeat(4)}</span>
+              </label>
+              <button type="submit" class="nx-btn pri anf-go">Entrar</button>
             </form>
             <p class="nx-dmsg" data-boot-msg aria-live="polite"></p>
           </div>
-
-          <div class="nx-grades" role="list" aria-label="Grupos de residencia R1 a R4">
-            ${renderGradeCardsHTML()}
+          </div>
+          <div class="anf-stage" data-anf-stage>
+            ${renderTheatreHTML()}
+            <p class="anf-hint">¿Eres residente? <b>Elige tu grado</b> para entrar.</p>
+            <div class="anf-grades">${renderGradeButtons()}</div>
           </div>
         </div>
 
-        <div class="nx-roster" data-roster-stage hidden>
-          <div class="nx-rbar">
-            <div>
-              <button type="button" class="nx-btn" data-grade-back style="font-size:12.5px;padding:8px 14px">← Cambiar grado</button>
-              <h2 class="nx-title">¿Quién <em>eres</em>?</h2>
-              <p class="nx-lbl"><span data-roster-grade-code>R1</span> · <span data-roster-grade-title>Primer Año</span> · <span data-roster-grade-meta>8 residentes</span></p>
+        <div class="anf-sala" data-sala-stage hidden>
+          <div class="nx-roster" data-roster-stage>
+            <div class="nx-rbar">
+              <div>
+                <button type="button" class="nx-btn" data-grade-back style="font-size:12.5px;padding:8px 14px">← Regresar</button>
+                <h2 class="nx-title">¿Quién <em>eres</em>?</h2>
+                <p class="nx-lbl"><span data-roster-grade-code>R1</span> · <span data-roster-grade-title>Primer Año</span> · <span data-roster-grade-meta>8 residentes</span></p>
+              </div>
+              <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
             </div>
-            <input type="search" class="nx-input nx-rsearch" data-roster-search placeholder="Buscar residente…" aria-label="Buscar residente" autocomplete="off" />
+            <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
+            <div class="nx-plist" data-roster-list role="list"></div>
           </div>
-          <div class="nx-rstatus" data-roster-status aria-live="polite">Toca tu nombre para entrar a la sala de espera</div>
-          <div class="nx-plist" data-roster-list role="list"></div>
         </div>
       </div>
 
@@ -188,8 +240,6 @@ export function wireBootPortada(container, onEnter) {
 
   let scrambleStops = [];
 
-  const portalHead = container.querySelector('[data-portal-head]');
-  const gradesStage = container.querySelector('[data-grades-stage]');
   const rosterStage = container.querySelector('[data-roster-stage]');
   const rosterList = container.querySelector('[data-roster-list]');
   const rosterCode = container.querySelector('[data-roster-grade-code]');
@@ -197,8 +247,6 @@ export function wireBootPortada(container, onEnter) {
   const rosterMeta = container.querySelector('[data-roster-grade-meta]');
   const rosterSearch = container.querySelector('[data-roster-search]');
   const rosterStatus = container.querySelector('[data-roster-status]');
-  const docenteToggle = container.querySelector('[data-docente-toggle]');
-  const docentePanel = container.querySelector('[data-docente-panel]');
   const form = container.querySelector('[data-boot-login]');
   const msg = container.querySelector('[data-boot-msg]');
   const reveal = container.querySelector('[data-bo-reveal]');
@@ -207,6 +255,8 @@ export function wireBootPortada(container, onEnter) {
   let revealTimer = 0;
 
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const docenteStage = container.querySelector('[data-docente-stage]');
+  const salaStage = container.querySelector('[data-sala-stage]');
 
   const go = () => {
     if (nextHash) {
@@ -232,7 +282,7 @@ export function wireBootPortada(container, onEnter) {
   };
 
   const openGrade = (grade) => {
-    if (nxTransitioning(gradesStage)) return;
+    if (nxTransitioning(docenteStage)) return;
     const meta = GRADE_META.find((g) => g.key === grade);
     const list = RESIDENTS_BY_GRADE[grade] || [];
     if (!meta) return;
@@ -243,8 +293,7 @@ export function wireBootPortada(container, onEnter) {
     if (rosterMeta) rosterMeta.textContent = `${list.length} residentes`;
     if (rosterSearch) rosterSearch.value = '';
     if (rosterStatus) rosterStatus.textContent = 'Toca tu nombre para entrar a la sala de espera';
-    nxSwap(gradesStage, rosterStage, { sound: 'grade', onSwap: () => {
-      if (portalHead) portalHead.hidden = true;
+    nxSwap(docenteStage, salaStage, { sound: 'grade', onSwap: () => {
       paintRoster();
       container.scrollTo?.({ top: 0 });
       window.scrollTo(0, 0);
@@ -254,9 +303,8 @@ export function wireBootPortada(container, onEnter) {
 
   const backToGrades = () => {
     activeGrade = null;
-    nxSwap(rosterStage, gradesStage, { sound: 'back', onSwap: () => {
-      if (portalHead) portalHead.hidden = false;
-      gradesStage.querySelector('[data-grade]')?.focus({ preventScroll: true });
+    nxSwap(salaStage, docenteStage, { sound: 'back', onSwap: () => {
+      docenteStage.querySelector('[data-grade]')?.focus({ preventScroll: true });
     } });
   };
 
@@ -267,6 +315,8 @@ export function wireBootPortada(container, onEnter) {
       const data = r.ok ? await r.json() : null;
       const now = Number(data?.serverNow) || Date.now();
       const res = data?.residents || {};
+      // Cambios de la Dra. (nombre, guardia, tema): se ven al momento en el selector
+      if (data?.roster && applyRoster(data.roster) && activeGrade && !rosterList?.classList.contains('has-pick')) paintRoster();
       const nextSealed = new Set();
       for (const item of ALL_RESIDENTS) {
         const seen = Number(res[item.id]?.lastSeen) || 0;
@@ -288,7 +338,7 @@ export function wireBootPortada(container, onEnter) {
     if (entered || rosterList?.classList.contains('has-pick')) return;
     const prof = profileByCode(resId);
     if (!prof || !reveal) return;
-    if (nodeEl?.classList.contains('is-sealed') && !TEST_MULTI_TAB
+    if (nodeEl?.classList.contains('is-sealed')
       && !window.confirm(`${prof.name} ya aparece conectado en otro dispositivo.\n\n¿Eres tú y quieres entrar aquí?`)) return;
 
     pendingProf = prof;
@@ -326,10 +376,11 @@ export function wireBootPortada(container, onEnter) {
     boSfx('cancel');
   };
 
-  // Paso 2: confirmar la carta → se bloquea el perfil y se entra a la sala de espera
+  // Paso 2: confirmar la carta → cinemática de entrada y paso a la sala de espera
   const confirmResident = () => {
     const prof = pendingProf;
     if (entered || !prof) return;
+    entered = true;
     reveal?.classList.add('is-confirmed');
     const okBtn = reveal?.querySelector('[data-reveal-ok]');
     if (okBtn) { okBtn.disabled = true; okBtn.textContent = 'Identidad confirmada'; }
@@ -338,13 +389,9 @@ export function wireBootPortada(container, onEnter) {
     setPerfil(prof.id);
     setLS(ROLE_KEY, 'residente');
     markBody();
-    try {
-      store.reloadProfile?.();
-      store.setSettings?.({ name: prof.short || prof.name });
-    } catch {}
-    boSfx('confirm');
+    sessionStorage.setItem(BOOT_KEY, '1');
     nextHash = '#/espera';
-    timerId = window.setTimeout(triggerEnter, reduced ? 180 : 650);
+    playResidentEntrance(prof, go);
   };
 
   // Brillo holográfico que sigue el dedo / puntero sobre la carta
@@ -371,6 +418,30 @@ export function wireBootPortada(container, onEnter) {
     }
   };
 
+  // Clave en cajitas (como un candado): un punto por dígito, la cajita activa se ilumina
+  const pinIn = form?.elements.c;
+  const pinBoxes = form?.querySelector('[data-pin-boxes]');
+  const paintPin = () => {
+    if (!pinIn || !pinBoxes) return;
+    const n = pinIn.value.length;
+    const total = Math.max(4, n + (n >= 4 ? 0 : 1));
+    if (pinBoxes.children.length !== total) pinBoxes.innerHTML = '<i></i>'.repeat(total);
+    [...pinBoxes.children].forEach((b, i) => {
+      b.classList.toggle('is-full', i < n);
+      b.classList.toggle('is-cur', i === Math.min(n, total - 1) && document.activeElement === pinIn);
+    });
+  };
+  const onPinInput = () => {
+    paintPin();
+    form.classList.remove('is-shake');
+    msg?.classList.remove('is-error');
+    if (pinIn.value.length === 4 && !entered) form.requestSubmit?.();
+  };
+  pinIn?.addEventListener('input', onPinInput);
+  pinIn?.addEventListener('focus', paintPin);
+  pinIn?.addEventListener('blur', paintPin);
+  paintPin();
+
   const onSubmit = (e) => {
     e.preventDefault();
     unlockBoSfx();
@@ -384,22 +455,36 @@ export function wireBootPortada(container, onEnter) {
       form.classList.remove('is-shake');
       void form.offsetWidth;
       form.classList.add('is-shake');
+      form.closest('.anf-vault')?.classList.add('is-denied');
+      setTimeout(() => { form.closest('.anf-vault')?.classList.remove('is-denied'); if (pinIn) { pinIn.value = ''; paintPin(); } }, 650);
       return;
     }
     setPerfil(prof.id);
     setLS(ROLE_KEY, 'adscrito');
     markBody();
-    try { store.reloadProfile?.(); } catch {}
     say(`Acceso concedido · ${prof.title}`, 'is-ok');
     nextHash = '#/adscrito';
-    // Secuencia cinematográfica; el panel se monta detrás mientras corre
-    if (prof.id === 'hernandez') playDocenteEntry();
-    else boSfx('confirm');
-    triggerEnter();
+    // Se enciende la lámpara y el panel se abre (5 s), con su sonido de entrada
+    boSfx('entrance');
+    if (entered) return;
+    entered = true;
+    sessionStorage.setItem(BOOT_KEY, '1');
+    // El candado se abre y luego se enciende la lámpara
+    form.closest('.anf-vault')?.classList.add('is-open');
+    setTimeout(() => playAssemble(go), reduced ? 0 : 520);
   };
 
   const onClick = (e) => {
     unlockBoSfx();
+    const thBtn = e.target.closest('[data-portada-theme]');
+    if (thBtn) {
+      e.preventDefault();
+      const next = toggleTheme();
+      thBtn.setAttribute('aria-pressed', String(next === 'dark'));
+      const lbl = thBtn.querySelector('[data-portada-theme-lbl]');
+      if (lbl) lbl.textContent = next === 'dark' ? 'Modo claro' : 'Negro OLED';
+      return;
+    }
     const gradeBtn = e.target.closest('[data-grade]');
     if (gradeBtn) { e.preventDefault(); openGrade(gradeBtn.dataset.grade); return; }
     if (e.target.closest('[data-grade-back]')) { e.preventDefault(); backToGrades(); return; }
@@ -407,26 +492,48 @@ export function wireBootPortada(container, onEnter) {
     if (resBtn) { e.preventDefault(); pickResident(resBtn.dataset.resPick, resBtn); return; }
     if (e.target.closest('[data-reveal-ok]')) { e.preventDefault(); confirmResident(); return; }
     if (e.target.closest('[data-reveal-cancel]')) { e.preventDefault(); if (!entered) closeReveal(); return; }
-    if (e.target.closest('[data-docente-toggle]')) {
-      e.preventDefault();
-      if (!docentePanel) return;
-      const willOpen = docentePanel.hidden;
-      docentePanel.hidden = !willOpen;
-      docenteToggle?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      if (willOpen) setTimeout(() => form?.elements?.c?.focus(), 40);
-      boSfx(willOpen ? 'docenteOpen' : 'cancel');
-    }
   };
 
   const onSearch = () => paintRoster();
 
   const onHover = (e) => {
-    const hit = e.target.closest?.('.nx-gcard, .nx-pcard, .nx-dcta');
+    const hit = e.target.closest?.('.anf-grade, .anf-tier, .nx-pcard, .anf-go');
     if (!hit || hit.contains(e.relatedTarget)) return;
     if (rosterList?.classList.contains('has-pick')) return;
     boSfx('hover');
   };
   const onFirstGesture = () => unlockBoSfx();
+
+  // Anfiteatro de la portada: profundidad al mover el cursor y residentes que "llegan" a su asiento
+  const stage = container.querySelector('[data-anf-stage]');
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let parRaf = 0, pingTimer = 0;
+  const onStageMove = (e) => {
+    if (calm || parRaf) return;
+    parRaf = requestAnimationFrame(() => {
+      parRaf = 0;
+      const b = stage.getBoundingClientRect();
+      const dx = (e.clientX - b.left) / b.width - 0.5, dy = (e.clientY - b.top) / b.height - 0.5;
+      stage.querySelectorAll('.anf-par').forEach((g) => {
+        const d = Number(g.dataset.depth) || 0;
+        g.style.transform = `translate(${(dx * d).toFixed(1)}px, ${(dy * d * 0.6).toFixed(1)}px)`;
+      });
+    });
+  };
+  const onStageLeave = () => stage.querySelectorAll('.anf-par').forEach((g) => { g.style.transform = ''; });
+  const ping = () => {
+    const seats = stage?.querySelectorAll('.anf-seat');
+    if (seats?.length && !document.hidden && stage.offsetParent) {
+      const s = seats[Math.floor(Math.random() * seats.length)];
+      s.classList.remove('is-ping'); void s.getBoundingClientRect(); s.classList.add('is-ping');
+    }
+    pingTimer = window.setTimeout(ping, 900 + Math.random() * 900);
+  };
+  if (stage) {
+    stage.addEventListener('pointermove', onStageMove);
+    stage.addEventListener('pointerleave', onStageLeave);
+    if (!calm) pingTimer = window.setTimeout(ping, 3200);
+  }
 
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
@@ -437,6 +544,10 @@ export function wireBootPortada(container, onEnter) {
   document.addEventListener('keydown', onKey);
 
   return () => {
+    window.clearTimeout(pingTimer);
+    cancelAnimationFrame(parRaf);
+    stage?.removeEventListener('pointermove', onStageMove);
+    stage?.removeEventListener('pointerleave', onStageLeave);
     window.clearTimeout(revealTimer);
     scrambleStops.forEach((stop) => stop());
     container.removeEventListener('mouseover', onHover);
@@ -446,6 +557,7 @@ export function wireBootPortada(container, onEnter) {
     window.clearTimeout(timerId);
     window.clearTimeout(sealTimer);
     form?.removeEventListener('submit', onSubmit);
+    pinIn?.removeEventListener('input', onPinInput);
     rosterSearch?.removeEventListener('input', onSearch);
     container.removeEventListener('click', onClick);
   };
@@ -467,7 +579,6 @@ function consumeDocenteLink() {
   setPerfil(prof.id);
   setLS(ROLE_KEY, 'adscrito');
   markBody();
-  try { store.reloadProfile?.(); } catch {}
   sessionStorage.setItem(BOOT_KEY, '1');
   return 'entered';
 }
@@ -487,7 +598,7 @@ export function mountInitialBootGate(onEnterApp) {
   gate.setAttribute('role', 'dialog');
   gate.setAttribute('aria-modal', 'true');
   gate.setAttribute('aria-label', 'Selección de grupo y perfil · HGR 72');
-  gate.innerHTML = renderBootPortadaHTML({ showDocente: docente === 'form' });
+  gate.innerHTML = renderBootPortadaHTML();
 
   document.body.appendChild(gate);
   const prevOverflow = document.body.style.overflow;
@@ -516,4 +627,3 @@ export function mountInitialBootGate(onEnterApp) {
   };
 }
 
-export function playRoleIntro() { return; }

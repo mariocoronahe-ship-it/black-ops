@@ -1,9 +1,4 @@
-/* ==========================================================================
-   CALOT-OS · Panel del adscrito
-   ========================================================================== */
 
-/* Navegación del panel: solo con sesión de adscrito o propietario (Mario) */
-body:not([data-rol="adscrito"]):not([data-owner="1"]) .is-adscrito-only { display: none !important; }
 .hud-brand-txt small .rol-ads { display: none; }
 body[data-rol="adscrito"] .hud-brand-txt small .rol-res { display: none; }
 body[data-rol="adscrito"] .hud-brand-txt small .rol-ads { display: inline; }
@@ -570,7 +565,7 @@ body[data-rol="adscrito"] .is-residente-only { display: none !important; }
 }
 
 /* ==========================================================================
-   BLACK OPS · Selector de Tarjetas R2 + Bloqueo Simultáneo + Examen Anti-Trampa
+   ANFITEATRO · Selector de Tarjetas R2 + Bloqueo Simultáneo + Examen Anti-Trampa
    ========================================================================== */
 .boot-screen.is-r2-roster {
   overflow-y: auto;
@@ -916,7 +911,7 @@ body[data-rol="adscrito"] .is-residente-only { display: none !important; }
   }
 }
 
-/* Consola Docente Black Ops */
+/* Consola Docente Anfiteatro */
 .bo-control-card {
   padding: 20px 22px;
   display: grid;
@@ -973,7 +968,6 @@ body.is-exam-locked:not(.is-exam-prelock) .hud,
 body.is-exam-locked:not(.is-exam-prelock) .tabbar,
 body.is-exam-locked:not(.is-exam-prelock) .fab,
 body.is-exam-locked #fab-menu,
-body.is-exam-locked #calot-ai-drawer,
 body.is-exam-locked .ai-drawer,
 body.is-exam-locked #modal,
 body.is-exam-locked .bo-explore-pill {
@@ -1651,7 +1645,7 @@ body.is-exam-locked .bo-explore-pill {
 .bo-import-summary.is-bad { color: #ff6b80; }
 .bo-import-summary.is-ok { color: #3ccf8e; }
 .bo-import-warn { margin: 0; padding-left: 18px; color: #e6a700; font-size: 11px; }
-.bo-import-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; max-height: 70vh; overflow-y: auto; }
+.bo-import-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
 .bo-import-q {
   display: grid;
   gap: 6px;
@@ -2026,9 +2020,6 @@ body.is-exam-prelock .fab {
 .bo-mx .bo-mx-foot td.is-good { color: var(--bo-good); }
 .bo-mx .bo-mx-foot td.is-warn { color: var(--bo-warn); }
 .bo-mx .bo-mx-foot td.is-bad { color: var(--bo-bad); }
-
-/* Consola de mando en pantallas angostas (celular o iframe del panel CALOT) */
-.bo-control-card > * { min-width: 0; }
 @media (max-width: 560px) {
   .bo-control-card { padding: 16px 14px; }
   .bo-control-card .ads-sec-head { flex-wrap: wrap; align-items: flex-start; }
@@ -2036,9 +2027,7 @@ body.is-exam-prelock .fab {
   .bo-config-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .bo-field .input { width: 100%; min-width: 0; }
   .bo-launch-bar .btn { flex: 1 1 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 14px 14px; font-size: 0.85rem; }
-}
-
-/* Panel docente: nunca más ancho que su contenedor (iframe de CALOT, celular).
+} celular).
    El grid usa minmax(0,1fr) para que una tabla o matriz ancha no estire toda la vista. */
 .ads-view { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
 .ads-view > *, .ads-kpis > *, .bo-dash-card, .ads-table-card { min-width: 0; }
@@ -2616,7 +2605,6 @@ body.is-exam-closed > :not(.bo-closed):not(script) { visibility: hidden; }
 .bo-pq-foot { display: block; line-height: 1.45; overflow-wrap: anywhere; }
 .bo-pq-ok { color: #3ccf8e; }
 .bo-pq-dis { color: #ffb84d; }
-.bo-tl-mark.is-pestana { background: #8ab4ff; opacity: .7; }
 @media (max-width: 760px) {
   .bo-panel .ads-hero.is-compact .wing-badge { display: none; }
   .bo-panel .ads-hero.is-compact { padding-top: 12px; padding-bottom: 12px; }
@@ -2779,10 +2767,7 @@ body.is-exam-closed > :not(.bo-closed):not(script) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .ads-hero h1.bo-cine-title, .bo-cine-strip span, .bo-panel .bo-menu-card { animation: none; }
   .bo-cine-kicker i { animation: none; }
-}
-
-/* ==========================================================================
-   Panel Dra. Hernández v3 · Sin la barra de CALOT, red neuronal de fondo y
+} red neuronal de fondo y
    secciones agrupadas en 3 pasos (Preparar · En vivo · Resultados)
    ========================================================================== */
 body[data-perfil="hernandez"] .hud,
@@ -2793,9 +2778,6 @@ body[data-perfil="hernandez"] #more-sheet,
 body[data-perfil="hernandez"] .msg-fab,
 body[data-perfil="hernandez"] .msg-drawer,
 body[data-perfil="hernandez"] .bo-explore-pill,
-body[data-perfil="hernandez"] .calot-ai,
-body[data-perfil="hernandez"] #calot-ai,
-body[data-perfil="hernandez"] #calot-ai-drawer,
 body[data-perfil="hernandez"] .ai-drawer {
   display: none !important;
 }
@@ -3502,3 +3484,19 @@ body[data-perfil="hernandez"] .bo-panel-neural { opacity: 0.35; z-index: 0; }
 .bo-panel .bo-sec-title { font-family: 'Space Grotesk', var(--font-sans, sans-serif); text-transform: uppercase; letter-spacing: 0.05em; }
 .bo-panel .bo-sec-tab, .bo-panel .bo-sec-back { border-radius: 0 !important; }
 .bo-panel:not(.is-sec-inicio) .ads-hero.is-compact { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Subir examen: elegir cómo se marca la correcta */
+.bo-imp-mode { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, currentColor 5%, transparent); border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.bo-imp-mode-q { margin: 0; font-weight: 700; }
+.bo-imp-mode-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.bo-imp-mode-btn { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bo-imp-mode-btn span { font-size: .86em; opacity: .72; }
+.bo-imp-mode-btn[aria-pressed="true"] { border-color: #3fb67a; background: color-mix(in srgb, #3fb67a 14%, transparent); }
+.bo-imp-mode-btn:focus-visible { outline: 2px solid #3fb67a; outline-offset: 2px; }
+.bo-imp-mode-note { margin: 0; font-size: .88em; opacity: .78; }
+.bo-imp-mode .bo-import-actions { justify-content: flex-start; }
+
+/* El botón Guardar siempre a la vista mientras revisa las preguntas */
+.bo-import-savebar { position: sticky; bottom: 10px; z-index: 5; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg, #fff) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0,0,0,.14); }

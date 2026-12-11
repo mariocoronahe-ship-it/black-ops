@@ -14,7 +14,15 @@ export function init() {
   g.registerPlugin(ST);
   document.documentElement.classList.add('js-motion');
   if (window.Lenis) {
-    lenis = new window.Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.95 });
+    lenis = new window.Lenis({
+      duration: 1.15, smoothWheel: true, wheelMultiplier: 0.95,
+      // Recuadros con scroll propio (listas, chats, hojas): se mueven con su scroll normal, no con el de la página
+      prevent: (node) => {
+        if (node === document.documentElement || node === document.body) return false;
+        const oy = getComputedStyle(node).overflowY;
+        return (oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 2;
+      },
+    });
     lenis.on('scroll', ST.update);
     g.ticker.add((t) => lenis.raf(t * 1000));
     g.ticker.lagSmoothing(0);

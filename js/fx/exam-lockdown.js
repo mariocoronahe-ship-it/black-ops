@@ -1,38 +1,32 @@
 /* ==========================================================================
-   CALOT-OS · Black Ops · Motor de Bloqueo Simultáneo y Examen Anti-Trampa R2
+   Anfiteatro · Motor de bloqueo simultáneo y examen anti-trampa
    Mientras la Dra. Hernández prepara el examen, los R2 navegan libremente.
    En cuanto activa el examen, a todos se les bloquea la interfaz con una
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { store, questions, loadStoreData } from '../store.js?v=20261208a';
-import { perfil, perfilId, isAdscrito, TEST_ALWAYS_A, TEST_MULTI_TAB, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261208a';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261208a';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261208a';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261208a';
-import { esc, toast } from '../ui.js?v=20261208a';
-import { detectCurrentBrowser } from './browser-check.js?v=20261208a';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210g';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210g';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210g';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210g';
+import { esc, toast } from '../ui.js?v=20261210g';
+import { detectCurrentBrowser } from './browser-check.js?v=20261210g';
+import { gradeSeal } from './atlas.js?v=20261210g';
+import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261210g';
+import { installExamGuard } from './exam-guard.js?v=20261210g';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210g';
+const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
 
 const SECTION_LABELS = {
   espera: 'En espera de examen',
   portada: 'Selección de perfil',
-  inicio: 'En espera de examen',
-  resumenes: 'Resúmenes PUEM',
-  aprende: 'Lectura de tema',
-  repasa: 'Tarjetas SM-2',
-  puem: 'Banco PUEM',
-  juegos: 'Juegos quirúrgicos',
-  recursos: 'Atlas 3D y Escalas',
-  stats: 'Progreso',
-  ranking: 'Liga CALOT',
-  hgr72: 'Modo Guardia HGR 72',
 };
 
 function rng(seed) {
   let h = 2166136261;
-  const s = String(seed || 'calot');
+  const s = String(seed || 'anfiteatro');
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 16777619);
@@ -55,24 +49,97 @@ function seededShuffle(arr, seed) {
   return out;
 }
 
-// Modos de prueba (TEST_ALWAYS_A, TEST_MULTI_TAB): viven juntos en js/perfil.js
-export { TEST_ALWAYS_A, TEST_MULTI_TAB };
 
-/** Opciones revueltas por residente; en modo de prueba la correcta queda primero (A). */
-function orderOptions(items, seed, correctFirst, isCorrect) {
-  if (!correctFirst) return seededShuffle(items, seed);
-  const right = items.filter(isCorrect);
-  if (right.length !== 1) return seededShuffle(items, seed);
-  return [right[0], ...seededShuffle(items.filter((x) => !isCorrect(x)), seed)];
+/** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
+ *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
+export function examOrderFor(sessionId, residentId, n, list = null) {
+  return examQuestionOrder(sessionId, residentId, n, list);
 }
 
-/** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado. */
-export function examOrderFor(sessionId, residentId, n) {
-  return seededShuffle(Array.from({ length: n }, (_, i) => i), `${sessionId}:${residentId}:questions`);
+/** Posición mostrada → inciso original. */
+export function optionOrderFor(sessionId, residentId, orig, n) {
+  return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
+}
+
+/* Un toque conserva el click nativo (también funciona con teclado). El click que
+ * sigue a una pulsación larga o cancelada no selecciona ni navega por segunda vez. */
+export function bindAnswerHold(stage, canHold, onHold) {
+  const doc = stage.ownerDocument;
+  const controller = new AbortController();
+  const opts = { signal: controller.signal, capture: true };
+  let press = null;
+  let suppressClick = false;
+  const cancel = () => {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press = null;
+    suppressClick = true;
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    cancel();
+    suppressClick = false;
+    const button = e.target.closest('[data-bo-opt]');
+    if (!button || !canHold()) return;
+    const started = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    press = started;
+    started.timer = setTimeout(() => {
+      if (press !== started) return;
+      cancel();
+      if (!doc.hidden && button.isConnected && canHold()) onHold(Number(button.dataset.boOpt));
+    }, 5000);
+  }, opts);
+  doc.addEventListener('pointermove', (e) => {
+    if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) cancel();
+  }, opts);
+  doc.addEventListener('pointerup', (e) => {
+    if (press?.id !== e.pointerId) return;
+    clearTimeout(press.timer);
+    press = null;
+  }, opts);
+  doc.addEventListener('pointercancel', (e) => { if (press?.id === e.pointerId) cancel(); }, opts);
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel(); }, opts);
+  doc.defaultView.addEventListener('blur', cancel, opts);
+  stage.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-bo-opt]')) e.preventDefault();
+  }, opts);
+  return { cancel, consumeClick(e) {
+    if (!suppressClick || e.detail === 0) return false;
+    suppressClick = false;
+    return true;
+  }, dispose() { cancel(); controller.abort(); } };
+}
+
+export function answerAdvanceTarget({ final, hold, qi, answers, hadAnswer }) {
+  if (hold) return qi;
+  if (final) return Math.min(qi + 1, answers.length - 1);
+  if (hadAnswer) return qi;
+  const next = answers.findIndex((a, i) => !a && i > qi);
+  const any = answers.findIndex((a) => !a);
+  return next >= 0 ? next : any >= 0 ? any : qi;
+}
+
+const KEY_LETTERS = 'ABCDEFGH';
+/** Clave de un residente: en el orden en que él vio el examen, qué pregunta era, qué letra era la correcta
+ *  y qué letra tocó. `list` trae las preguntas con su respuesta (solo del lado de la Dra.). */
+export function residentKey(sessionId, residentId, list, picks = []) {
+  const order = examOrderFor(sessionId, residentId, list.length, list);
+  return order.map((orig, pos) => {
+    const q = list[orig];
+    const oo = optionOrderFor(sessionId, residentId, orig, q.options.length);
+    const v = picks?.[orig];
+    return {
+      pos: pos + 1,
+      orig: orig + 1,
+      correct: KEY_LETTERS[oo.indexOf(q.answer)] || '?',
+      picked: v == null ? null : (KEY_LETTERS[oo.indexOf(v)] || '?'),
+      ok: v != null && v === q.answer,
+    };
+  });
 }
 
 function currentSectionLabel() {
-  const h = (location.hash || '#/inicio').replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'inicio';
+  const h = (location.hash || '#/espera').replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'espera';
   return SECTION_LABELS[h] || h;
 }
 
@@ -97,77 +164,11 @@ export async function fetchExamBoard() {
   return r.json();
 }
 
+export const perfilCode = () => (perfilId() === 'mario' ? '12' : '1234');
+let entryShutFor = null;
 export async function adminExamAction(action, extra = {}) {
-  const code = perfilId() === 'mario' ? '12' : '1234';
+  const code = perfilCode();
   return apiPost({ action, code, ...extra });
-}
-
-let cachedPool = null;
-async function buildQuestionPool(topic, count, seedStr, correctFirst = false) {
-  if (!cachedPool) {
-    const items = [];
-    try {
-      const [argos, v1, v2] = await Promise.all([
-        import('../data/juegos_argos.js?v=20261208a'),
-        import('../data/juegos_drive_v1.js?v=20261208a'),
-        import('../data/juegos_drive_v2.js?v=20261208a'),
-      ]);
-      const rawBlitz = [
-        ...(argos.EXTRA_BLITZ_QUESTIONS || []),
-        ...(v1.DRIVE_V1?.blitz || []),
-        ...(v2.DRIVE_V2?.blitz || []),
-      ];
-      for (const b of rawBlitz) {
-        const opts = b.opts || b.options || [];
-        if (opts.length < 2) continue;
-        items.push({
-          id: b.id || '',
-          topicId: b.topicId || b.tema || 'todos_r2',
-          stem: b.q || b.stem || b.prompt || '',
-          options: opts,
-          answer: typeof b.ans === 'number' ? b.ans : (typeof b.answer === 'number' ? b.answer : 0),
-          explanation: b.exp || b.explanation || '',
-        });
-      }
-    } catch {}
-    cachedPool = items;
-  }
-
-  let filtered = cachedPool;
-  if (topic && topic !== 'todos_r2') {
-    const byTopic = cachedPool.filter((q) =>
-      q.topicId === topic ||
-      String(q.topicId || '').toLowerCase().includes(topic)
-    );
-    if (byTopic.length >= 5) filtered = byTopic;
-  }
-
-  // Deduplicar por enunciado
-  const seen = new Set();
-  const unique = [];
-  for (const q of filtered) {
-    const k = String(q.stem || '').trim().slice(0, 120);
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    unique.push(q);
-  }
-
-  const picked = seededShuffle(unique, `${seedStr}:questions`).slice(0, count);
-  // Revolver también el orden de los incisos para cada residente
-  return picked.map((q, idx) => {
-    const indexedOpts = (q.options || []).map((txt, i) => ({
-      txt: String(txt).replace(/^[A-Da-d][).:\-]\s*/, ''),
-      isCorrect: i === q.answer,
-    }));
-    const shuffledOpts = orderOptions(indexedOpts, `${seedStr}:opts:${idx}`, correctFirst, (o) => o.isCorrect);
-    return {
-      id: q.id || `q-${idx}`,
-      stem: q.stem,
-      options: shuffledOpts.map((o) => o.txt),
-      answer: shuffledOpts.findIndex((o) => o.isCorrect),
-      explanation: q.explanation || '',
-    };
-  });
 }
 
 let mounted = false;
@@ -177,16 +178,13 @@ let blockedRoot = null;
 let pillEl = null;
 let lockedHash = '';
 
-const BROWSER = (() => {
-  const b = detectCurrentBrowser();
-  return TEST_MULTI_TAB && !b.allowed ? { ...b, allowed: true, testMode: true } : b;
-})();
+const BROWSER = detectCurrentBrowser();
 export const currentBrowserInfo = () => BROWSER;
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const MIN_EXIT_SEC = 2; // salidas más cortas = «parpadeo» (no cuentan)
 const COUNTED = new Set(['salida', 'recarga']);
-const EXIT_VERB = { salida: 'salió', recarga: 'recargó/cerró', interrupcion: 'interrupción' };
+const ASSIST_SEC = 1.2; // foco perdido sin salir de la pestaña más que esto = abrió un asistente o panel encima
 
 const storeKey = (sessionId, id) => `bo:exam:${sessionId}:${id}`;
 function loadLocal(sessionId, id) {
@@ -195,10 +193,6 @@ function loadLocal(sessionId, id) {
 function saveLocal(sessionId, id, data) {
   try { localStorage.setItem(storeKey(sessionId, id), JSON.stringify(data)); } catch {}
 }
-
-const hasReview = (id) => {
-  try { return JSON.parse(localStorage.getItem(`bo:exam-review:${id}`) || '[]').length > 0; } catch { return false; }
-};
 
 const fmtSec = (s) => (s < 10 ? `${(Math.round(s * 10) / 10).toString()} s` : `${Math.round(s)} s`);
 
@@ -211,7 +205,6 @@ export function isExamLockActive() {
    Sesión cerrada permanente: tras entregar, el residente ya no regresa a la app.
    Solo se libera si la docente reinicia, lanza otro examen o lo libera desde su panel.
    ------------------------------------------------------------------ */
-let pendingReview = null; // Promise del repaso recién calculado
 const CLOSED_KEY = 'bo:exam-closed'; // + ':<residente>' (cada pestaña/residente tiene el suyo)
 let closedRoot = null;
 function readClosed(id = perfilId()) {
@@ -228,7 +221,7 @@ const closedFor = (id) => {
   return f && f.id === id ? f : null;
 };
 
-function showClosedScreen(f, reviewItems = []) {
+function showClosedScreen(f) {
   if (!f) return;
   if (closedRoot) return;
   closeLockdownOverlay();
@@ -244,13 +237,13 @@ function showClosedScreen(f, reviewItems = []) {
   root.setAttribute('aria-label', 'Examen entregado · Sesión cerrada');
   root.innerHTML = `
     <div class="bo-closed-card nx-film">
-      <p class="bo-closed-kicker mono">Black Ops · Coordinación docente</p>
+      <p class="bo-closed-kicker mono">Anfiteatro · Coordinación docente</p>
       <h1 class="bo-closed-title" data-bo-closed-title>${f.confirmed === false ? 'Respuestas guardadas' : 'Examen entregado'}<span>Sesión cerrada</span></h1>
-      <div class="bo-closed-name">${esc(String(f.name || 'Residente').toUpperCase())}</div>
+      <div class="bo-closed-name">${esc(String(f.name || 'Residente'))}</div>
       <div class="bo-closed-meta mono">
-        <div><span>ENTREGADO</span><b>${esc(hora)} h</b></div>
-        <div><span>FECHA</span><b>${esc(fecha)}</b></div>
-        ${f.topic ? `<div><span>EXAMEN</span><b>${esc(f.topic)}</b></div>` : ''}
+        <div><span>Entregado</span><b>${esc(hora)} h</b></div>
+        <div><span>Fecha</span><b>${esc(fecha)}</b></div>
+        ${f.topic ? `<div><span>Examen</span><b>${esc(f.topic)}</b></div>` : ''}
       </div>
       <p class="bo-closed-msg" data-bo-closed-status>${f.confirmed === false ? 'Tus respuestas están guardadas en este dispositivo. Esperando confirmación del servidor.' : 'Tus respuestas quedaron selladas y enviadas a la Dra. Hernández.'}</p>
       ${f.pct != null ? `<p class="bo-closed-grade mono">Calificación: ${esc(f.pct)}%</p>` : ''}
@@ -259,70 +252,13 @@ function showClosedScreen(f, reviewItems = []) {
   `;
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
   root.addEventListener('contextmenu', stop);
-  const slot = document.createElement('div');
-  slot.className = 'bo-closed-review';
-  slot.innerHTML = '<p class="bo-review-loading mono">Preparando tu repaso personalizado…</p>';
-  root.appendChild(slot);
-  if (reviewItems.length) {
-    const details = document.createElement('details');
-    details.className = 'nx-film bo-full-review';
-    details.innerHTML = `<summary>Revisar las ${reviewItems.length} respuestas</summary>${reviewItems.map((item) => `
-      <article>
-        <h3>${esc(item.q)}</h3>
-        <p>${item.ok ? 'Correcta' : 'Incorrecta'} · Tu respuesta: ${esc(item.chosen)}</p>
-        ${item.ok ? '' : `<p>Respuesta correcta: ${esc(item.correct)}</p>`}
-        ${item.exp ? `<p>${esc(item.exp)}</p>` : ''}
-      </article>`).join('')}`;
-    root.appendChild(details);
-  }
-  renderClosedReview(slot, f);
   document.body.appendChild(root);
   document.body.classList.add('is-exam-locked', 'is-exam-closed');
   closedRoot = root;
   lockedHash = location.hash;
-  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    root.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], {
-      duration: 280, easing: 'cubic-bezier(.22,.7,.25,1)',
-    });
-  }
+  animateClosedStamp(root, perfil()?.grade || perfil()?.ciclo || 'R2');
 }
 
-/** «Tu repaso personalizado» dentro de la pantalla de sesión cerrada (solo temas de sus errores). */
-async function renderClosedReview(slot, f) {
-  try {
-    const m = await import('./exam-review.js?v=20261208a');
-    let rec = m.loadReview(f.id, f.sessionId);
-    if (!rec && pendingReview) rec = await pendingReview;
-    if (!rec || rec.sessionId !== f.sessionId) {
-      // Entregó en otro dispositivo: el servidor da la clave y sus respuestas ya selladas
-      try {
-        const r = await apiPost({ action: 'review', id: f.id, name: f.name, sessionId: f.sessionId, browser: BROWSER });
-        const rv = r?.review;
-        if (rv?.questions?.length) {
-          const items = [];
-          const all = [];
-          rv.questions.forEach((q, i) => {
-            const k = rv.key?.[i];
-            if (!Number.isInteger(k)) return;
-            all.push({ stem: q.stem, right: q.options[k] });
-            const pk = rv.picks?.[i];
-            if (pk !== k) items.push({ n: i + 1, stem: q.stem, picked: Number.isInteger(pk) ? q.options[pk] : 'Sin responder', right: q.options[k] });
-          });
-          rec = m.buildReview({ residentId: f.id, sessionId: f.sessionId, title: f.topic, items, allQuestions: all });
-        }
-      } catch {}
-    }
-    if (!slot.isConnected) return;
-    if (!rec) { slot.innerHTML = ''; return; }
-    slot.innerHTML = m.reviewSectionHTML(rec, { locked: true });
-    slot.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-bo-review-open]');
-      if (b) m.openTopicReader(rec.items[Number(b.dataset.boReviewOpen)], { allowNavigate: false });
-    });
-  } catch {
-    if (slot.isConnected) slot.innerHTML = '';
-  }
-}
 
 function hideClosedScreen() {
   if (!closedRoot) return;
@@ -331,7 +267,7 @@ function hideClosedScreen() {
   document.body.classList.remove('is-exam-closed');
   if (!lockdownRoot && !blockedRoot) document.body.classList.remove('is-exam-locked');
   lockedHash = '';
-  try { history.replaceState(null, '', '#/inicio'); } catch {}
+  try { history.replaceState(null, '', '#/espera'); } catch {}
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
@@ -358,11 +294,6 @@ async function confirmPendingDelivery(f) {
         grade.textContent = `Calificación: ${f.pct}%`;
         status.after(grade);
       }
-    }
-    const slot = closedRoot?.querySelector('.bo-closed-review');
-    if (slot && !slot.querySelector('[data-bo-review-open]')) {
-      pendingReview = null;
-      renderClosedReview(slot, f);
     }
   } catch {}
 }
@@ -408,7 +339,7 @@ export function initExamLockdownMonitor() {
   // Píldora flotante en modo exploración para que el R2 vea quién es o pueda cambiar de tarjeta antes del examen
   const ensureExplorePill = (examActive) => {
     const inGate = Boolean(document.getElementById('boot-gate')) || document.body.classList.contains('is-landing');
-    if (isOnAdscritoView() || (examActive && !hasReview(effectiveResident().id)) || inGate) {
+    if (isOnAdscritoView() || examActive || inGate) {
       if (pillEl) pillEl.hidden = true;
       return;
     }
@@ -417,13 +348,8 @@ export function initExamLockdownMonitor() {
       pillEl.className = 'bo-explore-pill mono';
       document.body.appendChild(pillEl);
       pillEl.addEventListener('click', (e) => {
-        if (e.target.closest('[data-bo-myerrors]')) {
-          import('./exam-review.js?v=20261208a').then((m) => m.openMyErrors(effectiveResident().id)).catch(() => {});
-          return;
-        }
         if (e.target.closest('[data-bo-switch]')) {
           sessionStorage.removeItem(BOOT_KEY);
-          sessionStorage.removeItem('calot:booted');
           location.hash = '#/';
           location.reload();
           return;
@@ -453,7 +379,6 @@ export function initExamLockdownMonitor() {
     pillEl.innerHTML = `
       <span>${esc(p.grade || p.ciclo || '')} · <b>${esc(p.name)}</b> · Exploración activa</span>
       ${BROWSER.allowed ? '' : `<span class="bo-pill-warn">${esc(BROWSER.name)}: para el examen usa Safari (iPhone) o Chrome (Android)</span>`}
-      ${hasReview(p.id) ? '<button type="button" class="bo-pill-btn mono" data-bo-myerrors style="border-color:rgba(255,196,92,.55);color:#ffd9a0">Mis errores del examen</button>' : ''}
       <button type="button" class="bo-pill-btn mono" data-bo-switch>Cambiar de perfil</button>
       <button type="button" class="bo-pill-btn mono" data-bo-docente style="border-color:rgba(255,58,82,.55);color:#ff8096">Control Docente (HE)</button>
     `;
@@ -469,7 +394,7 @@ export function initExamLockdownMonitor() {
       if (fc) {
         let exam0 = null;
         try {
-          const r0 = await fetch(ENDPOINT, { cache: 'no-store' });
+          const r0 = await fetch(`${ENDPOINT}?grade=${encodeURIComponent(perfil()?.grade || '')}`, { cache: 'no-store' });
           if (r0.ok) {
             const j0 = await r0.json();
             exam0 = j0?.exam || null;
@@ -523,6 +448,11 @@ export function initExamLockdownMonitor() {
       const examTarget = exam?.targetGrade || 'ALL';
       const examForMe = Boolean(exam?.active) && (examTarget === 'ALL' || examTarget === myGrade);
       showDocenteMessages(exam?.msgs, p.id, Number(res?.serverNow) || Date.now());
+      // Llegó tarde y la Dra. ya cerró el acceso: se le avisa una sola vez
+      if (exam?.entryShut && entryShutFor !== exam.sessionId) {
+        entryShutFor = exam.sessionId;
+        toast('El examen ya empezó y la Dra. Hernández cerró el acceso. Si es un error, avísele.');
+      }
       // Ya entregó en otro dispositivo (o en éste): el servidor lo sabe → sesión cerrada
       if (!isAdscrito() && examForMe && me?.state === 'entregado' && exam.sessionId && exam.sessionId !== 'lobby-inicial'
         && !exam.released?.[p.id] && !lockdownRoot) {
@@ -665,14 +595,14 @@ function launchBlockedScreen(exam, p) {
   const link = `${location.origin}${location.pathname}`;
   root.innerHTML = `
     <div class="nx-film bo-takeover-stage">
-      <div class="bo-takeover-badge mono">PROTOCOLO BLACK OPS · NAVEGADOR NO PERMITIDO</div>
+      <div class="bo-takeover-badge mono">Anfiteatro: este navegador no está permitido</div>
       <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || p.grade || '')}</span>
-      <h1>CAMBIA DE <em>NAVEGADOR</em></h1>
+      <h1>Cambia de <em>navegador</em></h1>
       <p class="bo-takeover-lead">Este examen solo se puede presentar en <b>Safari (iPhone)</b> o <b>Chrome (Android)</b>. Copia el link y ábrelo ahí.</p>
       <div class="bo-takeover-rules mono">
-        <div><span>RESIDENTE</span><b>${esc(p.name)} (${esc(p.grade || p.ciclo || '')})</b></div>
-        <div><span>DETECTADO</span><b class="bo-browser-bad">${esc(BROWSER.label)}</b></div>
-        <div><span>EXAMEN</span><b>${esc(exam.topicLabel || 'Cirugía General')}</b></div>
+        <div><span>Residente</span><b>${esc(p.name)} (${esc(p.grade || p.ciclo || '')})</b></div>
+        <div><span>Detectado</span><b class="bo-browser-bad">${esc(BROWSER.label)}</b></div>
+        <div><span>Examen</span><b>${esc(exam.topicLabel || 'Cirugía General')}</b></div>
       </div>
       ${BROWSER.reason ? `<p class="muted mono" style="margin:0;font-size:12px">${esc(BROWSER.reason)}</p>` : ''}
       <div class="bo-blocked-link mono">${esc(link)}</div>
@@ -720,8 +650,10 @@ function wrapLines(ctx, text, maxW) {
   return out.length ? out : [''];
 }
 
+// Texto de cada canvas: vive aquí, fuera de la página, para que ningún script o extensión lo lea del elemento
+const CANVAS_TEXT = new WeakMap();
 function paintTextCanvas(canvas) {
-  const text = canvas._boText;
+  const text = CANVAS_TEXT.get(canvas);
   if (text == null) return;
   const host = canvas.parentElement;
   if (!host) return;
@@ -756,83 +688,25 @@ function paintAllCanvases(scope) {
    ------------------------------------------------------------------ */
 const PREVIEW_KEY = 'bo:docente-preview';
 
-function runLockIntro(root, timers, resuming) {
-  const seal = root.querySelector('[data-bo-seal]');
-  const rules = root.querySelector('[data-bo-rules]');
-  if (resuming) return Promise.resolve();
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) {
-    seal.hidden = true;
-    rules.hidden = false;
-  }
-  const bar = rules.querySelector('progress');
-  const count = rules.querySelector('[data-bo-count]');
-  boSfx('lockSeal');
-  return new Promise((resolve) => {
-    const showRules = async () => {
-      if (!root.isConnected) return;
-      if (!reduced) await nxSwap(seal, rules);
-      if (!root.isConnected) return;
-      const start = performance.now();
-      const duration = 4500;
-      const tick = () => {
-        const elapsed = Math.min(duration, performance.now() - start);
-        bar.value = elapsed;
-        const seconds = Math.ceil((duration - elapsed) / 1000);
-        count.textContent = seconds ? `Primera pregunta en ${seconds} s` : 'Abriendo la primera pregunta…';
-      };
-      tick();
-      timers.tick = setInterval(tick, 80);
-      timers.done = setTimeout(() => {
-        clearInterval(timers.tick);
-        tick();
-        resolve();
-      }, duration);
-    };
-    timers.seal = setTimeout(showRules, reduced ? 0 : 2340);
+function runLockIntro(root, timers, resuming, meta = {}) {
+  return playExamLaunchCine(root, {
+    grade: meta.grade || root.dataset?.g || 'R2',
+    ini: meta.ini || 'DR',
+    topic: meta.topic || 'Cirugía General',
+    rules: meta.rules || [],
+    timers,
+    resuming,
   });
 }
 
 function showScoreReveal(root, { pct, correct, total, name, confirmed }, onDone) {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  root.innerHTML = `
-    <section class="nx-film nx-score" aria-label="Resultado del examen">
-      <p class="nx-lbl">Black Ops · Entrega</p>
-      <h2>${confirmed ? 'Examen entregado' : 'Respuestas guardadas'}</h2>
-      <p>${esc(name)}</p>
-      <p class="nx-score-value" data-bo-score>${pct == null ? 'Por confirmar' : reduced ? `${pct}%` : '0%'}</p>
-      ${pct == null ? '<p>Esperando la confirmación de la calificación.</p>' : `<p>${correct} de ${total} aciertos</p>`}
-      <button class="nx-btn" type="button" data-bo-view-review>${confirmed ? 'Ver repaso' : 'Ver estado'}</button>
-    </section>`;
-  root.classList.add('is-score');
-  const value = root.querySelector('[data-bo-score]');
-  const button = root.querySelector('[data-bo-view-review]');
-  const start = performance.now();
-  let frame = 0;
-  let timer;
-  const finish = () => {
-    clearTimeout(timer);
-    cancelAnimationFrame(frame);
-    if (root.isConnected) onDone();
-  };
-  button.addEventListener('click', finish, { once: true });
-  button.focus({ preventScroll: true });
-  if (!reduced && pct != null) {
-    const tick = (now) => {
-      if (!root.isConnected) return;
-      const k = Math.min(1, (now - start) / 1800);
-      value.textContent = `${Math.round(pct * (1 - (1 - k) ** 3))}%`;
-      if (k < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-  }
-  boSfx('scoreReveal', pct);
-  timer = setTimeout(finish, 3200);
+  const grade = root.dataset?.g || perfil()?.grade || 'R2';
+  playScoreRevealCine(root, { pct, correct, total, name, confirmed, grade }, onDone);
 }
 
 function strikeRuleText(exam) {
   if (exam.strictMode === '1strike') return 'La 1.ª salida de pantalla bloquea tu examen';
-  if (exam.strictMode === 'warn') return 'Cada salida de pantalla queda registrada con su tiempo';
+  if (exam.strictMode === 'warn' || exam.strictMode === 'silent') return 'Cada salida de pantalla queda registrada con su tiempo';
   return 'A la 2.ª salida de pantalla tu examen se bloquea';
 }
 
@@ -842,8 +716,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   document.body.classList.add('is-exam-locked');
   lockedHash = location.hash;
   try {
-    const aiDrawer = document.getElementById('calot-ai-drawer');
-    if (aiDrawer) aiDrawer.hidden = true;
     document.getElementById('modal')?.classList.remove('open');
     document.getElementById('fab-menu')?.classList.remove('open');
   } catch {}
@@ -875,8 +747,8 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     ${canReturnToDocente ? '<button type="button" class="nx-btn bo-back-docente" data-bo-back-docente>Volver al panel docente</button>' : ''}
     ${resuming ? '' : `<div class="nx-lock-intro" data-bo-intro>
       <section class="nx-film nx-lock-sheet" data-bo-seal>
-        <p class="nx-lbl">Black Ops · ${esc(grade)}</p>
-        <span class="nx-mono nx-halo" aria-hidden="true">${esc(p.ini || grade)}</span>
+        <p class="nx-lbl">Anfiteatro · ${esc(grade)}</p>
+        <span class="ax-seal-art" aria-hidden="true">${gradeSeal(grade, { size: 150, text: p.ini || grade, cls: 'ax-seal' })}</span>
         <h1>Evaluación en curso</h1>
         <p>La Dra. Araceli Hernández Vargas inició tu examen.</p>
       </section>
@@ -898,9 +770,15 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearTimeout(introTimers.seal);
     clearTimeout(introTimers.done);
     clearInterval(introTimers.tick);
+    introTimers.cineCleanup?.();
   };
   root._cleanup = clearIntro;
-  const introDone = runLockIntro(root, introTimers, resuming);
+  const introDone = runLockIntro(root, introTimers, resuming, {
+    grade,
+    ini: p.ini || grade,
+    topic: exam.topicLabel || 'Cirugía General',
+    rules,
+  });
 
   root.querySelector('[data-bo-back-docente]')?.addEventListener('click', () => {
     closeLockdownOverlay();
@@ -914,11 +792,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   if (isCustom) {
     // Examen cargado por la docente: el servidor manda enunciados e incisos SIN la respuesta correcta
     let list = null;
-    let testKey = null; // solo llega en modo de prueba (TEST_ALWAYS_A)
     for (let tries = 0; tries < 40 && root.isConnected && !list; tries++) {
       try {
         const r = await apiPost({ action: 'questions', id: p.id, name: p.name, sessionId: exam.sessionId, browser: BROWSER });
-        if (Array.isArray(r?.questions) && r.questions.length) { list = r.questions; testKey = Array.isArray(r.testKey) ? r.testKey : null; }
+        if (Array.isArray(r?.questions) && r.questions.length) list = r.questions;
       } catch {}
       if (!list) await new Promise((res) => setTimeout(res, 1500));
     }
@@ -928,26 +805,38 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       activeSessionId = null;
       return;
     }
-    const order = seededShuffle(list.map((_, i) => i), `${seedStr}:questions`);
+    const order = examOrderFor(exam.sessionId, p.id, list.length, list);
     qs = order.map((orig) => {
       const q = list[orig];
-      const key = testKey && TEST_ALWAYS_A.includes(p.id) ? testKey[orig] : null;
-      const opts = orderOptions(q.options.map((txt, i) => ({ txt, i })), `${seedStr}:opts:${orig}`, key != null, (o) => o.i === key);
-      return { orig, stem: q.stem, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
+      const caso = caseOf(list, orig);
+      // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
+      const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length);
+      const opts = oo.map((i) => ({ txt: q.options[i], i }));
+      return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };
     });
   } else {
-    qs = await buildQuestionPool(exam.topic, exam.questionCount || 15, seedStr, TEST_ALWAYS_A.includes(p.id));
+    // Ya no hay banco predeterminado: sin examen cargado no hay preguntas
+    toast('Este examen no tiene preguntas cargadas. Avisa a la Dra. Hernández.');
+    closeLockdownOverlay();
+    activeSessionId = null;
+    return;
   }
   if (!root.isConnected) return;
   const examStage = root.querySelector('[data-bo-exam]');
   const cheatModal = root.querySelector('[data-bo-cheat]');
   const N = qs.length;
+  const finalMode = !exam.test;
+  const hintsEnabled = finalMode && grade === 'R2' && exam.answerHints === true;
+  let hintReady = false;
+  let feedbackRun = 0;
+  let answerHold;
 
   // ---- Estado del examen (persistido en el dispositivo para sobrevivir recargas) ----
   const st = {
     started: false,
     answers: Array(N).fill(null), // { i, ts }
     flags: Array(N).fill(false),
+    secs: Array(N).fill(0), // segundos en cada pregunta
     qIdx: 0,
     events: [],
     pending: null, // { since, q } mientras la pestaña está oculta / recargando
@@ -956,6 +845,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
   if (!Array.isArray(st.answers) || st.answers.length !== N) st.answers = Array(N).fill(null);
   if (!Array.isArray(st.flags) || st.flags.length !== N) st.flags = Array(N).fill(false);
+  if (!Array.isArray(st.secs) || st.secs.length !== N) st.secs = Array(N).fill(0);
   st.qIdx = Math.max(0, Math.min(N - 1, Number(st.qIdx) || 0));
   const persist = () => saveLocal(exam.sessionId, p.id, st);
 
@@ -971,8 +861,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   const countedEvents = () => st.events.filter((e) => COUNTED.has(e.k));
   const strikesCount = () => countedEvents().length;
-  const limit = exam.strictMode === '1strike' ? 1 : exam.strictMode === '2strikes' ? 2 : 999;
-  const isLockedByCheat = () => serverLocked || (strikesCount() - pardoned >= limit);
+  // El modo lo decide la Dra. y puede cambiarlo en pleno examen: se lee del servidor en cada pulso
+  const limit = () => (exam.strictMode === '1strike' ? 1 : exam.strictMode === '2strikes' ? 2 : 999);
+  const silent = () => exam.strictMode === 'silent';
+  const isLockedByCheat = () => serverLocked || (strikesCount() - pardoned >= limit());
   const correctCount = () => st.answers.reduce((a, ans, i) => a + (ans && ans.i === qs[i]?.answer ? 1 : 0), 0);
   const answeredCount = () => st.answers.filter(Boolean).length;
   const curQ = () => st.qIdx + 1; // número que ve el residente
@@ -985,12 +877,20 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     return out;
   };
 
+  // Tiempo por pregunta en el orden original del Word
+  const times = () => {
+    const out = Array(N).fill(0);
+    st.secs.forEach((t, i) => { const o = isCustom && qs[i]?.orig != null ? qs[i].orig : i; out[o] = Math.round(t || 0); });
+    return out;
+  };
+
   const payload = () => ({
     sessionId: exam.sessionId,
     qIndex: st.qIdx,
     qTotal: N,
     answered: answeredCount(),
     ...(isCustom ? { picks: picks() } : { correct: correctCount() }),
+    times: times(),
     events: st.events.slice(-80),
   });
   root._payload = () => (st.started ? payload() : { sessionId: exam.sessionId });
@@ -1010,7 +910,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (wasLocked && !nowLocked) {
       cheatModal.hidden = true;
       toast('La Dra. Hernández desbloqueó tu examen. Continúa.');
-      boSfx('examUnlock');
+      if (exam.exitSound !== false) boSfx('examUnlock');
     } else if (!wasLocked && nowLocked) {
       renderCheatWarning();
     }
@@ -1025,11 +925,10 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
 
   // ---- Detección de salidas, parpadeos, recargas e interrupciones ----
   const registerExit = (kind, sec, q, why, d) => {
-    // Modo prueba con varias pestañas: cambiar de pestaña no se castiga
-    if (TEST_MULTI_TAB && COUNTED.has(kind)) { why = `${EXIT_VERB[kind] || kind} · ${why} · modo prueba (no cuenta)`; kind = 'pestana'; }
     addEvent({ k: kind, q, d, s: sec, why });
     if (COUNTED.has(kind)) {
-      boSfx('examWarn');
+      // Sin aviso: no suena ni aparece nada; la Dra. igual recibe la alerta y el registro
+      if (!silent() && exam.exitSound !== false) boSfx('examWarn');
       updateHud();
       renderCheatWarning();
     }
@@ -1039,9 +938,14 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const onVisibility = () => {
     if (!examRunning) return;
     if (document.hidden) {
+      veil(true);
+      // Si el audio se cortó justo antes por salir de la app, ya cuenta como salida de pestaña
+      if (assistSince && Date.now() - assistSince < 2000) assistSince = 0;
       sawHiddenSinceBlur = true;
       if (!st.pending) { st.pending = { since: Date.now(), q: origQ(), d: curQ() }; persist(); }
     } else if (st.pending) {
+      backAt = Date.now();
+      if (document.hasFocus()) veil(false);
       const sec = (Date.now() - st.pending.since) / 1000;
       const { q, d } = st.pending;
       st.pending = null;
@@ -1056,20 +960,193 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     persist();
   };
 
+  // Gemini, Círculo para buscar, capturas o paneles encima: la página pierde el foco aunque siga visible.
+  // La pregunta se tapa al instante (lo que el asistente «lea» es la tapa) y, si dura, cuenta como salida.
+  let arming = false; // al empezar, la pregunta espera el primer toque (sin toque no arranca la vigilancia de audio)
+  const veil = (on) => {
+    if (!examStage) return;
+    on = on || arming;
+    examStage.classList.toggle('is-arming', arming);
+    examStage.classList.toggle('is-veiled', on);
+    root.classList.toggle('is-veiled', on);
+  };
   const onWindowBlur = () => {
     if (!examRunning) return;
+    veil(true);
     blurSince = Date.now();
     sawHiddenSinceBlur = document.hidden;
   };
   const onWindowFocus = () => {
+    veil(false);
     if (!examRunning || !blurSince) return;
     const sec = (Date.now() - blurSince) / 1000;
     blurSince = 0;
-    if (!sawHiddenSinceBlur && sec >= 0.8) {
-      addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: 'Perdió el foco sin salir (algo se abrió encima)' });
-      syncNow();
-    }
+    if (sawHiddenSinceBlur) return; // ya se registró como salida de pestaña
+    if (Date.now() < askingMicUntil) return; // fue el aviso de permiso del micrófono
+    if (sec >= ASSIST_SEC) registerExit('salida', sec, origQ(), 'Abrió algo encima del examen (asistente como Gemini, Círculo para buscar o captura)', curQ());
+    else if (sec >= 0.8) { addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: 'Perdió el foco un momento (algo se abrió encima)' }); syncNow(); }
   };
+  // Respaldo: algunos teléfonos no avisan el cambio de foco; se revisa 4 veces por segundo
+  const focusTick = setInterval(() => {
+    if (!examRunning) return;
+    const has = document.hasFocus();
+    if (!has && !blurSince) onWindowBlur();
+    else if (has && blurSince) onWindowFocus();
+  }, 250);
+
+  // Siri y Gemini: el teléfono les da el audio y el micrófono a ellos y se los quita a la página.
+  // Tres señales, porque cada teléfono y versión se comporta distinto:
+  //  1 · Un sonido casi inaudible en reproducción: el sistema lo pausa cuando abre el asistente
+  //      (una notificación solo baja el volumen, no lo pausa).
+  //  2 · Un audio silencioso del navegador que pasa a «interrumpido».
+  //  3 · El micrófono abierto (no se graba nada): se silencia o se corta cuando el asistente escucha.
+  // Si cualquiera salta con la pantalla a la vista, se tapa la pregunta y al volver cuenta como salida.
+  let assistSince = 0;
+  let assistWhy = '';
+  let backAt = 0; // al volver a la app el audio tarda en reanudar: eso no es un asistente
+  let askingMicUntil = 0; // mientras el teléfono pide permiso del micrófono, perder el foco no cuenta
+  let stopping = false;
+  const startAssist = (why) => {
+    if (stopping || !examRunning || document.hidden || assistSince || Date.now() - backAt < 2500) return;
+    assistSince = Date.now();
+    assistWhy = why;
+    veil(true);
+  };
+  const endAssist = () => {
+    if (!assistSince) return;
+    const sec = (Date.now() - assistSince) / 1000;
+    assistSince = 0;
+    if (!blurSince && !document.hidden) veil(false);
+    if (examRunning && sec >= 0.5) registerExit('salida', sec, origQ(), `Abrió Siri, Gemini u otro asistente encima del examen (${assistWhy})`, curQ());
+  };
+
+  // 1 · Sonido casi inaudible (−90 dB), en bucle
+  let hum = null;
+  const humURL = (() => {
+    const rate = 8000; const n = rate; const buf = new ArrayBuffer(44 + n * 2); const v = new DataView(buf);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  })();
+  const armHum = () => {
+    try {
+      if (!hum) {
+        hum = new Audio(humURL);
+        hum.loop = true;
+        hum.playsInline = true;
+        hum.setAttribute('playsinline', '');
+        hum.addEventListener('pause', () => { if (!hum.ended) startAssist('se pausó el sonido'); });
+        hum.addEventListener('playing', endAssist);
+        if ('mediaSession' in navigator) {
+          try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Examen en curso', artist: 'Anfiteatro' }); } catch {}
+        }
+      }
+      if (hum.paused) hum.play().catch(() => {});
+    } catch { /* sin audio */ }
+  };
+
+  // 2 · Audio silencioso del navegador
+  let sentinel = null;
+  const onSentinel = () => {
+    if (!sentinel) return;
+    if (sentinel.state === 'running') { endAssist(); return; }
+    startAssist('se interrumpió el audio');
+  };
+  const armSentinel = () => {
+    try {
+      if (!sentinel) {
+        // En iPhone, «playback» hace que Siri sí interrumpa este audio
+        // Sin micrófono, «playback» hace que Siri sí interrumpa este audio (con «playback» Safari no deja pedir el micrófono)
+        try { if (navigator.audioSession && micFailed) navigator.audioSession.type = 'playback'; } catch {}
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        sentinel = new AC();
+        const osc = sentinel.createOscillator();
+        const gain = sentinel.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(sentinel.destination);
+        osc.start();
+        sentinel.onstatechange = onSentinel;
+      }
+      if (sentinel.state !== 'running') sentinel.resume().then(onSentinel, () => {});
+    } catch { /* sin audio */ }
+  };
+
+  // 3 · Micrófono abierto, sin grabar: solo se vigila si alguien más lo toma
+  let mic = null;
+  let micAsked = false;
+  let micFailed = false;
+  let micTick = 0;
+  let zeroSince = 0;
+  let heardOnce = false;
+  const armMic = () => {
+    if (micAsked || !navigator.mediaDevices?.getUserMedia) return;
+    micAsked = true;
+    askingMicUntil = Date.now() + 20000;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .then((stream) => {
+        askingMicUntil = Date.now() + 1500;
+        if (stopping) { stream.getTracks().forEach((t) => t.stop()); return; }
+        mic = stream;
+        const track = stream.getAudioTracks()[0];
+        if (!track) return;
+        track.addEventListener('mute', () => startAssist('el asistente tomó el micrófono'));
+        track.addEventListener('unmute', endAssist);
+        track.addEventListener('ended', () => startAssist('se cortó el micrófono'));
+        // Android: el micrófono no avisa, pero entrega silencio digital perfecto mientras el asistente escucha
+        try {
+          if (!sentinel) armSentinel();
+          const an = sentinel.createAnalyser();
+          an.fftSize = 512;
+          sentinel.createMediaStreamSource(stream).connect(an);
+          const data = new Float32Array(an.fftSize);
+          micTick = setInterval(() => {
+            if (!examRunning || document.hidden || sentinel.state !== 'running') { zeroSince = 0; return; }
+            an.getFloatTimeDomainData(data);
+            let peak = 0;
+            for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+            if (peak > 0) {
+              heardOnce = true;
+              zeroSince = 0;
+              if (assistSince && assistWhy === 'el micrófono quedó en silencio total') endAssist();
+            } else if (heardOnce) {
+              if (!zeroSince) zeroSince = Date.now();
+              else if (Date.now() - zeroSince > 900) startAssist('el micrófono quedó en silencio total');
+            }
+          }, 250);
+        } catch { /* sin análisis: quedan los avisos de mute */ }
+      })
+      .catch(() => {
+        askingMicUntil = Date.now() + 1500;
+        micFailed = true;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+        addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: 0, why: 'No dio permiso del micrófono' });
+        syncNow();
+      });
+  };
+
+  // Cada toque mantiene todo vivo (el teléfono solo deja arrancar audio y micrófono con un toque)
+  const onTouchArm = () => {
+    if (!examRunning) return;
+    if (arming) {
+      arming = false;
+      veil(Boolean(blurSince) || document.hidden);
+    }
+    if (assistSince) {
+      const audioOk = (!hum || !hum.paused) && (!sentinel || sentinel.state === 'running');
+      const micOk = !mic || mic.getAudioTracks().every((t) => !t.muted && t.readyState === 'live');
+      if (audioOk && micOk && assistWhy !== 'el micrófono quedó en silencio total') endAssist();
+    }
+    armMic(); // primero el micrófono: en iPhone, el audio arrancado antes impide pedirlo
+    armHum();
+    armSentinel();
+  };
+  document.addEventListener('pointerdown', onTouchArm, true);
+  document.addEventListener('touchend', onTouchArm, true);
 
   // Cambio grande del área visible: típico cuando se abre un panel de IA o pantalla dividida
   const vv = window.visualViewport;
@@ -1090,10 +1167,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const shrunk = dh > 0.18 || dw > 0.15;
     if (shrunk && !vpSince) {
       vpSince = Date.now();
+      veil(true);
       vpWhy = dw > 0.15 ? 'Pantalla dividida / ventana más angosta' : 'Área visible reducida (panel encima)';
     } else if (!shrunk && vpSince) {
       const sec = (Date.now() - vpSince) / 1000;
       vpSince = 0;
+      if (!blurSince) veil(false);
       if (sec >= 0.8) {
         addEvent({ k: 'interrupcion', q: origQ(), d: curQ(), s: sec, why: vpWhy });
         syncNow();
@@ -1121,26 +1200,15 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   vv?.addEventListener('resize', onViewport);
 
   // Bloquear copiar, pegar, seleccionar y clic derecho durante el examen
-  const blockEvent = (e) => { if (examRunning) e.preventDefault(); };
-  document.addEventListener('contextmenu', blockEvent, true);
-  document.addEventListener('copy', blockEvent, true);
-  document.addEventListener('cut', blockEvent, true);
-  document.addEventListener('selectstart', blockEvent, true);
-  const blockShortcuts = (e) => {
-    if (!examRunning) return;
-    const k = String(e.key || '').toLowerCase();
-    if (e.key === 'F12' || ((e.metaKey || e.ctrlKey) && ['c', 'v', 'x', 'a', 'f', 'p', 'u', 's', 'k'].includes(k))) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-  document.addEventListener('keydown', blockShortcuts, true);
+  // Copiar, pegar, menú, arrastrar, imprimir y atajos (con sus límites explicados en exam-guard.js)
+  const removeGuard = installExamGuard(() => examRunning);
 
   // ---- UI ----
   const lastCountedEvent = () => countedEvents().slice(-1)[0] || null;
 
   const renderCheatWarning = () => {
     if (!cheatModal) return;
+    if (silent() && !isLockedByCheat()) { cheatModal.hidden = true; return; }
     const n = strikesCount();
     const last = lastCountedEvent();
     const lastTxt = last
@@ -1150,18 +1218,18 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card is-locked">
-          <span class="bo-cheat-tag mono">EXAMEN BLOQUEADO POR SISTEMA ANTI-TRAMPA</span>
+          <span class="bo-cheat-tag mono">Examen bloqueado por salir de la pantalla</span>
           <h2>Se detectó salida de la aplicación</h2>
           <p>Acumulaste <b>${n} ${n === 1 ? 'salida' : 'salidas'}</b> de pantalla${lastTxt ? ` (última: ${lastTxt})` : ''}.</p>
           <p class="muted">Tu pantalla ha quedado bloqueada y se notificó en vivo al monitor de la <b>Dra. Araceli Hernández Vargas</b>. Espera a que autorice tu desbloqueo desde su panel.</p>
-          <div class="bo-cheat-pulse mono">ESPERANDO AUTORIZACIÓN DOCENTE EN LÍNEA…</div>
+          <div class="bo-cheat-pulse mono">Esperando que la Dra. Hernández te autorice…</div>
         </div>
       `;
     } else if (last) {
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card">
-          <span class="bo-cheat-tag mono">ALERTA ANTI-TRAMPA · FALTA REGISTRADA (${n})</span>
+          <span class="bo-cheat-tag mono">Saliste de la pantalla: falta registrada (${n})</span>
           <h2>No salgas de la pantalla del examen</h2>
           <p>Se registró que ${esc(lastTxt)}. El incidente ya quedó registrado en el monitor en vivo de la Dra. Hernández.</p>
           <p class="muted">${exam.strictMode === 'warn' ? 'Cada salida queda grabada en tu reporte final.' : 'En la siguiente salida tu examen se bloqueará automáticamente.'}</p>
@@ -1172,6 +1240,12 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   root._syncRemoteMe = (remoteExam, remoteMe) => {
+    if (remoteExam && remoteExam.sessionId === exam.sessionId) {
+      const changed = remoteExam.strictMode !== exam.strictMode;
+      if (remoteExam.strictMode) exam.strictMode = remoteExam.strictMode;
+      if (typeof remoteExam.exitSound === 'boolean') exam.exitSound = remoteExam.exitSound;
+      if (changed) { updateHud(); if (silent() && !isLockedByCheat() && cheatModal) cheatModal.hidden = true; }
+    }
     if (!remoteMe) return;
     if (remoteMe.state === 'entregado' && !root.dataset.submitting) {
       finishAndEvaluate(true);
@@ -1194,6 +1268,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const n = strikesCount();
     el.textContent = `Salidas: ${n}`;
     el.classList.toggle('is-warn', n > 0);
+    el.hidden = silent();
   };
 
   const mapHTML = () => qs.map((_, i) => {
@@ -1218,11 +1293,11 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       <div class="bo-exam-shell">
         <header class="bo-exam-head">
           <div>
-            <span class="mono bo-exam-kicker">Examen departamental ${esc(grade)} · ${esc(exam.topicLabel || 'CIRUGÍA GENERAL')}</span>
+            <span class="mono bo-exam-kicker">Examen departamental ${esc(grade)} · ${esc(exam.topicLabel || 'Cirugía General')}</span>
             <h2>${esc(p.name)} <small class="mono muted">· Reactivo ${st.qIdx + 1} de ${N}</small></h2>
           </div>
           <div class="bo-exam-meta mono">
-            <span class="bo-exam-strikes ${n > 0 ? 'is-warn' : ''}" data-bo-strikes>Salidas: ${n}</span>
+            <span class="bo-exam-strikes ${n > 0 ? 'is-warn' : ''}" data-bo-strikes${silent() ? ' hidden' : ''}>Salidas: ${n}</span>
             <span class="bo-exam-timer" data-bo-timer>${timeText}</span>
           </div>
         </header>
@@ -1236,7 +1311,13 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
             <span>Pregunta ${st.qIdx + 1}</span>
             <button type="button" class="bo-flag-btn ${st.flags[st.qIdx] ? 'is-on' : ''}" data-bo-flag aria-pressed="${st.flags[st.qIdx] ? 'true' : 'false'}">${st.flags[st.qIdx] ? 'Marcada para revisar' : 'Marcar para revisar'}</button>
           </div>
-          <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
+          ${q.caso ? `<section class="bo-q-case" aria-label="Caso clínico">
+            <p class="mono">Caso clínico (las siguientes preguntas son sobre este paciente)</p>
+            <canvas class="bo-text-canvas" data-bo-text data-bo-case data-lh="1.55" role="img" aria-label="Caso clínico"></canvas>
+            ${q.caso.img ? `<figure class="bo-q-img"><img src="/api/examen?img=${encodeURIComponent(q.caso.img)}" alt="Imagen del caso" loading="eager" draggable="false" data-bo-qimg></figure>` : ''}
+          </section>` : ''}
+          <canvas class="bo-question-stem bo-text-canvas" data-bo-text data-bo-stem data-lh="1.6" role="img" aria-label="Enunciado de la pregunta"></canvas>
+          ${q.img ? `<figure class="bo-q-img"><img src="/api/examen?img=${encodeURIComponent(q.img)}" alt="Imagen de la pregunta" loading="eager" draggable="false" data-bo-qimg></figure>` : ''}
           <div class="bo-options-list" role="radiogroup" aria-label="Opciones de respuesta">
             ${q.options.map((_, idx) => `
               <button type="button" class="bo-opt-btn ${chosen === idx ? 'is-chosen' : ''}" data-bo-opt="${idx}" role="radio" aria-checked="${chosen === idx ? 'true' : 'false'}" aria-label="Opción ${LETTERS[idx]}">
@@ -1245,6 +1326,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
               </button>
             `).join('')}
           </div>
+          ${hintsEnabled ? `<span hidden data-bo-hints></span>${hintReady ? '' : `<details><summary>Activar pista R2</summary><label>Invitación <input type="password" data-bo-hint-invite autocomplete="off" maxlength="32"></label> <button type="button" data-bo-hint-claim>Activar</button><span role="status" data-bo-hint-status></span></details>`}` : ''}
         </article>
 
         <div class="bo-nav-row">
@@ -1254,14 +1336,25 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
         <button type="button" class="btn btn-glow lg bo-submit-btn" data-bo-review>Entregar examen (${answered}/${N} contestadas)</button>
 
         <footer class="bo-exam-foot mono muted">
-          <span>Sin pistas · Selección de texto deshabilitada</span>
+          <span>${finalMode ? 'Toque: guardar y avanzar' : 'Sin pistas · Selección de texto deshabilitada'}</span>
           <span>Vigilancia en vivo: Dra. Araceli Hernández Vargas</span>
         </footer>
       </div>
     `;
-    const canvases = examStage.querySelectorAll('canvas[data-bo-text]');
-    canvases[0]._boText = q.stem;
-    q.options.forEach((opt, i) => { canvases[i + 1]._boText = opt; });
+    const caseCanvas = examStage.querySelector('canvas[data-bo-case]');
+    if (caseCanvas) CANVAS_TEXT.set(caseCanvas, q.caso.text);
+    CANVAS_TEXT.set(examStage.querySelector('canvas[data-bo-stem]'), q.stem);
+    examStage.querySelectorAll('.bo-opt-btn canvas[data-bo-text]').forEach((c, i) => { CANVAS_TEXT.set(c, q.options[i]); });
+    // Si la red del hospital corta la imagen, se vuelve a pedir (hasta 4 veces)
+    examStage.querySelectorAll('img[data-bo-qimg]').forEach((im) => {
+      let tries = 0;
+      im.addEventListener('error', () => {
+        if (tries >= 4 || !im.isConnected) return;
+        tries += 1;
+        const base = im.src.replace(/&r=\d+$/, '');
+        setTimeout(() => { if (im.isConnected) im.src = `${base}&r=${tries}`; }, 700 * tries);
+      });
+    });
     lastPaintW = examStage.clientWidth;
     paintAllCanvases(examStage);
     examStage.querySelector('.bo-map-btn.is-current')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
@@ -1270,11 +1363,15 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   const goTo = (i) => {
     const next = Math.max(0, Math.min(N - 1, i));
     if (next === st.qIdx || !examRunning || isLockedByCheat()) return;
+    answerHold?.cancel();
+    clearTimeout(autoAdvance);
+    ++feedbackRun;
     nxTransition(examStage, () => {
       if (!examRunning || isLockedByCheat()) return;
       st.qIdx = next;
       persist();
       renderQuestion();
+      examStage.querySelector('.bo-question-card')?.classList.add('is-enter');
       examStage.scrollIntoView?.({ block: 'start' });
       syncNow();
     }, { sound: 'examStep' });
@@ -1285,46 +1382,89 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const qi = st.qIdx;
     const prev = st.answers[qi];
     const now = Date.now();
-    if (prev && prev.i === chosenIdx) return;
+    if (!finalMode && prev?.i === chosenIdx) return;
+    clearTimeout(autoAdvance);
+    ++feedbackRun;
+    const changed = prev?.i !== chosenIdx;
     // ¿Cambió (o dio) la respuesta justo después de una salida/interrupción?
     const exits = st.events.filter((e) => e.k === 'salida' || e.k === 'recarga' || e.k === 'interrupcion');
-    if (prev) {
+    if (changed && prev) {
       const after = exits.filter((e) => e.ts > prev.ts).slice(-1)[0];
       if (after) {
         addEvent({ k: 'cambio', q: origQ(qi), d: qi + 1, from: letterFor(qi, prev.i), to: letterFor(qi, chosenIdx), s: after.s, ref: `${EXIT_VERB[after.k] || after.k} ${fmtSec(after.s)} en P${after.q}` });
       }
-    } else {
+    } else if (changed) {
       const recent = exits.filter((e) => e.q === origQ(qi) && now - e.ts < 120000).slice(-1)[0];
       if (recent) {
         addEvent({ k: 'cambio', q: origQ(qi), d: qi + 1, from: null, to: letterFor(qi, chosenIdx), s: recent.s, ref: `${EXIT_VERB[recent.k] || recent.k} ${fmtSec(recent.s)} en P${recent.q}` });
       }
     }
-    st.answers[qi] = { i: chosenIdx, ts: now };
+    if (changed) st.answers[qi] = { i: chosenIdx, ts: now };
     persist();
     boSfx('examAnswer');
-    // Avanza sola a la siguiente pregunta sin contestar (si hay)
-    const nextUn = st.answers.findIndex((a, i) => !a && i > qi);
-    const anyUn = st.answers.findIndex((a) => !a);
-    const target = !prev ? (nextUn >= 0 ? nextUn : anyUn >= 0 ? anyUn : qi) : qi;
+    const target = answerAdvanceTarget({ final: finalMode, hold: false, qi, answers: st.answers, hadAnswer: Boolean(prev) });
+    const markJust = () => {
+      examStage.querySelector(`[data-bo-opt="${chosenIdx}"]`)?.classList.add('is-just');
+      examStage.querySelector('.bo-map-btn.is-current')?.classList.add('is-just');
+    };
     if (target !== qi) {
       renderQuestion();
+      markJust();
       syncNow();
       clearTimeout(autoAdvance);
-      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, 260);
+      autoAdvance = setTimeout(() => { if (st.qIdx === qi && cheatModal.hidden) goTo(target); }, finalMode ? 100 : 520);
     } else {
       renderQuestion();
+      markJust();
       syncNow();
     }
   };
 
+  const canCheckAnswer = () => examRunning && !isLockedByCheat() && cheatModal.hidden && !document.hidden && !nxTransitioning(examStage);
+  const showHeldHint = async () => {
+    const qi = st.qIdx;
+    const q = qs[qi];
+    const run = ++feedbackRun;
+    try {
+      const r = await apiPost({ action: 'answer_hint', id: p.id, sessionId: exam.sessionId, question: q.orig });
+      if (run !== feedbackRun || qi !== st.qIdx || !root.isConnected || !canCheckAnswer()) return;
+      if (!Number.isInteger(r.option)) return;
+      const shown = q.optMap.indexOf(r.option);
+      const button = shown < 0 ? null : examStage.querySelector(`[data-bo-opt="${shown}"]`);
+      if (!button) return;
+      button.classList.remove('is-feedback-correct');
+      void button.offsetWidth;
+      button.classList.add('is-feedback-correct');
+    } catch { /* No mostrar una pista si el servidor no la autoriza. */ }
+  };
+  if (hintsEnabled) {
+    answerHold = bindAnswerHold(examStage, canCheckAnswer, showHeldHint);
+    examStage.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-bo-hint-claim]');
+      if (!btn || btn.disabled) return;
+      const invite = examStage.querySelector('[data-bo-hint-invite]');
+      const status = examStage.querySelector('[data-bo-hint-status]');
+      btn.disabled = true;
+      try {
+        const result = await apiPost({ action: 'hint_claim', id: p.id, sessionId: exam.sessionId, invite: invite.value.trim() });
+        if (!result?.ok) throw new Error();
+        hintReady = true;
+        if (canCheckAnswer()) renderQuestion();
+      } catch { status.textContent = ' No se pudo activar la invitación.'; }
+      finally { invite.value = ''; btn.disabled = false; }
+    });
+  }
+
   const renderSubmitConfirm = () => {
+    answerHold?.cancel();
+    ++feedbackRun;
     const unanswered = st.answers.map((a, i) => (a ? null : i + 1)).filter(Boolean);
     const flagged = st.flags.map((f, i) => (f ? i + 1 : null)).filter(Boolean);
     const clean = !unanswered.length && !flagged.length;
     cheatModal.hidden = false;
     cheatModal.innerHTML = `
       <div class="bo-cheat-card bo-confirm-card">
-        <span class="bo-cheat-tag mono">${clean ? 'LISTO PARA ENTREGAR' : 'REVISA ANTES DE ENTREGAR'}</span>
+        <span class="bo-cheat-tag mono">${clean ? 'Listo para entregar' : 'Revisa antes de entregar'}</span>
         <h2>${clean ? `Contestaste las ${N} preguntas` : '¿Entregar de todos modos?'}</h2>
         ${unanswered.length ? `<p>Sin contestar: ${unanswered.map((n) => `<button type="button" class="bo-chip" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}
         ${flagged.length ? `<p>Marcadas para revisar: ${flagged.map((n) => `<button type="button" class="bo-chip is-flag" data-bo-goto="${n - 1}">P${n}</button>`).join(' ')}</p>` : ''}
@@ -1342,23 +1482,33 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     root.dataset.submitting = '1';
     examRunning = false;
     clearInterval(clockInterval);
+    clearInterval(focusTick);
+    removeGuard();
+    stopping = true;
+    document.removeEventListener('pointerdown', onTouchArm, true);
+    document.removeEventListener('touchend', onTouchArm, true);
+    clearInterval(micTick);
+    try { hum?.pause(); } catch {}
+    try { mic?.getTracks().forEach((t) => t.stop()); } catch {}
+    try { sentinel?.close(); } catch {}
+    try { URL.revokeObjectURL(humURL); } catch {}
+    sentinel = null;
+    mic = null;
 
     const total = N || 1;
     let correct = correctCount();
     st.pending = null;
-    st.submitted = isCustom ? { picks: picks(), total, answered: answeredCount() } : { correct, total, answered: answeredCount() };
+    st.submitted = isCustom ? { picks: picks(), times: times(), total, answered: answeredCount() } : { correct, total, answered: answeredCount(), times: times() };
     persist();
     const closedFlag = silentLock ? null : {
       sessionId: exam.sessionId, id: p.id, name: p.name, at: Date.now(), confirmed: false, topic: exam.topicLabel || '', released: exam.released?.[p.id] || null,
     };
     if (closedFlag) writeClosed(closedFlag);
     let serverMe = null;
-    let serverReview = null;
     for (let tries = 0; tries < 3 && !serverMe; tries++) {
       try {
         const r = await apiPost({ action: 'submit', id: p.id, name: p.name, browser: BROWSER, ...payload(), ...(isCustom ? {} : { correct }), total, answered: answeredCount() });
         serverMe = r?.me || null;
-        serverReview = r?.review || null;
       } catch {
         await new Promise((res) => setTimeout(res, 800));
       }
@@ -1368,40 +1518,6 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     if (!root.isConnected) return;
     const pct = isCustom ? (serverMe?.scorePct ?? null) : Math.round((correct / total) * 100);
 
-    const reviewItems = isCustom ? [] : qs.map((q, i) => {
-      const a = st.answers[i];
-      return {
-        q: `${i + 1}. ${q.stem}`,
-        chosen: a ? q.options[a.i] : 'Sin responder',
-        correct: q.options[q.answer],
-        ok: Boolean(a && a.i === q.answer),
-        exp: q.explanation,
-      };
-    });
-
-    // Repaso personalizado: una tarjeta por pregunta fallada (en el orden que la vio el residente)
-    if (!silentLock && (!isCustom || serverReview?.key)) {
-      const items = [];
-      const all = [];
-      qs.forEach((q, i) => {
-        const a = st.answers[i];
-        let rightIdx = q.answer;
-        if (isCustom) {
-          const k = serverReview?.key?.[q.orig];
-          rightIdx = Number.isInteger(k) && q.optMap ? q.optMap.indexOf(k) : -1;
-        }
-        if (rightIdx < 0) return;
-        const right = q.options[rightIdx];
-        all.push({ stem: q.stem, right });
-        if (!a || a.i !== rightIdx) items.push({ n: i + 1, stem: q.stem, picked: a ? q.options[a.i] : 'Sin responder', right });
-      });
-      pendingReview = import('./exam-review.js?v=20261208a').then((m) => {
-        const rec = m.buildReview({ residentId: p.id, sessionId: exam.sessionId, title: exam.topicLabel, items, allQuestions: all, topicHint: isCustom ? '' : exam.topic });
-        apiPost({ action: 'review_topics', id: p.id, name: p.name, sessionId: exam.sessionId, topics: m.reviewTopics(rec) }).catch(() => {});
-        return rec;
-      }).catch(() => null);
-    }
-
     if (closedFlag) {
       closedFlag.pct = pct;
       closedFlag.confirmed = serverMe?.state === 'entregado';
@@ -1410,7 +1526,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     showScoreReveal(root, { pct, correct, total, name: p.name, confirmed: serverMe?.state === 'entregado' }, () => {
       const saved = closedFlag && readClosed(p.id);
       if (saved?.sessionId === exam.sessionId) {
-        showClosedScreen(saved, reviewItems);
+        showClosedScreen(saved);
         return;
       }
       closeLockdownOverlay();
@@ -1448,7 +1564,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
     const optBtn = e.target.closest('[data-bo-opt]');
     if (optBtn) {
-      chooseOption(Number(optBtn.dataset.boOpt));
+      if (!answerHold?.consumeClick(e)) chooseOption(Number(optBtn.dataset.boOpt));
       return;
     }
     if (e.target.closest('[data-bo-review]')) {
@@ -1465,6 +1581,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     const intro = root.querySelector('[data-bo-intro]');
     examRunning = true;
     base = layoutSize();
+    if (!hum) { arming = true; veil(true); }
     if (!st.started) { st.started = true; persist(); }
     // ¿Venimos de una recarga / cierre de la página a media prueba? Cuenta como salida con su tiempo real.
     if (st.pending) {
@@ -1492,6 +1609,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     syncNow();
 
     clockInterval = setInterval(() => {
+      if (examRunning && !document.hidden) { st.secs[st.qIdx] = (st.secs[st.qIdx] || 0) + 1; if (st.secs[st.qIdx] % 10 === 0) persist(); }
       const { remSec, text } = formatTimeLeft();
       const tEl = root.querySelector('[data-bo-timer]');
       if (tEl) tEl.textContent = `${text}`;
@@ -1510,12 +1628,9 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     clearInterval(clockInterval);
     clearTimeout(repaintT);
     clearTimeout(autoAdvance);
+    answerHold?.dispose();
+    ++feedbackRun;
     clearIntro();
-    document.removeEventListener('keydown', blockShortcuts, true);
-    document.removeEventListener('contextmenu', blockEvent, true);
-    document.removeEventListener('copy', blockEvent, true);
-    document.removeEventListener('cut', blockEvent, true);
-    document.removeEventListener('selectstart', blockEvent, true);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('beforeunload', onPageHide);
