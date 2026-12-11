@@ -1031,14 +1031,18 @@ export default async function handler(req, res) {
         if (!hintExamOpen(exam, now) || (action !== 'hint_claim' && body.sessionId !== exam.sessionId)) return denied();
         if (action === 'hint_issue') {
           if (typeof body.issuer !== 'string' || body.issuer.length > 512 || !crypto.timingSafeEqual(Buffer.from(hintDigest(body.issuer), 'hex'), Buffer.from(hintDigest(secret), 'hex'))) return denied();
-          const invite = hintToken();
-          await redis(cfg, 'SET', hintKey('invite', invite), JSON.stringify({ id, sessionId: exam.sessionId }), 'EX', 3600);
-          return send(res, 200, { invite });
+          const asCode = body.format === 'code';
+          const prefix = typeof body.prefix === 'string' ? body.prefix : '';
+          if (asCode && !/^2[0-9]{2}-[A-Z]$/.test(prefix)) return denied();
+          const credential = asCode ? `${prefix}-${hintToken()}` : hintToken();
+          await redis(cfg, 'SET', hintKey('invite', credential), JSON.stringify({ id, sessionId: exam.sessionId }), 'EX', 3600);
+          return send(res, 200, asCode ? { code: credential } : { invite: credential });
         }
         try {
           if (action === 'hint_claim') {
-            if (!hintTokenValid(body.invite)) return denied();
-            const key = hintKey('invite', body.invite);
+            const credential = body.code === undefined ? body.invite : body.code;
+            if (body.code === undefined ? !hintTokenValid(credential) : typeof credential !== 'string' || !/^2[0-9]{2}-[A-Z]-[A-Za-z0-9_-]{32}$/.test(credential)) return denied();
+            const key = hintKey('invite', credential);
             const raw = await redis(cfg, 'GET', key);
             const grant = raw && JSON.parse(raw);
             if (!grant || !VALID_R2.has(grant.id) || gradeOfResidentId(grant.id) !== 'R2' || grant.sessionId !== exam.sessionId || (id && id !== grant.id) || (await redis(cfg, 'GETDEL', key)) !== raw) return denied();

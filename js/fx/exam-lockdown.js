@@ -307,6 +307,15 @@ function closedStillValid(f, exam) {
   return true;
 }
 
+export async function enterR2Final(credential) {
+  const result = await apiPost({ action: 'hint_claim', ...credential });
+  if (!result?.ok || !ALL_RESIDENTS.some((resident) => resident.id === result.residentId && (resident.grade || resident.ciclo) === 'R2')) throw new Error('invalid_r2_access');
+  setPerfil(result.residentId);
+  sessionStorage.setItem('blackops:booted:v4', '1');
+  history.replaceState(null, '', location.pathname + location.search + '#/espera');
+  location.reload();
+}
+
 export function initExamLockdownMonitor() {
   if (mounted) return;
   mounted = true;
@@ -392,14 +401,8 @@ export function initExamLockdownMonitor() {
       const invite = /^#\/final-r2\/([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1];
       if (invite) {
         history.replaceState(null, '', location.pathname + location.search + '#/');
-        try {
-          const result = await apiPost({ action: 'hint_claim', invite });
-          if (!result?.ok || !ALL_RESIDENTS.some((resident) => resident.id === result.residentId && (resident.grade || resident.ciclo) === 'R2')) throw new Error();
-          setPerfil(result.residentId);
-          try { localStorage.removeItem('anf:rol'); sessionStorage.setItem('blackops:booted:v4', '1'); } catch {}
-          history.replaceState(null, '', location.pathname + location.search + '#/espera');
-          location.reload();
-        } catch { toast('El enlace R2 ya no es válido. Solicite otro al docente.'); }
+        try { await enterR2Final({ invite }); }
+        catch { location.replace('#/portada'); toast('El enlace R2 ya no es válido. Solicite otro al docente.'); }
         return;
       }
       // Sesión cerrada: solo se consulta al servidor para saber si la docente la liberó

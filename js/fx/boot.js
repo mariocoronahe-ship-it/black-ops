@@ -205,6 +205,10 @@ export function renderBootPortadaHTML() {
             ${renderTheatreHTML()}
             <p class="anf-hint">¿Eres residente? <b>Elige tu grado</b> para entrar.</p>
             <div class="anf-grades">${renderGradeButtons()}</div>
+            <details><summary>Acceso R2</summary><form data-bo-r2-access>
+              <label>Clave individual <input name="code" type="password" required maxlength="38" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <button type="submit" class="nx-btn">Entrar</button><p role="status" data-bo-r2-status></p>
+            </form></details>
           </div>
         </div>
 
@@ -535,6 +539,24 @@ export function wireBootPortada(container, onEnter) {
     if (!calm) pingTimer = window.setTimeout(ping, 3200);
   }
 
+  const r2Form = container.querySelector('[data-bo-r2-access]');
+  const onR2Submit = async (event) => {
+    event.preventDefault();
+    const button = r2Form.querySelector('button');
+    const feedback = r2Form.querySelector('[data-bo-r2-status]');
+    if (button.disabled) return;
+    const input = r2Form.elements.code;
+    const code = input.value.trim();
+    input.value = '';
+    feedback.textContent = '';
+    button.disabled = true;
+    try {
+      const { enterR2Final } = await import('./exam-lockdown.js?v=20261210g');
+      await enterR2Final({ code });
+    } catch { feedback.textContent = 'Clave inválida o vencida. Solicite una nueva al docente.'; }
+    finally { button.disabled = false; }
+  };
+  r2Form?.addEventListener('submit', onR2Submit);
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
   container.addEventListener('click', onClick);
@@ -556,6 +578,7 @@ export function wireBootPortada(container, onEnter) {
     document.removeEventListener('keydown', onKey);
     window.clearTimeout(timerId);
     window.clearTimeout(sealTimer);
+    r2Form?.removeEventListener('submit', onR2Submit);
     form?.removeEventListener('submit', onSubmit);
     pinIn?.removeEventListener('input', onPinInput);
     rosterSearch?.removeEventListener('input', onSearch);
