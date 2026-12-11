@@ -7,7 +7,7 @@
    ========================================================================== */
 import { esc } from '../ui.js?v=20261210f';
 import { ALL_RESIDENTS } from '../perfil.js?v=20261210f';
-import { examOrderFor, optionOrderFor, adminExamAction } from '../fx/exam-lockdown.js?v=20261210f';
+import { examOrderFor, optionOrderFor } from '../fx/exam-lockdown.js?v=20261210f';
 import { caseOf } from '../fx/exam-cases.js?v=20261210f';
 import { boSfx } from '../fx/bo-sfx.js?v=20261210f';
 import { relatoHTML } from './salidas.js?v=20261210f';
@@ -87,12 +87,6 @@ function onClick(e) {
   if (e.target.closest('[data-mx-key]')) { showKey = !showKey; paint(); return; }
   if (e.target.closest('[data-mx-prev]')) { step(-1); return; }
   if (e.target.closest('[data-mx-next]')) { step(1); return; }
-  if (e.target.closest('[data-mx-reset]')) {
-    const meta = ALL_RESIDENTS.find((x) => x.id === curId);
-    if (!window.confirm(`¿Reiniciar el examen de ${meta?.name || curId} desde la pregunta 1?`)) return;
-    adminExamAction('reset_resident', { targetId: curId }).then(() => poll()).catch(() => {});
-    return;
-  }
   if (e.target.closest('[data-mx-tab]')) {
     window.open(`${location.pathname}#/adscrito?espejo=${encodeURIComponent(curId)}`, '_blank', 'noopener');
   }
@@ -178,7 +172,6 @@ function paint() {
           <button type="button" class="nx-btn" data-mx-prev aria-label="Residente anterior">←</button>
           <button type="button" class="nx-btn" data-mx-next aria-label="Siguiente residente">→</button>
           <button type="button" class="nx-btn ${showKey ? 'is-on' : ''}" data-mx-key>${showKey ? 'Ocultar clave' : 'Ver clave'}</button>
-          <button type="button" class="nx-btn" data-mx-reset title="Reiniciar el examen de este residente">Reiniciar examen</button>
           ${el.classList.contains('is-full') ? '' : '<button type="button" class="nx-btn" data-mx-tab>Otra pestaña</button>'}
           <button type="button" class="nx-btn" data-mx-close>Cerrar</button>
         </div>
@@ -187,7 +180,6 @@ function paint() {
         <div><b>${answered}<small>/${n || '—'}</small></b><span>contestadas</span></div>
         <div><b>${sameSession && lx.active ? cur + 1 : '—'}</b><span>pregunta actual</span></div>
         <div class="${exits ? 'is-hot' : ''}"><b>${exits}</b><span>salidas</span></div>
-        <div class="${(r.retries || 0) > 0 ? 'is-hot' : ''}"><b>${Number(r.retries) || 0}</b><span>reintentos</span></div>
         <div><b>${fmtLeft(lx)}</b><span>restante</span></div>
         ${state === 'entregado' && r.scorePct != null ? `<div class="is-done"><b>${r.scorePct}%</b><span>calificación</span></div>` : ''}
       </div>

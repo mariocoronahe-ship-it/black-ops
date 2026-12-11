@@ -405,10 +405,9 @@ export function panoMatrixHTML(m, exam, { stateOf = () => ({}), waiting = 0 } = 
     return `<tr class="${locked ? 'is-locked' : st === 'out' ? 'is-out' : p.submitted ? 'is-done' : ''}">
       <th scope="row">
         <button type="button" class="pm-who" data-bo-mirror="${esc(p.r.id)}" title="Ver la pantalla de ${esc(p.r.name)}">
-          <b>${esc(p.r.name)}${(p.r.retries || 0) > 0 ? `<span class="pm-retries" title="Veces que reinició tras bloqueo">↻ ${p.r.retries}</span>` : ''}</b><small>${esc(p.r.grade || '')} · ${status}</small>
+          <b>${esc(p.r.name)}</b><small>${esc(p.r.grade || '')} · ${status}</small>
         </button>
         ${locked ? `<button type="button" class="pm-unlock" data-bo-unlock="${esc(p.r.id)}">Desbloquear</button>` : ''}
-        <button type="button" class="pm-reset" data-bo-reset-res="${esc(p.r.id)}" title="Reiniciar el examen de ${esc(p.r.name)} desde cero">Reiniciar</button>
       </th>
       ${cells}
       <td class="pm-score ${p.pct == null ? '' : STATUS(p.pct)}">${p.pct == null ? '—' : `${p.pct}%`}</td>
