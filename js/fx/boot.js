@@ -27,7 +27,18 @@ const GRADE_META = [
   { key: 'R3', label: 'Tercer Año' },
   { key: 'R4', label: 'Cuarto Año' },
 ];
+const ENABLED_GRADES = new Set(['R2']);
+const EXAM_COUNTDOWN_TARGET = new Date('2026-12-11T07:00:00-06:00').getTime();
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
+
+function formatCountdown(ms) {
+  if (ms <= 0) return 'Disponible ahora';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 
 function renderRosterHTML(grade, query = '', sealedSet = new Set()) {
@@ -106,7 +117,8 @@ function renderTheatreHTML() {
       const x = (CX + r * Math.cos(a)).toFixed(1), y = (CY + r * Math.sin(a)).toFixed(1);
       return `<circle class="anf-seat" cx="${x}" cy="${y}" r="7.5" style="--i:${seatN++};--j:${i}"/>`;
     }).join('');
-    return `<g class="anf-tier" data-g="${g.key}" data-grade="${g.key}" style="--t:${t}">
+    const enabled = ENABLED_GRADES.has(g.key);
+    return `<g class="anf-tier${enabled ? ' is-featured' : ' is-censored'}" data-g="${g.key}"${enabled ? ` data-grade="${g.key}"` : ''} style="--t:${t}">
         <path class="anf-tier-band" d="${arc(r)}"/>
         <path class="anf-tier-line" d="${arc(r + 24)}" pathLength="1"/>
         ${seats}
@@ -143,10 +155,26 @@ function renderTheatreHTML() {
 function renderGradeButtons() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
+    const enabled = ENABLED_GRADES.has(g.key);
+    if (!enabled) {
+      return `
+        <button type="button" class="anf-grade gm-card is-censored" data-g="${g.key}" style="--i:${i};${gemaVars(g.key)}" disabled aria-disabled="true" aria-label="${g.key} · ${esc(g.label)} · Sin evaluaciones">
+          <span class="rc-censor-blur" aria-hidden="true">
+            ${gemaSVG(g.key, 58)}
+            <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+          </span>
+          <span class="rc-censor-tag">Sin evaluaciones</span>
+        </button>`;
+    }
+    const rem = formatCountdown(EXAM_COUNTDOWN_TARGET - Date.now());
     return `
-      <button type="button" class="anf-grade gm-card" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+      <button type="button" class="anf-grade gm-card is-featured" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
         ${gemaSVG(g.key, 58)}
         <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
+        <span class="rc-grade-timer" aria-live="off">
+          <em>Examen disponible en</em>
+          <strong data-r2-countdown>${esc(rem)}</strong>
+        </span>
       </button>`;
   }).join('');
 }
@@ -282,6 +310,7 @@ export function wireBootPortada(container, onEnter) {
   };
 
   const openGrade = (grade) => {
+    if (!ENABLED_GRADES.has(grade)) return;
     if (nxTransitioning(docenteStage)) return;
     const meta = GRADE_META.find((g) => g.key === grade);
     const list = RESIDENTS_BY_GRADE[grade] || [];
@@ -535,6 +564,14 @@ export function wireBootPortada(container, onEnter) {
     if (!calm) pingTimer = window.setTimeout(ping, 3200);
   }
 
+  // Cronómetro de cuenta regresiva en vivo para R2 (11 de diciembre 07:00 h)
+  const updateCountdown = () => {
+    const text = formatCountdown(EXAM_COUNTDOWN_TARGET - Date.now());
+    container.querySelectorAll('[data-r2-countdown]').forEach((el) => { el.textContent = text; });
+  };
+  updateCountdown();
+  const countdownTimer = window.setInterval(updateCountdown, 1000);
+
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
   container.addEventListener('click', onClick);
@@ -544,6 +581,7 @@ export function wireBootPortada(container, onEnter) {
   document.addEventListener('keydown', onKey);
 
   return () => {
+    window.clearInterval(countdownTimer);
     window.clearTimeout(pingTimer);
     cancelAnimationFrame(parRaf);
     stage?.removeEventListener('pointermove', onStageMove);

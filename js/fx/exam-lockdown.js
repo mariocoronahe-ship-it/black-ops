@@ -427,7 +427,13 @@ export function initExamLockdownMonitor() {
 
 
       const localDone = examForMe && loadLocal(exam.sessionId, p.id)?.submitted;
-      if (examForMe && me?.state !== 'entregado' && !localDone) {
+      const remoteResetAt = Number(exam?.resets?.[p.id]) || 0;
+      const localObj = examForMe ? loadLocal(exam.sessionId, p.id) : null;
+      if (remoteResetAt && localObj && remoteResetAt > (Number(localObj.resetAt) || 0)) {
+        try { localStorage.removeItem(storeKey(exam.sessionId, p.id)); } catch {}
+        clearClosed(p.id);
+      }
+      if (examForMe && me?.state !== 'entregado' && !(loadLocal(exam.sessionId, p.id)?.submitted)) {
         if (!BROWSER.allowed) {
           activeSessionId = exam.sessionId;
           if (!blockedRoot) launchBlockedScreen(exam, p);
@@ -1172,14 +1178,20 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
       ? `${last.k === 'recarga' ? 'recargó/cerró la página' : 'salió'} ${fmtSec(last.s)} en la Pregunta ${last.d || last.q}`
       : '';
     if (isLockedByCheat()) {
+      const retries = Number(st.retries) || 0;
       cheatModal.hidden = false;
       cheatModal.innerHTML = `
         <div class="bo-cheat-card is-locked">
           <span class="bo-cheat-tag mono">Examen bloqueado por salir de la pantalla</span>
           <h2>Se detectó salida de la aplicación</h2>
           <p>Acumulaste <b>${n} ${n === 1 ? 'salida' : 'salidas'}</b> de pantalla${lastTxt ? ` (última: ${lastTxt})` : ''}.</p>
-          <p class="muted">Tu pantalla ha quedado bloqueada y se notificó en vivo al monitor de la <b>Dra. Araceli Hernández Vargas</b>. Espera a que autorice tu desbloqueo desde su panel.</p>
-          <div class="bo-cheat-pulse mono">Esperando que la Dra. Hernández te autorice…</div>
+          <p class="muted">Tu pantalla ha quedado bloqueada y se notificó en vivo al monitor de la <b>Dra. Araceli Hernández Vargas</b>.</p>
+          <div class="rc-retry-box">
+            <p class="rc-retry-q">¿Quieres volver a intentar?</p>
+            <button type="button" class="rc-retry-btn" data-bo-retry>Volver a intentar</button>
+            ${retries > 0 ? `<span class="rc-retry-meta">Reintentos anteriores: ${retries}</span>` : ''}
+          </div>
+          <div class="bo-cheat-pulse mono" style="margin-top:14px">También puedes esperar a que la Dra. Hernández te autorice…</div>
         </div>
       `;
     } else if (last) {
@@ -1196,14 +1208,41 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     }
   };
 
+  const resetLocalAttempt = (nextRetries, nextResetAt) => {
+    st.answers = Array(N).fill(null);
+    st.flags = Array(N).fill(false);
+    st.secs = Array(N).fill(0);
+    st.events = [];
+    st.qIdx = 0;
+    st.pending = null;
+    st.submitted = null;
+    st.retries = Number(nextRetries) || 0;
+    st.resetAt = Number(nextResetAt) || Date.now();
+    serverLocked = false;
+    pardoned = 0;
+    clearClosed(p.id);
+    try { localStorage.removeItem(storeKey(exam.sessionId, p.id)); } catch {}
+    persist();
+    if (cheatModal) cheatModal.hidden = true;
+    updateHud();
+    renderQuestion();
+  };
+
   root._syncRemoteMe = (remoteExam, remoteMe) => {
     if (remoteExam && remoteExam.sessionId === exam.sessionId) {
       const changed = remoteExam.strictMode !== exam.strictMode;
       if (remoteExam.strictMode) exam.strictMode = remoteExam.strictMode;
       if (typeof remoteExam.exitSound === 'boolean') exam.exitSound = remoteExam.exitSound;
       if (changed) { updateHud(); if (silent() && !isLockedByCheat() && cheatModal) cheatModal.hidden = true; }
+      const remoteResetAt = Number(remoteExam.resets?.[p.id]) || 0;
+      if (remoteResetAt && remoteResetAt > (Number(st.resetAt) || 0)) {
+        resetLocalAttempt(remoteMe?.retries ?? st.retries, remoteResetAt);
+        toast('La Dra. Hernández reinició tu examen. Empiezas desde la pregunta 1.');
+        return;
+      }
     }
     if (!remoteMe) return;
+    if (typeof remoteMe.retries === 'number') st.retries = remoteMe.retries;
     if (remoteMe.state === 'entregado' && !root.dataset.submitting) {
       finishAndEvaluate(true);
       return;
@@ -1454,6 +1493,24 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
   };
 
   root.addEventListener('click', (e) => {
+    const retryBtn = e.target.closest('[data-bo-retry]');
+    if (retryBtn) {
+      e.preventDefault();
+      if (retryBtn.disabled) return;
+      retryBtn.disabled = true;
+      retryBtn.textContent = 'Reiniciando…';
+      apiPost({ action: 'retry_exam', id: p.id, name: p.name, sessionId: exam.sessionId, browser: BROWSER })
+        .then((r) => {
+          resetLocalAttempt(r?.me?.retries ?? ((Number(st.retries) || 0) + 1), r?.me?.resetAt || Date.now());
+          toast('Examen reiniciado. Vuelves a empezar desde la pregunta 1.');
+        })
+        .catch(() => {
+          retryBtn.disabled = false;
+          retryBtn.textContent = 'Volver a intentar';
+          toast('No se pudo reiniciar. Revisa tu conexión.');
+        });
+      return;
+    }
     if (e.target.closest('[data-bo-cheat-ack]') && !isLockedByCheat()) {
       cheatModal.hidden = true;
       return;

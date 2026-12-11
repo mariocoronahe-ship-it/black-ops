@@ -1503,6 +1503,19 @@ export function mount(root, rerender) {
       return;
     }
 
+    const resetResBtn = e.target.closest('[data-bo-reset-res]');
+    if (resetResBtn) {
+      boSfx('pick');
+      const tid = resetResBtn.dataset.boResetRes;
+      const who = ALL_RESIDENTS.find((x) => x.id === tid)?.name || tid;
+      if (!window.confirm(`¿Reiniciar el examen de ${who} desde la pregunta 1?`)) return;
+      board = await adm('reset_resident', { targetId: tid });
+      boSfx('unlock');
+      toast(`Examen reiniciado para ${who}`);
+      keep();
+      return;
+    }
+
     const actBtn = e.target.closest('[data-bo-act]');
     if (!actBtn) return;
     const act = actBtn.dataset.boAct;

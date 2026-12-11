@@ -395,6 +395,8 @@ function ensureResident(residents, exam, id, name) {
     correct: 0,
     total: 0,
     submittedAt: 0,
+    retries: 0,
+    resetAt: 0,
     sessionId: exam.sessionId,
     browser: null,
   };
@@ -416,6 +418,8 @@ function resetResidentForSession(r, exam, active) {
   r.correct = 0;
   r.total = 0;
   r.submittedAt = 0;
+  r.retries = 0;
+  r.resetAt = 0;
   delete r.strikes; delete r.strikeLog; delete r.locked; delete r.pardonedStrikes; delete r.missTopics;
   r.state = active ? 'en_examen' : 'navegando';
 }
@@ -564,7 +568,7 @@ async function saveHojas(cfg, mes, rid, doc) {
 }
 const pubHojas = (doc) => ({ hojas: doc.hojas, ex: doc.ex, updatedAt: doc.updatedAt });
 
-const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen', 'set_mode', 'rol_ia', 'close_entry', 'finish_all'];
+const ADMIN_ACTIONS = ['set_pick', 'sala_link', 'launch', 'stop', 'reopen', 'reset', 'unlock_resident', 'force_finish_resident', 'reset_resident', 'upload_exam', 'get_exam', 'clear_exam', 'results', 'send_message', 'roster_save', 'exp_get', 'exp_save', 'upload_img', 'hojas_mes', 'hojas_capturar', 'hojas_examen', 'set_mode', 'rol_ia', 'close_entry', 'finish_all'];
 
 export default async function handler(req, res) {
   const cfg = redisEnv();
@@ -992,7 +996,7 @@ export default async function handler(req, res) {
           return reply();
         }
 
-        if (action === 'unlock_resident' || action === 'force_finish_resident') {
+        if (action === 'unlock_resident' || action === 'force_finish_resident' || action === 'reset_resident') {
           const tid = String(body.targetId || '');
           const g = gradeOfResidentId(tid);
           const ex = lanes[g];
@@ -1002,10 +1006,25 @@ export default async function handler(req, res) {
               ex.pardons = { ...(ex.pardons || {}), [tid]: d.strikes || 0 };
               // Si ya entregó, la docente libera su «Sesión cerrada» y el residente vuelve a la app
               if (d.state === 'entregado') ex.released = { ...(ex.released || {}), [tid]: now };
+              await saveLane(cfg, g, ex);
+            } else if (action === 'reset_resident') {
+              const prevRetries = Number(residents[tid].retries) || 0;
+              resetResidentForSession(residents[tid], ex, Boolean(ex.active));
+              residents[tid].retries = prevRetries;
+              residents[tid].resetAt = now;
+              const nextPardons = { ...(ex.pardons || {}) };
+              delete nextPardons[tid];
+              ex.pardons = nextPardons;
+              const nextForced = { ...(ex.forced || {}) };
+              delete nextForced[tid];
+              ex.forced = nextForced;
+              ex.released = { ...(ex.released || {}), [tid]: now };
+              ex.resets = { ...(ex.resets || {}), [tid]: now };
+              await Promise.all([saveLane(cfg, g, ex), saveResidents(cfg, residents)]);
             } else {
               ex.forced = { ...(ex.forced || {}), [tid]: now };
+              await saveLane(cfg, g, ex);
             }
-            await saveLane(cfg, g, ex);
           }
           return reply();
         }
@@ -1035,6 +1054,17 @@ export default async function handler(req, res) {
       const sameSession = !bodySession || bodySession === exam.sessionId;
 
       if (body.section) r.section = String(body.section).slice(0, 40);
+
+      // Reintento solicitado por el residente al quedar bloqueado (modo prueba):
+      // incrementa contador de reintentos y reinicia su examen desde la Pregunta 1.
+      if (action === 'retry_exam' && sameSession && exam.active && !shut && r.state !== 'entregado') {
+        const nextRetries = (Number(r.retries) || 0) + 1;
+        resetResidentForSession(r, exam, true);
+        r.retries = nextRetries;
+        r.resetAt = now;
+        await saveResidents(cfg, residents);
+        return send(res, 200, { ok: true, exam: pub(exam), me: derive(r, exam), serverNow: now });
+      }
 
       if (sameSession && exam.active && !shut && r.state !== 'entregado') {
         const evs = cleanEvents(body.events);

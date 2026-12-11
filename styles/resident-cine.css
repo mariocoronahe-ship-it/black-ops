@@ -1494,3 +1494,162 @@ html.anf-dark .nx-wait .rc-wait-switch:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   8. PORTADA TEMPORAL: SOLO R2 HABILITADO CON CRONÓMETRO · R1/R3/R4 CENSURADOS
+   ========================================================================== */
+.anf-tier.is-censored {
+  opacity: 0.22 !important;
+  pointer-events: none !important;
+  filter: grayscale(0.85);
+}
+.anf-tier.is-featured {
+  filter: drop-shadow(0 0 12px rgba(54, 224, 160, 0.55));
+}
+
+.anf-grade.is-censored {
+  position: relative;
+  overflow: hidden;
+  cursor: not-allowed !important;
+  opacity: 0.56 !important;
+  filter: saturate(0.25);
+  border-style: dashed !important;
+  transform: none !important;
+}
+.anf-grade.is-censored:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.anf-grade.is-censored .rc-censor-blur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  filter: blur(2.6px);
+  opacity: 0.42;
+  user-select: none;
+  pointer-events: none;
+}
+.anf-grade.is-censored .rc-censor-tag {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(22, 20, 18, 0.85);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(22, 20, 18, 0.04) 0 8px,
+    rgba(22, 20, 18, 0.09) 8px 16px
+  );
+  text-align: center;
+}
+html.anf-dark .anf-grade.is-censored .rc-censor-tag {
+  color: rgba(244, 241, 234, 0.82);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.02) 0 8px,
+    rgba(255, 255, 255, 0.06) 8px 16px
+  );
+}
+
+.anf-grade.is-featured {
+  position: relative;
+  border-color: var(--gm-b, #36e0a0) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(54, 224, 160, 0.5),
+    0 18px 42px -14px rgba(54, 224, 160, 0.48) !important;
+}
+
+.rc-grade-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 7px 10px;
+  width: 100%;
+  border-radius: 11px;
+  background: rgba(54, 224, 160, 0.14);
+  border: 1px solid rgba(54, 224, 160, 0.42);
+}
+.rc-grade-timer em {
+  font-style: normal !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+.rc-grade-timer strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #0b7a5e;
+  font-variant-numeric: tabular-nums;
+}
+html.anf-dark .rc-grade-timer strong {
+  color: #5ef2bc;
+  text-shadow: 0 0 14px rgba(54, 224, 160, 0.55);
+}
+
+/* Botón de reintento en bloqueo de prueba y reinicio docente */
+.rc-retry-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.rc-retry-q {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+.rc-retry-btn {
+  padding: 11px 22px !important;
+  border-radius: 999px !important;
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, var(--rc-a, #0b7a5e), var(--rc-b, #36e0a0)) !important;
+  color: #04100c !important;
+  border: none !important;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -10px rgba(54, 224, 160, 0.7);
+}
+.rc-retry-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  opacity: 0.72;
+}
+.pm-reset {
+  margin-left: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+.pm-retries {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
