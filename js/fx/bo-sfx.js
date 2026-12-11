@@ -1,7 +1,7 @@
 // Sonido compartido de Sala de Control. Los avisos del residente se silencian
 // también en el dispositivo docente, incluso al previsualizar un examen.
-import { getAudioState, onAudioChange } from './audio.js?v=20261211pin';
-import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261211pin';
+import { getAudioState, onAudioChange } from './audio.js?v=20261211hold';
+import { isAdscrito, isDocenteSilentDevice } from '../perfil.js?v=20261211hold';
 
 // Solo suenan los avisos del panel docente; los residentes operan en silencio total (100% visual + háptico).
 const docenteCues = new Set(['entrance', 'docenteOpen', 'granted', 'denied', 'launch', 'unlock', 'alertSoft', 'exitAlert', 'tab']);

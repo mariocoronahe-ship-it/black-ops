@@ -1,12 +1,13 @@
-import { esc, matchSearch } from '../ui.js?v=20261211pin';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261211pin';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261211pin';
-import { scrambleText } from './bo-scramble.js?v=20261211pin';
-import { playAssemble } from './anf-assemble.js?v=20261211pin';
-import { playResidentEntrance } from './resident-cine.js?v=20261211pin';
-import { gradeSeal } from './atlas.js?v=20261211pin';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261211pin';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261211pin';
+import { bindR2AccessHold } from './r2-access-hold.mjs?v=20261211hold';
+import { esc, matchSearch } from '../ui.js?v=20261211hold';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261211hold';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261211hold';
+import { scrambleText } from './bo-scramble.js?v=20261211hold';
+import { playAssemble } from './anf-assemble.js?v=20261211hold';
+import { playResidentEntrance } from './resident-cine.js?v=20261211hold';
+import { gradeSeal } from './atlas.js?v=20261211hold';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261211hold';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261211hold';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -15,7 +16,7 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-} from '../perfil.js?v=20261211pin';
+} from '../perfil.js?v=20261211hold';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'anf:rol';
@@ -205,10 +206,6 @@ export function renderBootPortadaHTML() {
             ${renderTheatreHTML()}
             <p class="anf-hint">¿Eres residente? <b>Elige tu grado</b> para entrar.</p>
             <div class="anf-grades">${renderGradeButtons()}</div>
-            <details><summary>Acceso R2</summary><form data-bo-r2-access>
-              <label>PIN de seis dígitos <input name="code" type="password" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-              <button type="submit" class="nx-btn">Entrar</button><p role="status" data-bo-r2-status></p>
-            </form></details>
           </div>
         </div>
 
@@ -490,7 +487,7 @@ export function wireBootPortada(container, onEnter) {
       return;
     }
     const gradeBtn = e.target.closest('[data-grade]');
-    if (gradeBtn) { e.preventDefault(); openGrade(gradeBtn.dataset.grade); return; }
+    if (gradeBtn) { e.preventDefault(); closeR2Access(); openGrade(gradeBtn.dataset.grade); return; }
     if (e.target.closest('[data-grade-back]')) { e.preventDefault(); backToGrades(); return; }
     const resBtn = e.target.closest('[data-res-pick]');
     if (resBtn) { e.preventDefault(); pickResident(resBtn.dataset.resPick, resBtn); return; }
@@ -539,24 +536,51 @@ export function wireBootPortada(container, onEnter) {
     if (!calm) pingTimer = window.setTimeout(ping, 3200);
   }
 
-  const r2Form = container.querySelector('[data-bo-r2-access]');
+  const grades = stage?.querySelector('.anf-grades');
+  const r2Card = grades?.querySelector('button[data-grade="R2"]');
+  if (r2Card) { r2Card.style.userSelect = 'none'; r2Card.style.webkitTouchCallout = 'none'; }
+  let r2Form = null;
+  const closeR2Access = (restoreFocus = false) => {
+    if (!r2Form) return;
+    r2Form.elements.code.value = '';
+    r2Form.remove();
+    r2Form = null;
+    if (restoreFocus) r2Card?.focus({ preventScroll: true });
+  };
+  const onR2Escape = (event) => {
+    if (r2Form && event.key === 'Escape') closeR2Access(true);
+  };
   const onR2Submit = async (event) => {
     event.preventDefault();
-    const button = r2Form.querySelector('button');
-    const feedback = r2Form.querySelector('[data-bo-r2-status]');
+    const activeForm = event.currentTarget;
+    const button = activeForm.querySelector('button[type="submit"]');
+    const feedback = activeForm.querySelector('[data-bo-r2-status]');
     if (button.disabled) return;
-    const input = r2Form.elements.code;
+    const input = activeForm.elements.code;
     const code = input.value.trim();
     input.value = '';
     feedback.textContent = '';
     button.disabled = true;
     try {
-      const { enterR2Final } = await import('./exam-lockdown.js?v=20261211pin');
+      const { enterR2Final } = await import('./exam-lockdown.js?v=20261211hold');
       await enterR2Final(code);
     } catch { feedback.textContent = 'No se pudo entrar. Verifique su PIN o inténtelo más tarde.'; }
     finally { button.disabled = false; }
   };
-  r2Form?.addEventListener('submit', onR2Submit);
+  const openR2Access = () => {
+    if (entered || r2Form || !grades?.isConnected) return;
+    grades.insertAdjacentHTML('afterend', `<form data-bo-r2-access aria-label="Acceso R2">
+              <label>PIN de seis dígitos <input name="code" type="password" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <button type="submit" class="nx-btn">Entrar</button><p role="status" data-bo-r2-status></p>
+              <button type="button" class="nx-btn" data-bo-r2-close>Cerrar</button>
+            </form>`);
+    r2Form = grades.nextElementSibling;
+    r2Form.addEventListener('submit', onR2Submit);
+    r2Form.querySelector('[data-bo-r2-close]').addEventListener('click', () => closeR2Access(true));
+    r2Form.elements.code.focus({ preventScroll: true });
+  };
+  const disconnectR2Hold = r2Card && bindR2AccessHold(r2Card, openR2Access);
+  document.addEventListener('keydown', onR2Escape);
   form?.addEventListener('submit', onSubmit);
   rosterSearch?.addEventListener('input', onSearch);
   container.addEventListener('click', onClick);
@@ -578,7 +602,9 @@ export function wireBootPortada(container, onEnter) {
     document.removeEventListener('keydown', onKey);
     window.clearTimeout(timerId);
     window.clearTimeout(sealTimer);
-    r2Form?.removeEventListener('submit', onR2Submit);
+    disconnectR2Hold?.();
+    document.removeEventListener('keydown', onR2Escape);
+    closeR2Access();
     form?.removeEventListener('submit', onSubmit);
     pinIn?.removeEventListener('input', onPinInput);
     rosterSearch?.removeEventListener('input', onSearch);

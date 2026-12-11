@@ -8,8 +8,8 @@
    Todo es HTML y CSS; los detalles salen al pasar el dedo/ratón (title).
    ========================================================================== */
 
-import { esc } from '../ui.js?v=20261211pin';
-import { examOrderFor } from '../fx/exam-lockdown.js?v=20261211pin';
+import { esc } from '../ui.js?v=20261211hold';
+import { examOrderFor } from '../fx/exam-lockdown.js?v=20261211hold';
 
 const clip = (s, n = 70) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
