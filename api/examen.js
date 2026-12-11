@@ -1,6 +1,7 @@
 // API en vivo del Examen R2 Anfiteatro (Dra. Araceli Hernández Vargas · HGR 72)
 import crypto from 'node:crypto';
-import { identifyR2Code, validR2AccessSecret } from './_r2-access.js';
+import { isIP } from 'node:net';
+import { identifyR2Pin, isR2Pin, parseR2PinConfig } from './_r2-access.js';
 import { examQuestionOrder } from '../js/fx/exam-cases.js';
 
 // Separa la llave de configuración docente (EXAM_CFG) de la llave de residentes (EXAM_RES)
@@ -359,8 +360,23 @@ function scorePicks(picks, content) {
 }
 
 const hintDigest = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const hintKey = (kind, value) => `blackops:r2-access:v1:${kind}:${hintDigest(value)}`;
+const hintKey = (kind, value) => `blackops:r2-access:v2:${kind}:${hintDigest(value)}`;
 const hintToken = () => crypto.randomBytes(24).toString('base64url');
+// Reserve one attempt atomically across both counters. Blocked sources do not spend global capacity.
+const PIN_LIMIT_SCRIPT = `
+local source = tonumber(redis.call('GET', KEYS[1]) or '0')
+local global = tonumber(redis.call('GET', KEYS[2]) or '0')
+if source >= tonumber(ARGV[1]) or global >= tonumber(ARGV[2]) then return 0 end
+if redis.call('INCR', KEYS[1]) == 1 then redis.call('EXPIRE', KEYS[1], ARGV[3]) end
+if redis.call('INCR', KEYS[2]) == 1 then redis.call('EXPIRE', KEYS[2], ARGV[4]) end
+return 1`;
+async function reserveR2PinAttempt(cfg, req) {
+  const raw = req.headers?.['x-vercel-forwarded-for'];
+  const ip = typeof raw === 'string' && isIP(raw.trim()) ? raw.trim() : 'unknown';
+  const source = crypto.createHash('sha256').update(ip).digest('hex');
+  return await redis(cfg, 'EVAL', PIN_LIMIT_SCRIPT, 2,
+    `blackops:{r2-pin}:source:${source}`, 'blackops:{r2-pin}:global', 16, 48, 300, 900) === 1;
+}
 const hintCookie = (req) => /(?:^|;\s*)bo_r2=([A-Za-z0-9_-]{32})(?:;|$)/.exec(req.headers?.cookie || '')?.[1];
 const hintExamOpen = (exam, now) => Boolean(exam?.active && !exam.test && !exam.ended &&
   exam.source === 'custom' && exam.sessionId && exam.startedAt > 0 && now < exam.startedAt + (exam.durationMin || 20) * 60000);
@@ -1020,12 +1036,16 @@ export default async function handler(req, res) {
         }
       }
 
-      const accessSecret = process.env.BO_R2_ACCESS_SECRET;
+      const pinConfig = parseR2PinConfig(process.env.BO_R2_PIN_CONFIG);
       const hintDenied = () => send(res, 403, { error: 'hint_unavailable' });
       if (['check_answer', 'hint_issue', 'hint_claim'].includes(action)) return hintDenied();
       if (action === 'r2_login') {
-        const id = identifyR2Code(accessSecret, body.code);
-        if (!cfg || !id || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return hintDenied();
+        if (!cfg || !pinConfig || !isR2Pin(body.code)) return hintDenied();
+        try {
+          if (!(await reserveR2PinAttempt(cfg, req))) return send(res, 429, { error: 'r2_retry_later' });
+        } catch { return send(res, 503, { error: 'r2_retry_later' }); }
+        const id = identifyR2Pin(pinConfig, body.code);
+        if (!id || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return hintDenied();
         const token = hintToken();
         await redis(cfg, 'SET', hintKey('session', token), JSON.stringify({ id }), 'EX', 21600);
         res.setHeader('Set-Cookie', `bo_r2=${token}; Max-Age=21600; Path=/api/examen; Secure; HttpOnly; SameSite=Strict`);
@@ -1034,7 +1054,7 @@ export default async function handler(req, res) {
       if (action === 'answer_hint') {
         const id = String(body.id || '');
         const denied = hintDenied;
-        if (!cfg || !validR2AccessSecret(accessSecret) || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return denied();
+        if (!cfg || !pinConfig || !VALID_R2.has(id) || gradeOfResidentId(id) !== 'R2') return denied();
         const exam = await loadLane(cfg, 'R2');
         if (!hintExamOpen(exam, now) || body.sessionId !== exam.sessionId) return denied();
         try {
@@ -1152,7 +1172,7 @@ export default async function handler(req, res) {
       if (shut) { examOut.active = false; examOut.entryShut = true; }
       let answerHints = false;
       const token = hintCookie(req);
-      if (action === 'heartbeat' && token && lane === 'R2' && !shut && cfg && validR2AccessSecret(accessSecret) && hintExamOpen(exam, now)) {
+      if (action === 'heartbeat' && token && lane === 'R2' && !shut && cfg && pinConfig && hintExamOpen(exam, now)) {
         try {
           const grant = JSON.parse(await redis(cfg, 'GET', hintKey('session', token)));
           answerHints = grant?.id === id && r.sessionId === exam.sessionId && r.state !== 'entregado';

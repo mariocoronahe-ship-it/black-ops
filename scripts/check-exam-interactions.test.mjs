@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import { examQuestionOrder } from '../js/fx/exam-cases.js';
 import handler from '../api/examen.js';
-import { makeR2Code, r2AccessRoster } from '../api/_r2-access.js';
+import { r2PinDigest, r2AccessRoster } from '../api/_r2-access.js';
 
 // Ejecutar los mismos helpers del navegador sin inicializar toda la UI del portal.
 const src = readFileSync(new URL('../js/fx/exam-lockdown.js', import.meta.url), 'utf8');
@@ -88,7 +88,10 @@ test('cinco segundos disparan una pista; soltar, mover y ocultar cancelan el ges
 
 test('API real con almacenamiento simulado: sin identidad autenticada no revela pistas ni clave', async (t) => {
   const secret = 'local-fixture-not-a-real-secret';
-  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret, BO_R2_ACCESS_SECRET: Buffer.alloc(32, 42).toString('base64url') };
+  const pinKey = Buffer.alloc(32, 42).toString('base64url');
+  const testPins = new Map(r2AccessRoster.map(({ id }, i) => [id, String(100000 + i)]));
+  const pinConfig = JSON.stringify({ key: pinKey, verifiers: [...testPins].map(([id, pin]) => [id, r2PinDigest(pinKey, pin)]) });
+  const env = { UPSTASH_REDIS_REST_URL: 'https://redis-fixture.invalid', UPSTASH_REDIS_REST_TOKEN: secret, BO_EXAM_SECRET: secret, BO_R2_PIN_CONFIG: pinConfig };
   const previous = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [k, v] of Object.entries(previous)) v === undefined ? delete process.env[k] : process.env[k] = v; });
@@ -104,19 +107,28 @@ test('API real con almacenamiento simulado: sin identidad autenticada no revela 
   const keyLane = 'blackops:examen:cfg:v3:R2';
   const keyRes = 'blackops:examen:res:v2';
   const storage = new Map([[keyLane, cleanExam], [keyRes, { [id]: resident }], [`blackops:examen:qs:v2:${stamp}`, { iv: iv.toString('base64'), enc: enc.toString('base64'), tag: cipher.getAuthTag().toString('base64') }]]);
+  const counts = new Map();
+  let failLimit = false;
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
     assert.equal(url, env.UPSTASH_REDIS_REST_URL);
-    const [command, key, value] = JSON.parse(body);
+    const [command, key, value, source, global, localMax, globalMax] = JSON.parse(body);
+    if (command === 'EVAL') {
+      if (failLimit) throw new Error('temporary limiter outage');
+      const local = counts.get(source) || 0, total = counts.get(global) || 0;
+      if (local >= localMax || total >= globalMax) return Response.json({ result: 0 });
+      counts.set(source, local + 1); counts.set(global, total + 1);
+      return Response.json({ result: 1 });
+    }
     if (command === 'SET') storage.set(key, JSON.parse(value));
     const result = ['GET', 'GETDEL'].includes(command) ? (storage.has(key) ? JSON.stringify(storage.get(key)) : null) : 'OK';
     if (command === 'GETDEL') storage.delete(key);
     return Response.json({ result });
   });
-  const call = async (extra = {}, cookie) => {
+  const call = async (extra = {}, cookie, ip = '192.0.2.1') => {
     let result;
     let setCookie;
     const res = { setHeader(key, value) { if (key === 'Set-Cookie') setCookie = value; }, end(body) { result = { status: this.statusCode, body: JSON.parse(body) }; } };
-    await handler({ method: 'POST', headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140.0', cookie }, body: { action: 'check_answer', id, sessionId, question: 0, option: 1, ...extra } }, res);
+    await handler({ method: 'POST', headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140.0', 'x-vercel-forwarded-for': ip, cookie }, body: { action: 'check_answer', id, sessionId, question: 0, option: 1, ...extra } }, res);
     return setCookie ? { ...result, setCookie } : result;
   };
   const denied = { status: 403, body: { error: 'hint_unavailable' } };
@@ -129,10 +141,10 @@ test('API real con almacenamiento simulado: sin identidad autenticada no revela 
   storage.set(keyLane, cleanExam);
   assert.deepEqual(await call({ action: 'hint_issue' }), denied);
   assert.deepEqual(await call({ action: 'hint_claim' }), denied);
-  const entry = r2AccessRoster.find(r => r.id === id);
-  const code = makeR2Code(env.BO_R2_ACCESS_SECRET, entry);
-  const login = (code) => call({ action: 'r2_login', code, id: undefined, sessionId: undefined });
-  assert.deepEqual(await login(entry.prefix), denied);
+  const code = testPins.get(id);
+  const login = (code, ip) => call({ action: 'r2_login', code, id: undefined, sessionId: undefined }, undefined, ip);
+  assert.deepEqual(await login('202-M'), denied);
+  assert.deepEqual(await login(Number(code)), denied);
   assert.deepEqual(await login(`101-A-${'a'.repeat(32)}`), denied);
   storage.set(keyLane, { ...cleanExam, active: false });
   const entered = await login(code);
@@ -143,6 +155,13 @@ test('API real con almacenamiento simulado: sin identidad autenticada no revela 
   const cookie = entered.setCookie.split(';')[0];
   assert.deepEqual(await call({ action: 'answer_hint' }, cookie), denied);
   assert.equal((await login(code)).status, 200);
+  failLimit = true;
+  assert.equal((await login(code)).status, 503);
+  failLimit = false;
+  for (let i = 0; i < 14; i++) assert.deepEqual(await login('999999'), denied);
+  assert.equal((await login(code)).status, 429);
+  for (const ip of ['192.0.2.2', '192.0.2.3']) for (let i = 0; i < 16; i++) assert.deepEqual(await login('999999', ip), denied);
+  assert.equal((await login(code, '192.0.2.4')).status, 429);
   storage.set(keyLane, cleanExam);
   assert.equal((await call({ action: 'heartbeat' })).body.exam.answerHints, false);
   assert.equal((await call({ action: 'heartbeat' }, cookie)).body.exam.answerHints, true);

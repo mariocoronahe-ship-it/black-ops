@@ -1,18 +1,29 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { RESIDENTS_BY_GRADE } from '../js/perfil.js';
 
-const initial = (name) => name.replace(/^Dra?\.\s+/i, '').normalize('NFD').replace(/\p{Diacritic}/gu, '').charAt(0).toUpperCase();
-export const r2AccessRoster = Object.freeze(RESIDENTS_BY_GRADE.R2.map(({ id, num, name }) => Object.freeze({ id, name, prefix: `${num}-${initial(name)}` })));
-if (new Set(r2AccessRoster.map(r => r.prefix)).size !== r2AccessRoster.length || new Set(r2AccessRoster.map(r => r.id)).size !== r2AccessRoster.length || r2AccessRoster.some(r => !/^2\d{2}-[A-Z]$/.test(r.prefix))) throw new Error('invalid_r2_access_roster');
-
-export const validR2AccessSecret = (secret) => typeof secret === 'string' && /^[A-Za-z0-9_-]{43}$/.test(secret);
-export function makeR2Code(secret, { id, prefix }) {
-  if (!validR2AccessSecret(secret)) throw new Error('invalid_r2_access_configuration');
-  const suffix = createHmac('sha256', secret).update(`blackops:r2:login:v1:${id}:${prefix}`).digest().subarray(0, 24).toString('base64url');
-  return `${prefix}-${suffix}`;
+export const r2AccessRoster = Object.freeze(RESIDENTS_BY_GRADE.R2.map(({ id, name }) => Object.freeze({ id, name })));
+const secretPattern = /^[A-Za-z0-9_-]{43}$/;
+export const isR2Pin = (pin) => typeof pin === 'string' && /^\d{6}$/.test(pin);
+export const r2PinDigest = (key, pin) => createHmac('sha256', key).update(`blackops:r2:pin:v1:${pin}`).digest('base64url');
+export function parseR2PinConfig(value) {
+  try {
+    const config = JSON.parse(value);
+    if (!secretPattern.test(config?.key) || typeof config.key !== 'string' || !Array.isArray(config.verifiers)) return null;
+    const seen = new Set();
+    for (const [id, digest] of config.verifiers) {
+      if (!r2AccessRoster.some(r => r.id === id) || typeof digest !== 'string' || !secretPattern.test(digest) || seen.has(id)) return null;
+      seen.add(id);
+    }
+    if (seen.size !== r2AccessRoster.length || new Set(config.verifiers.map(([, v]) => v)).size !== seen.size) return null;
+    return config;
+  } catch { return null; }
 }
-export function identifyR2Code(secret, code) {
-  if (!validR2AccessSecret(secret) || typeof code !== 'string' || !/^2\d{2}-[A-Z]-[A-Za-z0-9_-]{32}$/.test(code)) return null;
-  const resident = r2AccessRoster.find(r => r.prefix === code.slice(0, 5));
-  return resident && timingSafeEqual(Buffer.from(code), Buffer.from(makeR2Code(secret, resident))) ? resident.id : null;
+export function identifyR2Pin(config, pin) {
+  if (!config || !isR2Pin(pin)) return null;
+  const digest = Buffer.from(r2PinDigest(config.key, pin));
+  let resident = null;
+  for (const [id, expected] of config.verifiers) {
+    if (timingSafeEqual(digest, Buffer.from(expected))) resident = id;
+  }
+  return resident;
 }

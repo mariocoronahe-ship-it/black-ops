@@ -1,12 +1,12 @@
-import { esc, matchSearch } from '../ui.js?v=20261210g';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261210g';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261210g';
-import { scrambleText } from './bo-scramble.js?v=20261210g';
-import { playAssemble } from './anf-assemble.js?v=20261210g';
-import { playResidentEntrance } from './resident-cine.js?v=20261210g';
-import { gradeSeal } from './atlas.js?v=20261210g';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261210g';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210g';
+import { esc, matchSearch } from '../ui.js?v=20261211pin';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261211pin';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261211pin';
+import { scrambleText } from './bo-scramble.js?v=20261211pin';
+import { playAssemble } from './anf-assemble.js?v=20261211pin';
+import { playResidentEntrance } from './resident-cine.js?v=20261211pin';
+import { gradeSeal } from './atlas.js?v=20261211pin';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261211pin';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261211pin';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -15,7 +15,7 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-} from '../perfil.js?v=20261210g';
+} from '../perfil.js?v=20261211pin';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'anf:rol';
@@ -206,7 +206,7 @@ export function renderBootPortadaHTML() {
             <p class="anf-hint">¿Eres residente? <b>Elige tu grado</b> para entrar.</p>
             <div class="anf-grades">${renderGradeButtons()}</div>
             <details><summary>Acceso R2</summary><form data-bo-r2-access>
-              <label>Clave individual <input name="code" type="password" required maxlength="38" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <label>PIN de seis dígitos <input name="code" type="password" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
               <button type="submit" class="nx-btn">Entrar</button><p role="status" data-bo-r2-status></p>
             </form></details>
           </div>
@@ -551,9 +551,9 @@ export function wireBootPortada(container, onEnter) {
     feedback.textContent = '';
     button.disabled = true;
     try {
-      const { enterR2Final } = await import('./exam-lockdown.js?v=20261210g');
+      const { enterR2Final } = await import('./exam-lockdown.js?v=20261211pin');
       await enterR2Final(code);
-    } catch { feedback.textContent = 'No se pudo entrar. Verifique su clave individual.'; }
+    } catch { feedback.textContent = 'No se pudo entrar. Verifique su PIN o inténtelo más tarde.'; }
     finally { button.disabled = false; }
   };
   r2Form?.addEventListener('submit', onR2Submit);

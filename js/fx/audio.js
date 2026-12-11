@@ -1,7 +1,7 @@
 // Anfiteatro · motor de audio (ambiente y efectos de interfaz)
 // Comparte contexto, bus maestro (limitador a -1 dBFS) y reverb con portal-audio.js.
-import { isDocenteSilentDevice } from '../perfil.js?v=20261210g';
-import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261210g';
+import { isDocenteSilentDevice } from '../perfil.js?v=20261211pin';
+import { getEngine, addDuckTarget, removeDuckTarget, unlockPortalAudio } from './portal-audio.js?v=20261211pin';
 
 const STORAGE_KEY = 'anf:audio-v1';
 const UNMUTE_MIGRATION_KEY = 'anf:audio-unmute-v2';

@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210g';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210g';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210g';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210g';
-import { esc, toast } from '../ui.js?v=20261210g';
-import { detectCurrentBrowser } from './browser-check.js?v=20261210g';
-import { gradeSeal } from './atlas.js?v=20261210g';
-import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261210g';
-import { installExamGuard } from './exam-guard.js?v=20261210g';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210g';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261211pin';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261211pin';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261211pin';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261211pin';
+import { esc, toast } from '../ui.js?v=20261211pin';
+import { detectCurrentBrowser } from './browser-check.js?v=20261211pin';
+import { gradeSeal } from './atlas.js?v=20261211pin';
+import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261211pin';
+import { installExamGuard } from './exam-guard.js?v=20261211pin';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261211pin';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
