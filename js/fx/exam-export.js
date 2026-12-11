@@ -2,7 +2,7 @@
    Excel (.xlsx) con 4 hojas: Resumen, Residentes, Preguntas y Respuestas.
    PDF con el resumen del grupo, la tabla por residente y el desglose por pregunta.
    Usa los mismos números que la pantalla de Resultados (buildResults). */
-import { loadXLSX } from './forms-import.js?v=20261210h';
+import { loadXLSX } from './forms-import.js?v=20261210g';
 
 const LETTERS = 'ABCDEFGH';
 const JSPDF_URLS = [

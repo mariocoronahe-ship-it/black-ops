@@ -1,12 +1,12 @@
-import { esc, matchSearch } from '../ui.js?v=20261210h';
-import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261210h';
-import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261210h';
-import { scrambleText } from './bo-scramble.js?v=20261210h';
-import { playAssemble } from './anf-assemble.js?v=20261210h';
-import { playResidentEntrance } from './resident-cine.js?v=20261210h';
-import { gradeSeal } from './atlas.js?v=20261210h';
-import { gemaSVG, gemaVars } from './gemas.js?v=20261210h';
-import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210j';
+import { esc, matchSearch } from '../ui.js?v=20261210g';
+import { nxSwap, nxTransitioning } from './nx-transition.js?v=20261210g';
+import { boSfx, unlockBoSfx } from './bo-sfx.js?v=20261210g';
+import { scrambleText } from './bo-scramble.js?v=20261210g';
+import { playAssemble } from './anf-assemble.js?v=20261210g';
+import { playResidentEntrance } from './resident-cine.js?v=20261210g';
+import { gradeSeal } from './atlas.js?v=20261210g';
+import { gemaSVG, gemaVars } from './gemas.js?v=20261210g';
+import { anfLogo, getTheme, toggleTheme } from '../views/anf-topbar.js?v=20261210g';
 
 import {
   RESIDENTS_BY_GRADE,
@@ -15,7 +15,7 @@ import {
   profileByCode,
   setPerfil,
   markBody,
-} from '../perfil.js?v=20261210h';
+} from '../perfil.js?v=20261210g';
 
 export const BOOT_KEY = 'blackops:booted:v4';
 export const ROLE_KEY = 'anf:rol';
@@ -27,7 +27,6 @@ const GRADE_META = [
   { key: 'R3', label: 'Tercer Año' },
   { key: 'R4', label: 'Cuarto Año' },
 ];
-const ENABLED_GRADES = new Set(['R2']);
 const gradeMeta = (key) => GRADE_META.find((g) => g.key === key) || GRADE_META[0];
 
 
@@ -107,8 +106,7 @@ function renderTheatreHTML() {
       const x = (CX + r * Math.cos(a)).toFixed(1), y = (CY + r * Math.sin(a)).toFixed(1);
       return `<circle class="anf-seat" cx="${x}" cy="${y}" r="7.5" style="--i:${seatN++};--j:${i}"/>`;
     }).join('');
-    const enabled = ENABLED_GRADES.has(g.key);
-    return `<g class="anf-tier${enabled ? ' is-featured' : ' is-censored'}" data-g="${g.key}"${enabled ? ` data-grade="${g.key}"` : ''} style="--t:${t}">
+    return `<g class="anf-tier" data-g="${g.key}" data-grade="${g.key}" style="--t:${t}">
         <path class="anf-tier-band" d="${arc(r)}"/>
         <path class="anf-tier-line" d="${arc(r + 24)}" pathLength="1"/>
         ${seats}
@@ -145,19 +143,8 @@ function renderTheatreHTML() {
 function renderGradeButtons() {
   return GRADE_META.map((g, i) => {
     const count = (RESIDENTS_BY_GRADE[g.key] || []).length;
-    const enabled = ENABLED_GRADES.has(g.key);
-    if (!enabled) {
-      return `
-        <button type="button" class="anf-grade gm-card is-censored" data-g="${g.key}" style="--i:${i};${gemaVars(g.key)}" disabled aria-disabled="true" aria-label="${g.key} · ${esc(g.label)} · No disponible">
-          <span class="rc-censor-blur" aria-hidden="true">
-            ${gemaSVG(g.key, 58)}
-            <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
-          </span>
-          <span class="rc-censor-tag">No disponible</span>
-        </button>`;
-    }
     return `
-      <button type="button" class="anf-grade gm-card is-featured" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
+      <button type="button" class="anf-grade gm-card" data-g="${g.key}" data-grade="${g.key}" style="--i:${i};${gemaVars(g.key)}" aria-label="Entrar como residente de ${g.key} · ${esc(g.label)} · ${count} residentes">
         ${gemaSVG(g.key, 58)}
         <b>${g.key}</b><span>${esc(g.label)}</span><small><i data-count="anf-${g.key}">${count}</i> residentes</small>
       </button>`;
@@ -167,8 +154,12 @@ function renderGradeButtons() {
 const splitLetters = (s) => [...s].map((ch, i) => `<span style="--l:${i}">${ch}</span>`).join('');
 
 export function renderBootPortadaHTML() {
+  const dark = getTheme() === 'dark';
   return `
     <section class="nx-portal anf-portal" aria-labelledby="bo-portal-title">
+      <button type="button" class="anf-tb" data-portada-theme style="position:fixed;top:14px;right:16px;z-index:25" aria-pressed="${dark}" title="Cambiar entre modo claro y Negro OLED">
+        <span data-portada-theme-lbl>${dark ? 'Modo claro' : 'Negro OLED'}</span>
+      </button>
       <div class="nx-pshell">
         <div class="anf-docente anf-cover" data-docente-stage>
           <div class="anf-side">
@@ -291,7 +282,6 @@ export function wireBootPortada(container, onEnter) {
   };
 
   const openGrade = (grade) => {
-    if (!ENABLED_GRADES.has(grade)) return;
     if (nxTransitioning(docenteStage)) return;
     const meta = GRADE_META.find((g) => g.key === grade);
     const list = RESIDENTS_BY_GRADE[grade] || [];

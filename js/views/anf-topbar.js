@@ -3,8 +3,8 @@
    Permite ir en un toque a cualquier vista del examen en vivo, resultados,
    registro/expediente de residentes, guardias, calendario y ajustes.
    ========================================================================== */
-import { esc } from '../ui.js?v=20261210h';
-import { getAudioState, setMuted } from '../fx/audio.js?v=20261210h';
+import { esc } from '../ui.js?v=20261210g';
+import { getAudioState, setMuted } from '../fx/audio.js?v=20261210g';
 
 const THEME_KEY = 'anf:theme';
 const DRAWER_KEY = 'anf:drawer';
@@ -31,14 +31,15 @@ export function anfLogo(size = 34, cls = 'anf-logo') {
   </svg>`;
 }
 
-export const getTheme = () => 'dark';
-export function applyTheme() {
-  document.documentElement.classList.add('anf-dark');
+export const getTheme = () => { try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
+export function applyTheme(t = getTheme()) {
+  document.documentElement.classList.toggle('anf-dark', t === 'dark');
 }
 export function toggleTheme() {
-  try { localStorage.setItem(THEME_KEY, 'dark'); } catch {}
-  applyTheme('dark');
-  return 'dark';
+  const t = getTheme() === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, t); } catch {}
+  applyTheme(t);
+  return t;
 }
 
 export const isDrawerOpen = () => {
@@ -180,6 +181,7 @@ export function drawerHTML({
       </nav>
 
       <footer class="anf-nv-foot">
+        <button type="button" data-bo-act="theme" aria-pressed="${dark}" title="${dark ? 'Cambiar a modo claro' : 'Cambiar a Negro OLED'}">${ico(dark ? 'sun' : 'moon')}<span>${dark ? 'Claro' : 'OLED'}</span></button>
         <button type="button" data-bo-act="sound" aria-pressed="${on}" title="${on ? 'Quitar los sonidos' : 'Activar los sonidos'}">${ico(on ? 'on' : 'off')}<span>${on ? 'Sonido' : 'Mudo'}</span></button>
         <button type="button" class="is-out" data-bo-act="logout" title="Cerrar sesión">${ico('out')}<span>Salir</span></button>
       </footer>
@@ -208,6 +210,7 @@ export function topbarHTML({ where = '', showHome = true, nav = {} } = {}) {
       ${showHome ? `<button type="button" class="anf-tb" data-bo-mode="hub" aria-label="Módulos">${ico('home')}<span>Módulos</span></button>` : ''}
       <button type="button" class="anf-tb" data-bo-act="base-quick" aria-label="Registro de residentes">${ico('users')}<span>Residentes</span></button>
       <button type="button" class="anf-tb" data-bo-act="sound" aria-pressed="${on}" title="${on ? 'Quitar los sonidos' : 'Activar los sonidos'}">${ico(on ? 'on' : 'off')}<span>${on ? 'Sonido' : 'Sin sonido'}</span></button>
+      <button type="button" class="anf-tb" data-bo-act="theme" aria-pressed="${dark}" title="${dark ? 'Cambiar a modo claro' : 'Cambiar a modo Negro OLED'}">${ico(dark ? 'sun' : 'moon')}<span>${dark ? 'Modo claro' : 'Negro OLED'}</span></button>
       <button type="button" class="anf-tb is-out" data-bo-act="logout" title="Cerrar sesión" aria-label="Cerrar sesión">${ico('out')}<span>Salir</span></button>
     </nav>
   </header>`;
