@@ -5,16 +5,16 @@
    animación simultánea y entran al examen blindado bajo vigilancia en vivo.
    ========================================================================== */
 
-import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261210g';
-import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261210g';
-import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261210g';
-import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261210g';
-import { esc, toast } from '../ui.js?v=20261210g';
-import { detectCurrentBrowser } from './browser-check.js?v=20261210g';
-import { gradeSeal } from './atlas.js?v=20261210g';
-import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261210g';
-import { installExamGuard } from './exam-guard.js?v=20261210g';
-import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261210g';
+import { perfil, perfilId, isAdscrito, setPerfil, markBody, profileByCode, ALL_RESIDENTS } from '../perfil.js?v=20261211a';
+import { BOOT_KEY, ROLE_KEY } from './boot.js?v=20261211a';
+import { boSfx, boSfxAllowed, unlockBoSfx } from './bo-sfx.js?v=20261211a';
+import { nxTransition, nxTransitioning, nxSwap } from './nx-transition.js?v=20261211a';
+import { esc, toast } from '../ui.js?v=20261211a';
+import { detectCurrentBrowser } from './browser-check.js?v=20261211a';
+import { gradeSeal } from './atlas.js?v=20261211a';
+import { examQuestionOrder, caseOf } from './exam-cases.js?v=20261211a';
+import { installExamGuard } from './exam-guard.js?v=20261211a';
+import { playExamLaunchCine, playScoreRevealCine, animateClosedStamp } from './resident-cine.js?v=20261211a';
 const GRADE_INK = { R1: '#3d5f86', R2: '#3f7a5c', R3: '#a8741a', R4: '#8e2440' };
 
 const ENDPOINT = '/api/examen';
@@ -50,15 +50,15 @@ function seededShuffle(arr, seed) {
 }
 
 
-/** Orden de preguntas que vio un residente (posición mostrada → pregunta original) en un examen cargado.
- *  Las preguntas de un mismo caso clínico se revuelven como un bloque y conservan su orden. */
+/** Orden de preguntas que ve cada residente (posición mostrada → pregunta original):
+ *  mismo orden exacto en que la doctora cargó el examen. */
 export function examOrderFor(sessionId, residentId, n, list = null) {
   return examQuestionOrder(sessionId, residentId, n, list);
 }
 
-/** Posición mostrada → inciso original. */
-export function optionOrderFor(sessionId, residentId, orig, n) {
-  return seededShuffle(Array.from({ length: n }, (_, i) => ({ i })), `${sessionId}:${residentId}:opts:${orig}`).map((o) => o.i);
+/** Posición mostrada → inciso original: mismo orden exacto en que la doctora cargó las opciones. */
+export function optionOrderFor(_sessionId, _residentId, _orig, n) {
+  return Array.from({ length: n }, (_, i) => i);
 }
 
 /* Un toque conserva el click nativo (también funciona con teclado). El click que
@@ -741,7 +741,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     'La Dra. Hernández supervisa tu avance y los incidentes en vivo.',
     strikeRuleText(exam),
     'Las interrupciones del navegador quedan registradas.',
-    'Cada residente recibe su propio orden de preguntas y opciones.',
+    'Todos los residentes presentan las mismas preguntas y opciones en el orden del examen.',
   ];
   root.innerHTML = `
     ${canReturnToDocente ? '<button type="button" class="nx-btn bo-back-docente" data-bo-back-docente>Volver al panel docente</button>' : ''}
@@ -809,7 +809,7 @@ async function launchLockdownOverlay(exam, initialMe, residentProfile = null) {
     qs = order.map((orig) => {
       const q = list[orig];
       const caso = caseOf(list, orig);
-      // A cada residente le salen los incisos en otro orden (aunque en el Word la correcta sea siempre la A)
+      // Todos los residentes ven los incisos en el mismo orden exacto en que los subió la doctora
       const oo = optionOrderFor(exam.sessionId, p.id, orig, q.options.length);
       const opts = oo.map((i) => ({ txt: q.options[i], i }));
       return { orig, stem: q.stem, img: q.img || '', caso: caso ? { text: caso.text, img: q.img ? '' : caso.img } : null, options: opts.map((o) => o.txt), optMap: opts.map((o) => o.i), answer: -1, explanation: '' };

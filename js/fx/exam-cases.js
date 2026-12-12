@@ -93,7 +93,6 @@ function seededShuffle(arr, seed) {
   return out;
 }
 
-export function examQuestionOrder(sessionId, residentId, n, list = null) {
-  const chains = list && list.length === n ? caseChains(list) : Array.from({ length: n }, (_, i) => [i]);
-  return seededShuffle(chains, `${sessionId}:${residentId}:questions`).flat();
+export function examQuestionOrder(_sessionId, _residentId, n) {
+  return Array.from({ length: n }, (_, i) => i);
 }

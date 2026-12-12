@@ -1,23 +1,23 @@
-import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261210g';
-import { esc, toast } from '../ui.js?v=20261210g';
-import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261210g';
-import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261210g';
-import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261210g';
-import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261210g';
-import { caseOf } from '../fx/exam-cases.js?v=20261210g';
-import { bindFormsImport } from './forms-ui.js?v=20261210g';
-import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261210g';
-import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261210g';
-import { inkMark } from '../fx/atlas.js?v=20261210g';
-import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261210g';
-import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261210g';
-import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261210g';
-import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261210g';
-import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261210g';
-import { envivoMount } from './adscrito-envivo.js?v=20261210g';
-import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261210g';
-import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261210g';
-import { mountAsistente } from '../fx/asistente.js?v=20261210g';
+import { ALL_RESIDENTS, RESIDENTS_BY_GRADE, isOwner, setPerfil, markBody } from '../perfil.js?v=20261211a';
+import { esc, toast } from '../ui.js?v=20261211a';
+import { nxTransition, nxTransitioning } from '../fx/nx-transition.js?v=20261211a';
+import { boSfx, unlockBoSfx } from '../fx/bo-sfx.js?v=20261211a';
+import { fetchExamBoard, adminExamAction, currentBrowserInfo, residentKey } from '../fx/exam-lockdown.js?v=20261211a';
+import { parseExamFile, parseExamText, OPTION_LETTERS } from '../fx/exam-import.js?v=20261211a';
+import { caseOf } from '../fx/exam-cases.js?v=20261211a';
+import { bindFormsImport } from './forms-ui.js?v=20261211a';
+import { preguntasPendientes, olvidarPreguntas } from '../fx/forms-import.js?v=20261211a';
+import { dashboardSectionHTML, buildDashboard, panoMatrixHTML } from './adscrito-dashboard.js?v=20261211a';
+import { inkMark } from '../fx/atlas.js?v=20261211a';
+import { baseHTML, baseTeaser, bindBase, setTab, getTab, setBaseGrade } from './adscrito-base.js?v=20261211a';
+import { openFicha, closeFicha } from './adscrito-ficha.js?v=20261211a';
+import { recordExamHistory, recordQuestionStats } from '../expediente.js?v=20261211a';
+import { topbarHTML, toggleTheme, toggleSound, toggleDrawer, setDrawerOpen, isDrawerOpen, closeDrawerSmooth, LIVE_VIEWS } from './anf-topbar.js?v=20261211a';
+import { stepperHTML, duranteHTML, resultadosHTML, reviewHTML, buildResults } from './adscrito-examen.js?v=20261211a';
+import { envivoMount } from './adscrito-envivo.js?v=20261211a';
+import { openMirror, mirrorFromHash } from './adscrito-mirror.js?v=20261211a';
+import { relatoSalidas, resumenSalidas } from './salidas.js?v=20261211a';
+import { mountAsistente } from '../fx/asistente.js?v=20261211a';
 export const section = 'adscrito';
 
 let board = {
@@ -339,7 +339,7 @@ function importEditorHTML() {
           <button type="button" class="bo-imp-mode-btn" aria-pressed="${d.mode === 'a'}" data-bo-act="import-all-a"><b>Todas son la A</b><span>Escribí la correcta siempre en el inciso A</span></button>
           <button type="button" class="bo-imp-mode-btn" aria-pressed="${d.mode !== 'a'}" data-bo-act="import-manual"><b>La marco yo en cada una</b><span>Toque la letra correcta en cada pregunta de abajo</span></button>
         </div>
-        <p class="bo-imp-mode-note">A cada residente le salen las preguntas y los incisos en otro orden, así que la correcta no le aparecerá siempre en la A.</p>
+        <p class="bo-imp-mode-note">Todos los residentes reciben exactamente las mismas preguntas y los mismos incisos en el orden que cargó.</p>
         ${missing && d.mode !== 'a' ? `<div class="bo-import-actions"><button type="button" class="btn btn-sm btn-ghost" data-bo-act="import-fill-a">Poner la A solo en las ${missing} que faltan</button></div>` : ''}
       </div>
       ${d.warnings.length ? `<ul class="bo-import-warn mono">${d.warnings.slice(0, 6).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
@@ -1329,7 +1329,7 @@ export function mount(root, rerender) {
         gradeLabel: gradeFilter !== 'ALL' ? gradeFilter : (grades.length ? grades.join(', ') : 'R1–R4'),
         keyOf,
       };
-      import('../fx/exam-export.js?v=20261210g')
+      import('../fx/exam-export.js?v=20261211a')
         .then((mod) => (kind === 'pdf' ? mod.exportPDF(m, meta) : mod.exportExcel(m, meta)))
         .then(() => { boSfx('confirm'); toast(kind === 'pdf' ? 'PDF guardado en Descargas' : 'Excel guardado en Descargas'); })
         .catch((err) => { toast(err?.message || 'No se pudo descargar'); })

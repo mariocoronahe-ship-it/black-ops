@@ -11,25 +11,25 @@ const src = readFileSync(new URL('../js/fx/exam-lockdown.js', import.meta.url), 
 const helpers = src.slice(src.indexOf('function rng('), src.indexOf('function currentSectionLabel(')).replaceAll('export function ', 'function ');
 const instantiate = (timers = {}) => vm.runInNewContext(`${helpers}\n;({ examOrderFor, optionOrderFor, residentKey, answerAdvanceTarget, bindAnswerHold })`, { examQuestionOrder, AbortController, ...timers });
 
- test('mezcla estable para todos; mantiene cada caso y traduce la clave al inciso visible', () => {
+test('mismo orden de preguntas e incisos para todos; conserva la letra marcada por la doctora', () => {
   const { examOrderFor, optionOrderFor, residentKey } = instantiate();
   const qs = Array.from({ length: 12 }, (_, i) => ({ serie: i === 3 || i === 4, answer: i % 4, options: ['Uno', 'Dos', 'Tres', 'Cuatro'] }));
+  const expectedOrder = qs.map((_, i) => i);
   for (const resident of ['r2_mario', 'alejandro', 'marco']) {
     const order = examOrderFor('ficticio', resident, qs.length, qs);
-    assert.deepEqual(order, examOrderFor('ficticio', resident, qs.length, qs));
-    assert.notDeepEqual([...order], qs.map((_, i) => i));
-    assert.deepEqual([...order.slice(order.indexOf(2), order.indexOf(2) + 3)], [2, 3, 4]);
+    assert.deepEqual([...order], expectedOrder);
     const keys = residentKey('ficticio', resident, qs, qs.map(q => q.answer));
-    keys.forEach(({ orig, correct, picked, ok }) => {
+    keys.forEach(({ pos, orig, correct, picked, ok }) => {
+      assert.equal(pos, orig);
       const perm = optionOrderFor('ficticio', resident, orig - 1, 4);
-      assert.equal(perm['ABCD'.indexOf(correct)], qs[orig - 1].answer);
+      assert.deepEqual([...perm], [0, 1, 2, 3]);
+      assert.equal(correct, 'ABCD'[qs[orig - 1].answer]);
       assert.equal(correct, picked);
       assert.equal(ok, true);
     });
   }
   const schedules = ['r2_mario', 'alejandro'].map(id => qs.map((_, i) => [...optionOrderFor('ficticio', id, i, 4)]));
-  assert.notDeepEqual(...schedules);
-  assert.ok(schedules[1].some(items => items.join('') !== '3210'));
+  assert.deepEqual(...schedules);
 });
 
 test('toque final avanza incluso al cambiar la respuesta; mantener o llegar al final no navega ni entrega', () => {
